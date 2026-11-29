@@ -1,0 +1,17 @@
+# red-1: scripts/tests/inspect.test.sh at 22b12a4 (inspect.sh unchanged from main), 2026-11-29T19:15:17Z
+PASS unset: doc succeeds
+PASS unset: no call carries the impersonation variable
+PASS unset: no impersonation property read
+PASS unset: output unchanged (id and fields)
+PASS set: doc succeeds
+PASS set: the token is minted as the viewer
+PASS set: logs reads as the viewer
+FAIL not in effect: exits non-zero
+FAIL not in effect: no Firestore read
+FAIL variable not forwarded: exits non-zero
+FAIL variable not forwarded: no log read
+PASS host, unset: docker gets no impersonation variable
+FAIL host, set: docker gets CLOUDSDK_AUTH_IMPERSONATE_SERVICE_ACCOUNT
+FAIL host, set: docker gets IMPERSONATE_SA
+inspect: 8 passed, 6 failed
+exit=1

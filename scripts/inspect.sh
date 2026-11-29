@@ -2,7 +2,9 @@
 # Operator lookups against a running dev environment — the commands behind the
 # "Where the data lives" and "How to operate" sections of docs/features/*.md.
 #
-# Read-only: every subcommand is a GET (or a Firestore runQuery, also a read).
+# Every subcommand is a read: a GET, or a Firestore runQuery. By default that is
+# read-only by promise (the operator's own account); with IMPERSONATE_SA it is
+# read-only by credential (see below).
 # Output is safe to paste into a published log: the project ID is replaced by
 # PROJECT_ID (a project number by PROJECT_NUMBER), and secret-bearing values
 # (otp_mac, refresh/prev token hashes, the log-only OTP code, bearer tokens) are
@@ -20,18 +22,40 @@
 #   prom  '<PromQL>'                    Managed Prometheus instant query
 #   trace '<Cloud Trace v1 filter>'     the latest matching trace, as a span tree (SINCE=<RFC3339>, default 6h ago)
 #   logs  '<Cloud Logging filter>' [n]  the newest n (default 5) matching lines, last 24h
+#
+# Read-only by credential (opt-in): set IMPERSONATE_SA=<viewer service account
+# email> and every Google call in the run, the REST reads through TOKEN and
+# `gcloud logging read` alike, runs as that account: the toolbox gets
+# CLOUDSDK_AUTH_IMPERSONATE_SERVICE_ACCOUNT, which gcloud applies to every
+# command. The run fails closed: if impersonation is not in effect, it exits
+# before any read. Unset, the script reads as the operator, as before.
 set -euo pipefail
 
 : "${PROJECT_ID:?set PROJECT_ID}"
 DATABASE="${FIRESTORE_DATABASE:-messaging-dev}"
 
 if [[ -z "${IN_TOOLBOX:-}" ]]; then
+  # Forwarded only when set, so an unset run is the same command as before.
+  # The ${a[@]+...} form keeps an empty array safe under set -u on bash 3.2.
+  imp=()
+  [[ -n "${IMPERSONATE_SA:-}" ]] && imp=(-e IMPERSONATE_SA="${IMPERSONATE_SA}"
+    -e CLOUDSDK_AUTH_IMPERSONATE_SERVICE_ACCOUNT="${IMPERSONATE_SA}")
   docker compose run --rm -T -e IN_TOOLBOX=1 -e PROJECT_ID="${PROJECT_ID}" \
-    -e FIRESTORE_DATABASE="${DATABASE}" toolbox bash scripts/inspect.sh "$@" 2>&1 \
+    -e FIRESTORE_DATABASE="${DATABASE}" ${imp[@]+"${imp[@]}"} toolbox bash scripts/inspect.sh "$@" 2>&1 \
     | grep -v '^ *Container .*-run-' \
     | sed -E -e "s/${PROJECT_ID}/PROJECT_ID/g" \
              -e 's/(project_number:|projects\/)[0-9]{6,}/\1PROJECT_NUMBER/g'
   exit "${PIPESTATUS[0]}"
+fi
+
+# Fail closed: an impersonated run never falls back to the operator's account.
+# gcloud's effective property must name the account before anything is read.
+if [[ -n "${IMPERSONATE_SA:-}" ]]; then
+  effective="$(gcloud config get-value auth/impersonate_service_account 2>/dev/null || true)"
+  if [[ "${CLOUDSDK_AUTH_IMPERSONATE_SERVICE_ACCOUNT:-}" != "${IMPERSONATE_SA}" || "${effective}" != "${IMPERSONATE_SA}" ]]; then
+    echo "inspect: IMPERSONATE_SA is set but impersonation is not in effect (gcloud reports '${effective}'); nothing was read" >&2
+    exit 3
+  fi
 fi
 
 TOKEN="$(gcloud auth print-access-token)"
@@ -142,7 +166,7 @@ case "${1:-}" in
     ;;
 
   *)
-    sed -n '2,22p' "$0" >&2
+    sed -n '2,31p' "$0" >&2
     exit 2
     ;;
 esac

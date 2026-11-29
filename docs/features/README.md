@@ -26,7 +26,7 @@ flowchart LR
 
 ## Operating basics
 
-- **The tool:** [`scripts/inspect.sh`](../../scripts/inspect.sh), run from the repo root with `export PROJECT_ID=…` against a deployed stack. It's read-only, redacts the project ID and project number, and cuts secrets to 8 characters, so its output is safe to publish.
+- **The tool:** [`scripts/inspect.sh`](../../scripts/inspect.sh), run from the repo root with `export PROJECT_ID=…` against a deployed stack. Every subcommand is a read. By default it reads with your own account, so it is read-only by promise. Set `IMPERSONATE_SA=<viewer service account email>` and every call, `logs` included, runs as that account instead: read-only by credential. If the impersonation isn't in effect, it stops before reading anything. It redacts the project ID and project number, and cuts secrets to 8 characters, so its output is safe to publish.
 - **The base Logging filter:** `NS='resource.type="k8s_container" resource.labels.namespace_name="messaging"'`. Cloud Logging maps the app's `level` to `severity`.
 - **Cloud Trace quota:** reads are scarce. A `ListTraces` call costs 25 of 300 units per minute ([quotas](https://cloud.google.com/trace/docs/quotas)), and an open Trace Explorer tab draws on the same quota. `inspect.sh` retries a 429.
 - **Firestore's own metrics** work with PromQL (`firestore_googleapis_com:document_read_count`), with up to 240 s delay. On 2026-11-22 they showed 313 reads and 70 writes over 6 h, project-wide.
