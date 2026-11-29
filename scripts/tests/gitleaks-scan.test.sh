@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# shared-from: ae-lexs/ai-software-factory@9dbe6791400a0be054a804ec27fb190cbb4b81e1 scripts/tests/gitleaks-scan.test.sh
+# shared-from: ae-lexs/ai-software-factory@99f7fdb7f7b2c5d58418ad2b788f800c053be41c scripts/tests/gitleaks-scan.test.sh
 # Tests for the guards in scripts/gitleaks-scan.sh history (make scan and CI).
 # A stub `docker` on PATH stands in for the gitleaks container and prints the
 # log line each case needs, so the guards are tested without a real scan.

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# shared-from: ae-lexs/ai-software-factory@9dbe6791400a0be054a804ec27fb190cbb4b81e1 scripts/tests/hook-check.test.sh
+# shared-from: ae-lexs/ai-software-factory@99f7fdb7f7b2c5d58418ad2b788f800c053be41c scripts/tests/hook-check.test.sh
 # Tests for scripts/hook-check.sh. Each case is a fixture: an "origin" whose
 # main gains a new hook, and a clone with a branch cut before or after it.
 # The fixtures have no hooks of their own; no real repo's hooks are touched.

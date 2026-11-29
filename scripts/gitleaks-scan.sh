@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# shared-from: ae-lexs/ai-software-factory@9dbe6791400a0be054a804ec27fb190cbb4b81e1 scripts/gitleaks-scan.sh
+# shared-from: ae-lexs/ai-software-factory@99f7fdb7f7b2c5d58418ad2b788f800c053be41c scripts/gitleaks-scan.sh
 # Scan for secrets with gitleaks in Docker. Nothing is installed on the host.
 #
 # Usage: scripts/gitleaks-scan.sh staged    (the pre-commit hook)

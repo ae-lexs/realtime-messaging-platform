@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# shared-from: ae-lexs/ai-software-factory@9dbe6791400a0be054a804ec27fb190cbb4b81e1 scripts/adr-amendment-check.sh
+# shared-from: ae-lexs/ai-software-factory@99f7fdb7f7b2c5d58418ad2b788f800c053be41c scripts/adr-amendment-check.sh
 # ADR amendment check (standards/adr-amendments.md). Fails when a change edits
 # an ADR's decision text without a dated, versioned amendment entry that states
 # its reason, evidence and security flag, and keeps the original text visible.

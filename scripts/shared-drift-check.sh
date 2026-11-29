@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# shared-from: ae-lexs/ai-software-factory@9dbe6791400a0be054a804ec27fb190cbb4b81e1 scripts/shared-drift-check.sh
+# shared-from: ae-lexs/ai-software-factory@99f7fdb7f7b2c5d58418ad2b788f800c053be41c scripts/shared-drift-check.sh
 # Shared scripts have one source, ae-lexs/ai-software-factory. A repo that uses
 # one keeps a copy with a header line naming the source commit and path:
 #   # shared-from: ae-lexs/ai-software-factory@<40-hex commit> <path>
@@ -66,7 +66,8 @@ for f in "${files[@]}"; do
   [[ "${commit}" =~ ^[0-9a-f]{40}$ ]] || die "${name}: the header must pin a full 40-hex commit, got '${commit}'"
   # The path stays inside the source repo (review R2-1): plain segments only, no
   # '.' or '..' (curl would resolve them out of the repo) and no '%' escapes.
-  [[ "${path}" =~ ^[A-Za-z0-9_][A-Za-z0-9_./-]*$ && "/${path}/" != *"/./"* && "/${path}/" != *"/../"* ]] \
+  # A segment may start with a dot (.githooks/); a leading '/' is refused.
+  [[ "${path}" =~ ^[A-Za-z0-9_.][A-Za-z0-9_./-]*$ && "/${path}/" != *"/./"* && "/${path}/" != *"/../"* ]] \
     || die "${name}: the header path '${path}' must be a plain repo-relative path (no '.', '..' or '%')"
 
   rm -f "${src}"  # never compare against the previous file's source (review F5)
