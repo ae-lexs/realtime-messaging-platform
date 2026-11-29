@@ -462,7 +462,7 @@ Every PR triggers the CI pipeline (ADR-014 §8.2). All stages must pass before m
 9. `tflint --recursive` — linting + documentation enforcement
 10. `trivy config terraform/` — security scanning
 11. `terraform validate` — configuration validity
-12. `gitleaks` — no secrets anywhere in the git history (separate workflow, `.gitleaks.toml`). Run `make hooks` once per clone to scan staged changes before each commit.
+12. `gitleaks` — no secrets anywhere in the git history (separate workflow, `.gitleaks.toml`). Run `make hooks` once per clone to scan staged changes before each commit. CI runs `scripts/gitleaks-scan.sh history`, the script behind `make secrets-scan`, so it fails on fewer commits scanned than history holds and on a shallow clone. The hook warns when your branch runs an older hook than `main` (`make hook-check`).
 
 ### Production Apply Requirements
 

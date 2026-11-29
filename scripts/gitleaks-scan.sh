@@ -13,6 +13,11 @@
 # Fails closed. Any gitleaks error line fails the scan, and so does a scan that
 # read nothing while there was something to read: staged added lines but 0
 # bytes scanned, or fewer commits scanned than history holds (merges included).
+# A history scan of a shallow clone fails too: there, git and gitleaks agree on
+# a truncated history, so the count guard alone can't see what is missing.
+#
+# CI runs this script (`history`), so the server-side backstop has the same
+# guards as `make scan`. Tests: scripts/tests/gitleaks-scan.test.sh.
 set -euo pipefail
 
 GITLEAKS_IMAGE="ghcr.io/gitleaks/gitleaks:v8.28.0"
@@ -46,6 +51,11 @@ case "${MODE}" in
   history) args=(--verbose "--log-opts=--all --full-history -m") ;;
   *) echo "gitleaks-scan: unknown mode '${MODE}' (staged|history)" >&2; exit 2 ;;
 esac
+
+if [[ "${MODE}" == history && "$(git rev-parse --is-shallow-repository)" == true ]]; then
+  echo "gitleaks-scan: FAILED (shallow clone: history is incomplete; CI needs checkout fetch-depth: 0)" >&2
+  exit 1
+fi
 
 log="$(mktemp)"
 trap 'rm -f "${log}"' EXIT

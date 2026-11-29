@@ -2,6 +2,10 @@
 # Scan staged changes for secrets before every commit. Runs gitleaks in Docker,
 # so nothing is installed on the host. Enable once per clone with: make hooks
 # Works from a git worktree, and fails closed on an empty scan (see the script).
+# First, warn if this hook is older than main's (a branch cut from an old main
+# runs that main's hook); the warning doesn't block the commit.
 set -euo pipefail
 
-exec "$(git rev-parse --show-toplevel)/scripts/gitleaks-scan.sh" staged
+top="$(git rev-parse --show-toplevel)"
+"${top}/scripts/hook-check.sh" >/dev/null || true
+exec "${top}/scripts/gitleaks-scan.sh" staged
