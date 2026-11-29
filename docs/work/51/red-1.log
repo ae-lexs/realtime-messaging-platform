@@ -1,0 +1,5 @@
+# red-1: scripts/adr-amendment-check.sh origin/main HEAD at 513492e, 2026-11-29T18:42:44Z
+FAIL docs/adr/ADR-012.md
+  R1 decision text changed, but no new Changelog row (| vX.Y | YYYY-MM-DD | ... |)
+adr-amendment-check: FAILED (standards/adr-amendments.md)
+exit=1
