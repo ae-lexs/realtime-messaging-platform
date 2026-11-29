@@ -1,0 +1,5 @@
+# red-1: 1,000 runs per test on main @ 582fac9 (unchanged), toolbox go version below, 2026-11-29T21:05:00Z
+go version go1.26.5 linux/arm64
+TestRemoteKeyStoreRefreshPicksUpARotation runs=1000 fails=9 lines=remote_keys_test.go:256 
+TestRemoteKeyStoreLoadsTheActiveKey runs=1000 fails=7 lines=remote_keys_test.go:112 
+TestRemoteKeyStoreKeepsKeysWhenRefreshFails runs=1000 fails=8 lines=remote_keys_test.go:292 
