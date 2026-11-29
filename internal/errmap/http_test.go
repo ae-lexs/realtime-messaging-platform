@@ -24,6 +24,7 @@ func TestToHTTPError(t *testing.T) {
 		// Resource errors
 		{"ErrNotFound", domain.ErrNotFound, http.StatusNotFound, "NOT_FOUND"},
 		{"ErrAlreadyExists", domain.ErrAlreadyExists, http.StatusConflict, "ALREADY_EXISTS"},
+		{"ErrIdempotencyKeyReused", domain.ErrIdempotencyKeyReused, http.StatusConflict, "IDEMPOTENCY_KEY_REUSED"},
 
 		// Authorization errors
 		{"ErrUnauthorized", domain.ErrUnauthorized, http.StatusUnauthorized, "UNAUTHENTICATED"},

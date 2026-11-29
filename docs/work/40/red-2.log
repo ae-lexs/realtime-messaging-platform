@@ -1,0 +1,52 @@
+# red-2: new-API tests (domain, firestore, app, port) plus the live gate, before implementation, 2026-11-29T04:03:16Z
+## go test ./internal/domain/ ./internal/firestore/ ./internal/chatmgmt/app/ ./internal/chatmgmt/port/
+# github.com/aelexs/realtime-messaging-platform/internal/domain_test [github.com/aelexs/realtime-messaging-platform/internal/domain.test]
+internal/domain/idempotency_test.go:20:28: undefined: domain.ValidateIdempotencyKey
+internal/domain/idempotency_test.go:35:17: undefined: domain.ValidateIdempotencyKey
+internal/domain/idempotency_test.go:41:39: undefined: domain.IdempotencyKeyLifetime
+FAIL	github.com/aelexs/realtime-messaging-platform/internal/domain [build failed]
+# github.com/aelexs/realtime-messaging-platform/internal/chatmgmt/port [github.com/aelexs/realtime-messaging-platform/internal/chatmgmt/port.test]
+internal/chatmgmt/port/idempotency_test.go:30:15: undefined: requestHash
+internal/chatmgmt/port/idempotency_test.go:35:17: undefined: requestHash
+internal/chatmgmt/port/idempotency_test.go:43:17: undefined: requestHash
+internal/chatmgmt/port/idempotency_test.go:51:19: undefined: requestHash
+internal/chatmgmt/port/idempotency_test.go:66:18: undefined: requestHash
+internal/chatmgmt/port/idempotency_test.go:78:15: undefined: idempotencyKeyFrom
+internal/chatmgmt/port/idempotency_test.go:85:15: undefined: idempotencyKeyFrom
+internal/chatmgmt/port/idempotency_test.go:90:14: undefined: requestHash
+internal/chatmgmt/port/idempotency_test.go:120:20: undefined: app.IdempotencyKey
+internal/chatmgmt/port/idempotency_test.go:129:61: undefined: app.IdempotencyKey
+internal/chatmgmt/port/idempotency_test.go:90:14: too many errors
+# github.com/aelexs/realtime-messaging-platform/internal/chatmgmt/app_test [github.com/aelexs/realtime-messaging-platform/internal/chatmgmt/app.test]
+internal/chatmgmt/app/chat_service_test.go:33:16: undefined: app.IdempotencyKey
+internal/chatmgmt/app/chat_service_test.go:45:56: undefined: app.IdempotencyKey
+internal/chatmgmt/app/chat_service_test.go:52:72: undefined: app.IdempotencyKey
+internal/chatmgmt/app/chat_service_test.go:59:71: undefined: app.IdempotencyKey
+internal/chatmgmt/app/chat_service_idempotency_test.go:21:21: undefined: app.IdempotencyKey
+internal/chatmgmt/app/chat_service_idempotency_test.go:22:14: undefined: app.IdempotencyKey
+internal/chatmgmt/app/chat_service_idempotency_test.go:37:96: unknown field Key in struct literal of type app.CreateChatParams
+internal/chatmgmt/app/chat_service_idempotency_test.go:42:25: result.Replayed undefined (type *app.CreateChatResult has no field or method Replayed)
+internal/chatmgmt/app/chat_service_idempotency_test.go:54:96: unknown field Key in struct literal of type app.CreateChatParams
+internal/chatmgmt/app/chat_service_idempotency_test.go:58:24: result.Replayed undefined (type *app.CreateChatResult has no field or method Replayed)
+internal/chatmgmt/app/chat_service_idempotency_test.go:58:24: too many errors
+# github.com/aelexs/realtime-messaging-platform/internal/firestore_test [github.com/aelexs/realtime-messaging-platform/internal/firestore.test]
+internal/firestore/idempotency_test.go:26:18: undefined: firestore.IdempotencyKeyDocID
+internal/firestore/idempotency_test.go:36:33: undefined: firestore.IdempotencyKeyDocID
+internal/firestore/idempotency_test.go:40:36: undefined: firestore.IdempotencyKeyDocID
+internal/firestore/idempotency_test.go:41:36: undefined: firestore.IdempotencyKeyDocID
+internal/firestore/idempotency_test.go:42:36: undefined: firestore.IdempotencyKeyDocID
+internal/firestore/idempotency_test.go:47:14: undefined: firestore.IdempotencyKeyDocID
+internal/firestore/idempotency_test.go:48:14: undefined: firestore.IdempotencyKeyDocID
+internal/firestore/idempotency_test.go:56:19: undefined: firestore.IdempotencyKey
+internal/firestore/idempotency_test.go:58:19: undefined: firestore.NewRestIdempotencyKeyDoc
+internal/firestore/idempotency_test.go:74:21: undefined: firestore.RestIdempotencyKeyDoc
+internal/firestore/idempotency_test.go:74:21: too many errors
+FAIL	github.com/aelexs/realtime-messaging-platform/internal/firestore [build failed]
+FAIL	github.com/aelexs/realtime-messaging-platform/internal/chatmgmt/app [build failed]
+FAIL	github.com/aelexs/realtime-messaging-platform/internal/chatmgmt/port [build failed]
+FAIL
+## go vet -tags=integration ./internal/firestore/ (the live gate; cannot run without Firestore)
+# github.com/aelexs/realtime-messaging-platform/internal/firestore_test
+# [github.com/aelexs/realtime-messaging-platform/internal/firestore_test]
+vet: internal/firestore/idempotency_integration_test.go:32:65: undefined: firestore.IdempotencyKey
+

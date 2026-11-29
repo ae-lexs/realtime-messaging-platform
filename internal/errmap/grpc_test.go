@@ -24,6 +24,7 @@ func TestToGRPCStatus(t *testing.T) {
 		// Resource errors
 		{"ErrNotFound", domain.ErrNotFound, codes.NotFound},
 		{"ErrAlreadyExists", domain.ErrAlreadyExists, codes.AlreadyExists},
+		{"ErrIdempotencyKeyReused", domain.ErrIdempotencyKeyReused, codes.AlreadyExists}, // #40 D1
 
 		// Authorization errors
 		{"ErrUnauthorized", domain.ErrUnauthorized, codes.Unauthenticated},

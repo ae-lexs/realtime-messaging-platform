@@ -120,7 +120,7 @@ func TestServiceAddMemberAndRemoveMember(t *testing.T) {
 	chatID := result.Chat.ChatID
 
 	// Act — add
-	member, err := svc.AddMember(ctx, owner, chatID, target, domain.RoleMember)
+	member, _, err := svc.AddMember(ctx, owner, chatID, target, domain.RoleMember, nil)
 	require.NoError(t, err)
 	assert.Equal(t, domain.RoleMember, member.Role)
 

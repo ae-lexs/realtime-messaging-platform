@@ -72,3 +72,16 @@ func TestIncomingHeaderMatcherDelegatesEverythingElse(t *testing.T) {
 		assert.False(t, ok)
 	})
 }
+
+// TestIncomingHeaderMatcherForwardsIdempotencyKey is M1.4's prediction P1: the
+// default matcher drops Idempotency-Key (it is neither a permanent header nor
+// Grpc-Metadata- prefixed), so CreateChat and AddMember would never see the
+// key a REST client sent (ADR-006 §10.4).
+func TestIncomingHeaderMatcherForwardsIdempotencyKey(t *testing.T) {
+	for _, header := range []string{"Idempotency-Key", "idempotency-key", "IDEMPOTENCY-KEY"} {
+		key, ok := IncomingHeaderMatcher(header)
+
+		require.True(t, ok, "%s must be forwarded", header)
+		assert.Equal(t, "idempotency-key", key)
+	}
+}

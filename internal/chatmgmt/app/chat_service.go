@@ -102,6 +102,21 @@ type CreateChatParams struct {
 
 	// MemberIDs excludes the caller (ADR-006 Â§4.1).
 	MemberIDs []string
+
+	// Key is the request's Idempotency-Key, nil when it carried none
+	// (ADR-006 §10). A request without one runs unprotected, as before.
+	Key *IdempotencyKey
+}
+
+// IdempotencyKey is a request's Idempotency-Key with its scope (ADR-006
+// §10.2, §10.4): the authenticated caller, the full gRPC method name and the
+// client's UUIDv4, plus the hash of the decoded request. The port builds it
+// from the authenticated caller, never from the request body.
+type IdempotencyKey struct {
+	UserID      string
+	Key         string
+	Method      string
+	RequestHash []byte
 }
 
 // CreateChatResult is what CreateChat produced.
@@ -113,14 +128,29 @@ type CreateChatResult struct {
 	// being returned rather than created â ADR-006 Â§4.1's 200-with-replay
 	// contract, not an error.
 	Existing bool
+
+	// Replayed reports that the response replays a recorded outcome rather
+	// than a new creation: an Idempotency-Key replay, or a direct chat the pair
+	// already had. Both answer 200 + X-Idempotent-Replay (ADR-006 §10.3,
+	// §10.5); a first creation answers 201.
+	Replayed bool
 }
 
 // ChatWriter is the transactional store the service writes chats through.
 // Implemented by the adapter over internal/firestore's ChatTx.
 type ChatWriter interface {
-	CreateDirect(ctx context.Context, callerID, otherID string, now time.Time) (ChatRecord, bool, error)
-	CreateGroup(ctx context.Context, ownerID, name string, memberIDs []string, now time.Time) (ChatRecord, error)
-	AddMember(ctx context.Context, chatID, userID string, role domain.Role, now time.Time) (MemberRecord, error)
+	// The three creating writes take the request's Idempotency-Key (nil for
+	// none) and report a replay; the store owns the key's semantics inside
+	// the operation's own transaction (ADR-006 §10.4).
+	CreateDirect(
+		ctx context.Context, callerID, otherID string, key *IdempotencyKey, now time.Time,
+	) (ChatRecord, bool, error)
+	CreateGroup(
+		ctx context.Context, ownerID, name string, memberIDs []string, key *IdempotencyKey, now time.Time,
+	) (ChatRecord, bool, error)
+	AddMember(
+		ctx context.Context, chatID, userID string, role domain.Role, key *IdempotencyKey, now time.Time,
+	) (MemberRecord, bool, error)
 	RemoveMember(ctx context.Context, chatID, userID string, now time.Time) error
 	Leave(ctx context.Context, chatID, userID string, now time.Time) error
 	SetRole(ctx context.Context, chatID, userID string, role domain.Role, now time.Time) (MemberRecord, error)
@@ -236,6 +266,16 @@ func (s *ChatService) CreateChat(ctx context.Context, params CreateChatParams) (
 		return nil, err
 	}
 
+	if result.Replayed && result.Chat.ChatType == domain.ChatTypeGroup {
+		// A replay is reconstructed under the caller's current read
+		// authorization (ADR-006 §10.4): an owner who has since left gets what
+		// any read would. A direct chat's membership never changes.
+		if _, memberErr := s.requireMembership(ctx, result.Chat.ChatID, params.CallerID, "create_chat_replay"); memberErr != nil {
+			span.RecordError(memberErr)
+			return nil, memberErr
+		}
+	}
+
 	members, err := s.membersWithNames(ctx, result.Chat.ChatID)
 	if err != nil {
 		return nil, err
@@ -247,13 +287,14 @@ func (s *ChatService) CreateChat(ctx context.Context, params CreateChatParams) (
 		"chat_type", string(result.Chat.ChatType),
 		"caller_id", params.CallerID,
 		"existing", result.Existing,
+		"replayed", result.Replayed,
 	)
 
 	return &result, nil
 }
 
 func (s *ChatService) createDirect(ctx context.Context, params CreateChatParams) (CreateChatResult, error) {
-	chat, existing, err := s.writer.CreateDirect(ctx, params.CallerID, params.MemberIDs[0], s.clock.Now())
+	chat, existing, err := s.writer.CreateDirect(ctx, params.CallerID, params.MemberIDs[0], params.Key, s.clock.Now())
 	if err != nil {
 		return CreateChatResult{}, err
 	}
@@ -267,18 +308,20 @@ func (s *ChatService) createDirect(ctx context.Context, params CreateChatParams)
 		chatCreatedTotal.Add(ctx, 1, metric.WithAttributes(attribute.String("chat_type", "direct")))
 	}
 
-	return CreateChatResult{Chat: chat, Existing: existing}, nil
+	return CreateChatResult{Chat: chat, Existing: existing, Replayed: existing}, nil
 }
 
 func (s *ChatService) createGroup(ctx context.Context, params CreateChatParams) (CreateChatResult, error) {
-	chat, err := s.writer.CreateGroup(ctx, params.CallerID, params.Name, params.MemberIDs, s.clock.Now())
+	chat, replayed, err := s.writer.CreateGroup(ctx, params.CallerID, params.Name, params.MemberIDs, params.Key, s.clock.Now())
 	if err != nil {
 		return CreateChatResult{}, err
 	}
 
-	chatCreatedTotal.Add(ctx, 1, metric.WithAttributes(attribute.String("chat_type", "group")))
+	if !replayed {
+		chatCreatedTotal.Add(ctx, 1, metric.WithAttributes(attribute.String("chat_type", "group")))
+	}
 
-	return CreateChatResult{Chat: chat}, nil
+	return CreateChatResult{Chat: chat, Replayed: replayed}, nil
 }
 
 // GetChat returns a chat with its members (ADR-006 Â§4.3).
@@ -515,9 +558,12 @@ func (s *ChatService) UpdateChat(ctx context.Context, callerID, chatID, name str
 // only add them as MEMBER (ADR-016 Â§8) â granting a role the caller could not
 // assign directly through UpdateMemberRole would be a second, weaker path to
 // the same privilege.
+//
+// It reports whether the result replays an earlier request with the same
+// Idempotency-Key (ADR-006 §10.4).
 func (s *ChatService) AddMember(
-	ctx context.Context, callerID, chatID, userID string, role domain.Role,
-) (*MemberRecord, error) {
+	ctx context.Context, callerID, chatID, userID string, role domain.Role, key *IdempotencyKey,
+) (*MemberRecord, bool, error) {
 	ctx, span := tracer.Start(ctx, "chat.add_member")
 	defer span.End()
 	span.SetAttributes(attribute.String("chat.id", chatID), attribute.String("member.role", string(role)))
@@ -528,13 +574,13 @@ func (s *ChatService) AddMember(
 	if !domain.IsAssignableRole(role) {
 		err := fmt.Errorf("role %q cannot be granted: %w", role, domain.ErrInvalidInput)
 		span.RecordError(err)
-		return nil, err
+		return nil, false, err
 	}
 
 	caller, err := s.requireMembership(ctx, chatID, callerID, "add_member")
 	if err != nil {
 		span.RecordError(err)
-		return nil, err
+		return nil, false, err
 	}
 
 	allowed := caller.Role == domain.RoleOwner || (caller.Role == domain.RoleAdmin && role == domain.RoleMember)
@@ -544,18 +590,20 @@ func (s *ChatService) AddMember(
 		denyErr := fmt.Errorf("user %s holds role %q, cannot add a member as %q: %w",
 			callerID, caller.Role, role, domain.ErrForbidden)
 		span.RecordError(denyErr)
-		return nil, denyErr
+		return nil, false, denyErr
 	}
 
-	member, err := s.writer.AddMember(ctx, chatID, userID, role, s.clock.Now())
+	member, replayed, err := s.writer.AddMember(ctx, chatID, userID, role, key, s.clock.Now())
 	if err != nil {
 		span.RecordError(err)
 		span.SetStatus(codes.Error, err.Error())
-		return nil, err
+		return nil, replayed, err
 	}
 
-	membershipMutationTotal.Add(ctx, 1, metric.WithAttributes(attribute.String("change_type", "added")))
-	return &member, nil
+	if !replayed {
+		membershipMutationTotal.Add(ctx, 1, metric.WithAttributes(attribute.String("change_type", "added")))
+	}
+	return &member, replayed, nil
 }
 
 // RemoveMember removes a user from a group chat (ADR-006 Â§4.6).

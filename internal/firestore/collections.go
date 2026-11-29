@@ -30,6 +30,13 @@ const (
 	// primary justification for the collection; ADR-023 v1.4 records why the
 	// concurrency argument v1.3 gave for it did not survive measurement.
 	CollectionDirectChats = "direct_chats"
+
+	// CollectionRestIdempotencyKeys holds one document per Idempotency-Key a
+	// REST or gRPC caller sent to CreateChat or AddMember (ADR-006 §10.4). The
+	// rest_ prefix keeps it apart from ADR-023's Postgres idempotency_keys
+	// table, which dedupes WebSocket sends by client_message_id. TTL on
+	// expires_at collects it; expiry itself is enforced in code.
+	CollectionRestIdempotencyKeys = "rest_idempotency_keys"
 )
 
 const (

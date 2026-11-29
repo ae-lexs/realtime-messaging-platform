@@ -5,6 +5,8 @@ import (
 	"fmt"
 	"time"
 
+	"google.golang.org/protobuf/proto"
+
 	messagingv1 "github.com/aelexs/realtime-messaging-platform/gen/messaging/v1"
 	"github.com/aelexs/realtime-messaging-platform/internal/chatmgmt/app"
 	"github.com/aelexs/realtime-messaging-platform/internal/domain"
@@ -18,7 +20,9 @@ type chatService interface {
 	GetChat(ctx context.Context, callerID, chatID string) (*app.ChatRecord, []app.MemberRecord, error)
 	ListChats(ctx context.Context, callerID string) ([]app.ChatListEntry, error)
 	UpdateChat(ctx context.Context, callerID, chatID, name string) (*app.ChatRecord, error)
-	AddMember(ctx context.Context, callerID, chatID, userID string, role domain.Role) (*app.MemberRecord, error)
+	AddMember(
+		ctx context.Context, callerID, chatID, userID string, role domain.Role, key *app.IdempotencyKey,
+	) (*app.MemberRecord, bool, error)
 	RemoveMember(ctx context.Context, callerID, chatID, userID string) error
 	UpdateMemberRole(ctx context.Context, callerID, chatID, userID string, role domain.Role) (*app.MemberRecord, error)
 	LeaveChat(ctx context.Context, callerID, chatID string) error
@@ -59,12 +63,21 @@ func (h *ChatHandler) CreateChat(
 		return nil, errmap.ToGRPCError(err)
 	}
 
+	key, err := h.idempotencyKey(ctx, caller, messagingv1.ChatMgmtService_CreateChat_FullMethodName, req)
+	if err != nil {
+		return nil, errmap.ToGRPCError(err)
+	}
+
 	result, err := h.svc.CreateChat(ctx, app.CreateChatParams{
 		CallerID:  caller.UserID,
 		ChatType:  chatTypeFromProto(req.GetChatType()),
 		Name:      req.GetName(),
 		MemberIDs: req.GetMemberIds(),
+		Key:       key,
 	})
+	if isReplay(result != nil && result.Replayed, err) {
+		announceReplay(ctx)
+	}
 	if err != nil {
 		return nil, errmap.ToGRPCError(err)
 	}
@@ -165,7 +178,16 @@ func (h *ChatHandler) AddMember(
 		return nil, errmap.ToGRPCError(err)
 	}
 
-	member, err := h.svc.AddMember(ctx, caller.UserID, req.GetChatId(), req.GetUserId(), roleFromProto(req.GetRole()))
+	key, err := h.idempotencyKey(ctx, caller, messagingv1.ChatMgmtService_AddMember_FullMethodName, req)
+	if err != nil {
+		return nil, errmap.ToGRPCError(err)
+	}
+
+	member, replayed, err := h.svc.AddMember(
+		ctx, caller.UserID, req.GetChatId(), req.GetUserId(), roleFromProto(req.GetRole()), key)
+	if isReplay(replayed, err) {
+		announceReplay(ctx)
+	}
 	if err != nil {
 		return nil, errmap.ToGRPCError(err)
 	}
@@ -268,6 +290,19 @@ func (h *ChatHandler) UnmuteChat(
 	}
 
 	return &messagingv1.UnmuteChatResponse{ChatId: req.GetChatId()}, nil
+}
+
+// idempotencyKey reads the request's Idempotency-Key and scopes it to the
+// authenticated caller (ADR-006 §10.2: per user, per method, per key).
+func (h *ChatHandler) idempotencyKey(
+	ctx context.Context, caller Caller, method string, req proto.Message,
+) (*app.IdempotencyKey, error) {
+	key, err := idempotencyKeyFrom(ctx, method, req)
+	if err != nil || key == nil {
+		return nil, err
+	}
+	key.UserID = caller.UserID
+	return key, nil
 }
 
 // requireCaller extracts the authenticated caller, refusing if it is absent.
