@@ -462,6 +462,7 @@ Every PR triggers the CI pipeline (ADR-014 §8.2). All stages must pass before m
 9. `tflint --recursive` — linting + documentation enforcement
 10. `trivy config terraform/` — security scanning
 11. `terraform validate` — configuration validity
+12. `gitleaks` — no secrets anywhere in the git history (separate workflow, `.gitleaks.toml`). Run `make hooks` once per clone to scan staged changes before each commit.
 
 ### Production Apply Requirements
 
