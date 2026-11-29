@@ -1,0 +1,72 @@
+#!/usr/bin/env bash
+# Scan for secrets with gitleaks in Docker. Nothing is installed on the host.
+#
+# Usage: scripts/gitleaks-scan.sh staged    (the pre-commit hook)
+#        scripts/gitleaks-scan.sh history   (make scan: every commit, as CI does)
+#
+# Works from a git worktree. A worktree's .git is a file that points into the
+# main clone's git directory, outside the working folder, so mounting only the
+# working folder leaves gitleaks with no repository: it logs "not a git
+# repository", scans 0 bytes and exits 0. Both folders are mounted here, at
+# their host paths, so the pointer resolves inside the container.
+#
+# Fails closed. Any gitleaks error line fails the scan, and so does a scan that
+# read nothing while there was something to read: staged added lines but 0
+# bytes scanned, or commits in history but 0 commits scanned.
+set -euo pipefail
+
+GITLEAKS_IMAGE="ghcr.io/gitleaks/gitleaks:v8.28.0"
+MODE="${1:?usage: gitleaks-scan.sh staged|history}"
+
+ROOT="$(cd "$(git rev-parse --show-toplevel)" && pwd -P)"
+COMMON="$(cd "$(git rev-parse --git-common-dir)" && pwd -P)"
+
+mounts=(-v "${ROOT}:${ROOT}")
+case "${COMMON}/" in
+  "${ROOT}/"*) ;;                          # a normal clone: .git is inside ROOT
+  *) mounts+=(-v "${COMMON}:${COMMON}") ;; # a worktree: mount the common git dir too
+esac
+
+case "${MODE}" in
+  staged)  args=(--staged) ;;
+  history) args=(--verbose) ;;
+  *) echo "gitleaks-scan: unknown mode '${MODE}' (staged|history)" >&2; exit 2 ;;
+esac
+
+log="$(mktemp)"
+trap 'rm -f "${log}"' EXIT
+
+set +e
+docker run --rm "${mounts[@]}" -w "${ROOT}" "${GITLEAKS_IMAGE}" \
+  git "${ROOT}" "${args[@]}" --redact --no-banner --exit-code 1 2>&1 | tee "${log}"
+status="${PIPESTATUS[0]}"
+set -e
+
+if [[ "${status}" -ne 0 ]]; then
+  echo "gitleaks-scan: FAILED (gitleaks exit ${status}: a leak was found or the scan errored)" >&2
+  exit "${status}"
+fi
+
+plain="$(sed 's/\x1b\[[0-9;]*m//g' "${log}")"
+
+if grep -q ' ERR ' <<<"${plain}"; then
+  echo "gitleaks-scan: FAILED (gitleaks logged an error; the scan is not trustworthy)" >&2
+  exit 1
+fi
+
+case "${MODE}" in
+  staged)
+    added="$(git diff --cached --numstat | awk '{ a += ($1 == "-" ? 0 : $1) } END { print a + 0 }')"
+    if [[ "${added}" -gt 0 ]] && grep -q 'scanned ~0 bytes' <<<"${plain}"; then
+      echo "gitleaks-scan: FAILED (${added} staged lines added, but gitleaks scanned 0 bytes)" >&2
+      exit 1
+    fi
+    ;;
+  history)
+    expected="$(git rev-list --count --all)"
+    if [[ "${expected}" -gt 0 ]] && grep -q '^.*INF 0 commits scanned' <<<"${plain}"; then
+      echo "gitleaks-scan: FAILED (${expected} commits in history, but gitleaks scanned 0)" >&2
+      exit 1
+    fi
+    ;;
+esac

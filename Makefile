@@ -141,8 +141,7 @@ hooks:
 
 ## Scan the full git history for secrets (gitleaks, .gitleaks.toml), as CI does
 secrets-scan:
-	docker run --rm -v "$(CURDIR):/repo" -w /repo ghcr.io/gitleaks/gitleaks:v8.28.0 \
-	  git /repo --redact --no-banner --exit-code 1
+	scripts/gitleaks-scan.sh history
 
 # ============================================================================
 # Terraform (Docker-only per PR0-INV-1)
