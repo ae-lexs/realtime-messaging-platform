@@ -40,18 +40,26 @@ Numbers are set in [`internal/domain/constants.go`](../../internal/domain/consta
 | Rule | How it's enforced, and where |
 |---|---|
 | Only signed-in, non-revoked callers reach any chat action | Every RPC passes `AuthenticatedChatServer.authenticate`: token check, then the Redis revocation list, failing closed (`internal/chatmgmt/port/authenticated_chat.go:100`, `:111`) |
-| One direct chat per pair, whichever side opens it (`MaxDirectChatsPerPair = 1`, `constants.go:15`) | `direct_chats/{min(a,b)}__{max(a,b)}` is read and created inside the creating transaction (`chat_tx.go:98–99`, `readDirectPair` `:147`); a repeat returns the existing chat (200, not 409) |
-| You can't open a direct chat with yourself | Refused before any write (`chat_tx.go:88`) |
-| A direct chat's two members never change | Add, remove, leave and role changes are refused on direct chats (`chat_tx.go:350`, `:433`, `:497`) |
-| A group holds at most 100 members (`MaxGroupSize`, `constants.go:13`) | At most 99 others at creation (`chat_service.go:800`); the count is checked in the creating transaction (`chat_tx.go:265`) and in every add's transaction (`chat_tx.go:355`) |
-| Only members can see or act on a chat | Each action does a strongly consistent point read of `memberships/{chat_id}__{user_id}`; a non-member gets `ErrNotMember` (`chat_service.go:440–448`) |
-| Owner and admins rename a group | `requireRole(…, RoleOwner, RoleAdmin)` (`chat_service.go:496`) |
-| The owner can add anyone as member or admin; an admin can add only plain members | `chat_service.go:540` |
-| The owner can remove anyone except themselves; an admin only plain members | `chat_service.go:584–594`, reading the target's stored role |
-| Only the owner changes roles; nobody can change their own role; nobody can be made owner | `requireRole(…, RoleOwner)` (`chat_service.go:636`); self-change refused (`:626`); `IsAssignableRole` admits only admin and member (`constants.go:150`) |
-| The owner can't leave or be removed | Refused inside the removal transaction (`chat_tx.go:452`); owner transfer does not exist |
-| Removing yourself is "leave", not "remove" | Self-removal through the remove endpoint is refused (`chat_service.go:573`) |
-| A timed mute lasts 1 to 8,760 hours (`MaxMuteDurationHours`, `constants.go:18`), or it can be indefinite | Out-of-range durations are refused (`chat_service.go:690`); indefinite is stored as `9999-01-01` (`IndefiniteMuteUntil`, `constants.go:164`), because `null` means "not muted" |
+| One direct chat per pair, whichever side opens it (`MaxDirectChatsPerPair = 1`, `constants.go:15`) | `direct_chats/{min(a,b)}__{max(a,b)}` is read and created inside the creating transaction (`chat_tx.go:106–107`, `readDirectPair` `:177`); a repeat returns the existing chat (200, not 409) |
+| You can't open a direct chat with yourself | Refused before any write (`chat_tx.go:96`) |
+| A direct chat's two members never change | Add, remove, leave and role changes are refused on direct chats (`chat_tx.go:455`, `:540`, `:604`) |
+| A group holds at most 100 members (`MaxGroupSize`, `constants.go:13`) | At most 99 others at creation (`chat_service.go:848`); the count is checked in the creating transaction (`chat_tx.go:308`) and in every add's transaction (`chat_tx.go:460`) |
+| Only members can see or act on a chat | Each action does a strongly consistent point read of `memberships/{chat_id}__{user_id}`; a non-member gets `ErrNotMember` (`chat_service.go:483–491`) |
+| Owner and admins rename a group | `requireRole(…, RoleOwner, RoleAdmin)` (`chat_service.go:539`) |
+| The owner can add anyone as member or admin; an admin can add only plain members | `chat_service.go:586` |
+| The owner can remove anyone except themselves; an admin only plain members | `chat_service.go:632–642`, reading the target's stored role |
+| Only the owner changes roles; nobody can change their own role; nobody can be made owner | `requireRole(…, RoleOwner)` (`chat_service.go:684`); self-change refused (`:674`); `IsAssignableRole` admits only admin and member (`constants.go:153`) |
+| The owner can't leave or be removed | Refused inside the removal transaction (`chat_tx.go:559`); owner transfer does not exist |
+| Removing yourself is "leave", not "remove" | Self-removal through the remove endpoint is refused (`chat_service.go:621`) |
+| A timed mute lasts 1 to 8,760 hours (`MaxMuteDurationHours`, `constants.go:18`), or it can be indefinite | Out-of-range durations are refused (`chat_service.go:738`); indefinite is stored as `9999-01-01` (`IndefiniteMuteUntil`, `constants.go:167`), because `null` means "not muted" |
+| **A retried create or add with the same `Idempotency-Key` does it once.** `POST /chats` and `POST /chats/{id}/members` only; the key is a canonical UUIDv4 and lives 24 h (`IdempotencyKeyLifetime`, `constants.go:87`) | The key is read first and written in the same transaction as the operation, so a key never exists without its operation (`beginKeyed`, `idempotency.go:148`). Scope: caller, full gRPC method, key, hashed into the document ID. A non-v4 key is 400 (`ValidateIdempotencyKey`, `ids.go:255`) |
+| Same key, same body → replay: 200 with `X-Idempotent-Replay: true`, reporting the recorded resource as it is now. Same key, different body → 409 `IDEMPOTENCY_KEY_REUSED`, nothing written | `DecideIdempotencyKey` (`idempotency.go:99`). The body is compared by `request_hash`, SHA-256 of the decoded request's deterministic Protobuf encoding, unknown fields excluded (`requestHash`, `internal/chatmgmt/port/idempotency.go:75`) |
+| An expired key that Firestore has not collected yet counts as absent | `expires_at ≤ now` → run and overwrite the key (`DecideIdempotencyKey`); TTL only collects |
+| Only successes are recorded; a refused request (for example `CHAT_FULL`) retried with its key runs again | The key is written only on the success path of the transaction |
+| A replay whose chat or member is gone is 404, still marked as a replay, and never re-creates or re-adds. A group replay checks the caller is still a member | `replayChat`, `replayMembership` in `chat_tx.go`; membership check at `chat_service.go:273` |
+| Concurrent requests with one key: exactly one commits, the rest replay | One transaction per request; a key `tx.Create` refused with `AlreadyExists` reruns the transaction once to replay (`runKeyed`, `idempotency.go:222`). Which mechanism resolves each loser is the live gate's measurement |
+| A first creation answers 201; a replay, by key or by the direct-chat pair, answers 200 | `createdOnFirstCreation` (`internal/chatmgmt/port/idempotency.go:119`) |
+| The key is ignored on every other endpoint | Only `CreateChat` and `AddMember` read it (#40, D3) |
 
 ## 4. Where the data lives
 
@@ -60,6 +68,7 @@ erDiagram
     CHATS ||--|{ MEMBERSHIPS : "has members"
     USERS ||--o{ MEMBERSHIPS : "belongs to"
     DIRECT_CHATS |o--|| CHATS : "points to (direct only)"
+    REST_IDEMPOTENCY_KEYS }o--o| CHATS : "records the outcome (resource_ids)"
     CHATS {
         string id PK "UUID"
         string chat_type "direct or group"
@@ -79,6 +88,15 @@ erDiagram
     DIRECT_CHATS {
         string id PK "min(user) + __ + max(user)"
         string chat_id FK
+    }
+    REST_IDEMPOTENCY_KEYS {
+        string id PK "sha256(user, method, key)"
+        string user_id
+        string method "full gRPC method"
+        string idempotency_key "UUIDv4"
+        bytes request_hash
+        map resource_ids "chat_id, user_id"
+        timestamp expires_at "TTL, +24 h"
     }
 ```
 
@@ -136,6 +154,13 @@ The direct chat and its pair document were written in one commit (same `updateTi
 
 **Find the log line for a slow create.** Take the `trace_id` from the trace and run `scripts/inspect.sh logs "$NS jsonPayload.trace_id=\"<id>\""`.
 
+**A retry with an `Idempotency-Key` created a second chat, or answered 409.**
+1. There is no idempotency counter yet. The span `firestore.chat.create_group` (or `create_direct`, `firestore.membership.add`) carries `idempotency.replayed`, `idempotency.attempts` and `idempotency.key_create_refusals`.
+2. A 409 `IDEMPOTENCY_KEY_REUSED` means the body differed from the first request's: the client reused a key for a different request. A deploy between the two can, rarely, change the encoding and cause a false 409 (ADR-006 v1.2, accepted risk).
+3. The key document is `rest_idempotency_keys/<sha256(user ‖ 0 ‖ method ‖ 0 ‖ key)>`, with readable `user_id`, `method`, `idempotency_key`, `resource_ids` and `expires_at`.
+
+**The replay header.** `X-Idempotent-Replay: true` comes from the gRPC response metadata `x-idempotent-replay`, which the REST bridge renames (`OutgoingHeaderMatcher`). A gRPC client sees the metadata directly. It is outside the proto contract, so `buf breaking` does not guard it (#40, D2): this paragraph is its contract.
+
 **Code:** [`internal/chatmgmt/app/chat_service.go`](../../internal/chatmgmt/app/chat_service.go) (every action and its authorization), [`internal/firestore/chat_tx.go`](../../internal/firestore/chat_tx.go) (`CreateDirect`, `CreateGroup`, the in-transaction cap, removal), [`internal/chatmgmt/port/authenticated_chat.go`](../../internal/chatmgmt/port/authenticated_chat.go) (token and revocation check).
 
 ## Open items
@@ -145,10 +170,11 @@ The direct chat and its pair document were written in one commit (same `updateTi
 | **`CreateChat` reads members one at a time** | The response is built with one sequential `firestore.user.get` per member (trace `2dc313a5…`); `GetChat` has the same cost. A batched read, as the chat list uses, would make it one round trip |
 | Owner transfer | Out of scope, which is why the owner can't leave |
 | Sentinel negative control | Parked: the sentinel never fires (0 of 30), so a control that removes it would show nothing |
-| Idempotency-Key for REST creates | Planned as M1.4 (ADR-006 v1.1 §10.4–§10.5) |
+| Idempotency-Key live gate | Code in PR #41 (M1.4, #40). The live gate (concurrent same-key creates, 409, expired key, AddMember replay, REST 201/200) runs in the paid session after merge, batched with #38 (#40, D4). Until then M1.4 is not Done |
 
 ## Decisions and sources
 
+- **Idempotency-Key:** [ADR-006](../adr/ADR-006.md) §10.1–§10.5 (operations, format, scope, replay and conflict, Firestore storage, sentinel interaction); decisions D1–D4 in issue #40; ADR-023 v1.6 for the collection.
 - **Governing ADRs:** [ADR-016](../adr/ADR-016.md) §8, the authorization matrix, where "All checks are performed by the Chat Mgmt Service with `ConsistentRead=true` on the caller's membership record"; [ADR-023](../adr/ADR-023.md) v1.4–v1.5, the Firestore model (`direct_chats` is "a lookup, not only a sentinel"; the measured result that it never fires is recorded there); [ADR-006](../adr/ADR-006.md) §4.1, where an existing direct chat returns 200. Plan: [`EXECUTION_PLAN.md`](../EXECUTION_PLAN.md), M1.1 and M1.3.
 - **[Firestore transaction serializability and isolation](https://cloud.google.com/firestore/docs/transaction-data-contention):** agree; the group cap relies on the documented pessimistic lock on the chat document it reads. **Differ, knowingly:** we measured that a query matching nothing was also protected, which the page neither promises nor denies, so the design does not rely on it.
 - **[Firestore best practices](https://cloud.google.com/firestore/docs/best-practices):** agree; IDs are random UUIDs, not monotonic, so the composite IDs start with a random prefix.
