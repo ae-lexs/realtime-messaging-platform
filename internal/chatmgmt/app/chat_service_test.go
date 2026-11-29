@@ -27,6 +27,11 @@ type fakeChatWriter struct {
 	chat     app.ChatRecord
 	err      error
 
+	// replayed is what the store reports for an Idempotency-Key replay, and
+	// gotKey what the service handed it (ADR-006 §10.4).
+	replayed bool
+	gotKey   *app.IdempotencyKey
+
 	gotCaller, gotOther, gotOwner, gotName string
 	gotMembers                             []string
 
@@ -37,25 +42,25 @@ type fakeChatWriter struct {
 }
 
 func (f *fakeChatWriter) CreateDirect(
-	_ context.Context, callerID, otherID string, _ time.Time,
+	_ context.Context, callerID, otherID string, key *app.IdempotencyKey, _ time.Time,
 ) (app.ChatRecord, bool, error) {
-	f.gotCaller, f.gotOther = callerID, otherID
+	f.gotCaller, f.gotOther, f.gotKey = callerID, otherID, key
 	return f.direct, f.existing, f.err
 }
 
 func (f *fakeChatWriter) CreateGroup(
-	_ context.Context, ownerID, name string, memberIDs []string, _ time.Time,
-) (app.ChatRecord, error) {
-	f.gotOwner, f.gotName, f.gotMembers = ownerID, name, memberIDs
-	return f.group, f.err
+	_ context.Context, ownerID, name string, memberIDs []string, key *app.IdempotencyKey, _ time.Time,
+) (app.ChatRecord, bool, error) {
+	f.gotOwner, f.gotName, f.gotMembers, f.gotKey = ownerID, name, memberIDs, key
+	return f.group, f.replayed, f.err
 }
 
 func (f *fakeChatWriter) AddMember(
-	_ context.Context, chatID, userID string, role domain.Role, _ time.Time,
-) (app.MemberRecord, error) {
+	_ context.Context, chatID, userID string, role domain.Role, key *app.IdempotencyKey, _ time.Time,
+) (app.MemberRecord, bool, error) {
 	f.addMemberCalled = true
-	f.gotChatID, f.gotUserID, f.gotRole = chatID, userID, role
-	return f.member, f.err
+	f.gotChatID, f.gotUserID, f.gotRole, f.gotKey = chatID, userID, role, key
+	return f.member, f.replayed, f.err
 }
 
 func (f *fakeChatWriter) RemoveMember(_ context.Context, chatID, userID string, _ time.Time) error {
@@ -499,7 +504,7 @@ func TestAddMemberAuthorization(t *testing.T) {
 			svc := newChatService(writer, reader, &fakeUserStore{})
 
 			// Act
-			_, err := svc.AddMember(context.Background(), caller, chatID, target, tt.grantRole)
+			_, _, err := svc.AddMember(context.Background(), caller, chatID, target, tt.grantRole, nil)
 
 			// Assert
 			if tt.wantErr == nil {
@@ -524,7 +529,7 @@ func TestAddMemberDefaultsAnUnspecifiedRoleToMember(t *testing.T) {
 
 	// Act — the zero value of domain.Role, what an unspecified proto enum maps
 	// to (ADR-006 §4.5: "Defaults to MEMBER when unspecified").
-	_, err := svc.AddMember(context.Background(), caller, chatID, target, domain.Role(""))
+	_, _, err := svc.AddMember(context.Background(), caller, chatID, target, domain.Role(""), nil)
 
 	// Assert
 	require.NoError(t, err)
@@ -541,7 +546,7 @@ func TestAddMemberRefusesGrantingOwner(t *testing.T) {
 
 	// Act — ownership is conferred once, by creating the group; there is no
 	// grant path (ADR-016 §4.3).
-	_, err := svc.AddMember(context.Background(), caller, chatID, target, domain.RoleOwner)
+	_, _, err := svc.AddMember(context.Background(), caller, chatID, target, domain.RoleOwner, nil)
 
 	// Assert
 	require.ErrorIs(t, err, domain.ErrInvalidInput)
