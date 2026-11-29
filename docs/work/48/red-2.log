@@ -1,0 +1,6 @@
+# red-2: review 1 F1 test at 0249e0c (instrumentHTTP takes no server name yet), 2026-11-29T22:40:50Z
+internal/server/instrument_test.go:129:37: too many arguments in call to instrumentHTTP
+	have (*http.ServeMux, *"go.opentelemetry.io/otel/sdk/metric".MeterProvider, string)
+	want (http.Handler, "go.opentelemetry.io/otel/metric".MeterProvider)
+FAIL	github.com/aelexs/realtime-messaging-platform/internal/server [build failed]
+FAIL

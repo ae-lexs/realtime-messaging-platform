@@ -115,7 +115,7 @@ func Run(ctx context.Context, p Params, lns Listeners) error {
 	}
 
 	httpSrv := &http.Server{
-		Handler:      instrumentHTTP(mux, otel.GetMeterProvider()),
+		Handler:      instrumentHTTP(mux, otel.GetMeterProvider(), serverName(p.Name, httpLn)),
 		ReadTimeout:  10 * time.Second,
 		WriteTimeout: 10 * time.Second,
 		IdleTimeout:  60 * time.Second,
@@ -172,6 +172,16 @@ func healthHandler(shuttingDown *atomic.Bool, name string) http.HandlerFunc {
 		w.WriteHeader(http.StatusOK)
 		fmt.Fprintf(w, `{"status":"healthy","service":%q}`, name)
 	}
+}
+
+// serverName is the service's own "name:port" for the HTTP metrics'
+// server.address and server.port: the listener's port, never the client's Host.
+func serverName(name string, ln net.Listener) string {
+	_, port, err := net.SplitHostPort(ln.Addr().String())
+	if err != nil {
+		return name
+	}
+	return net.JoinHostPort(name, port)
 }
 
 // newGRPCServerIfConfigured creates a gRPC server when GRPCPortFromConfig is set.

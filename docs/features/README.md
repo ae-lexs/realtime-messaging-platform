@@ -30,7 +30,7 @@ flowchart LR
 - **The base Logging filter:** `NS='resource.type="k8s_container" resource.labels.namespace_name="messaging"'`. Cloud Logging maps the app's `level` to `severity`.
 - **Cloud Trace quota:** reads are scarce. A `ListTraces` call costs 25 of 300 units per minute ([quotas](https://cloud.google.com/trace/docs/quotas)), and an open Trace Explorer tab draws on the same quota. `inspect.sh` retries a 429.
 - **Firestore's own metrics** work with PromQL (`firestore_googleapis_com:document_read_count`), with up to 240 s delay. On 2026-11-22 they showed 313 reads and 70 writes over 6 h, project-wide.
-- **Dashboards:** the golden-signals dashboard is #60 (Cloud Monitoring, PromQL panels), after #47's first live read. Every service now records `rpc.server.call.duration` (gRPC) and `http.server.request.duration` (REST, by `rpc.method`; `/healthz` excluded): [ADR-012 v1.2 §1.3](../adr/ADR-012.md#13-metric-naming-conventions).
+- **Dashboards:** the golden-signals dashboard is #60 (Cloud Monitoring, PromQL panels), after #47's first live read. Every service records `http.server.request.duration` (REST by `rpc.method`; `/healthz` excluded; `server.address` is the service, never the client's `Host`), and every service with a gRPC port (today chatmgmt) also records `rpc.server.call.duration`: [ADR-012 v1.2 §1.3](../adr/ADR-012.md#13-metric-naming-conventions).
 
 ## Open design questions
 

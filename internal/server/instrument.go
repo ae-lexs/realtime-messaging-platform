@@ -13,8 +13,9 @@ import (
 
 // Golden-signal instrumentation (ADR-012 v1.1 §1.3): the instrumentation
 // libraries record request duration, and with it traffic and errors, under
-// their semantic-convention names. The gRPC port gets rpc.server.call.duration;
-// the HTTP mux, REST included, gets http.server.request.duration.
+// their semantic-convention names. A service with a gRPC port gets
+// rpc.server.call.duration; every service's HTTP mux, REST included, gets
+// http.server.request.duration.
 //
 // Metrics only. The libraries' spans and trace-context propagation are turned
 // off: the services already create their own spans, and a library root span
@@ -36,9 +37,14 @@ func grpcServerOptions(mp metric.MeterProvider) []grpc.ServerOption {
 // instrumentHTTP wraps the service's HTTP mux so every request except the
 // /healthz probe records http.server.request.duration into mp. Probes are
 // excluded because they are the kubelet's polling, not traffic.
-func instrumentHTTP(h http.Handler, mp metric.MeterProvider) http.Handler {
+//
+// serverName ("host:port") sets server.address and server.port. Without it,
+// otelhttp takes both from the request's Host header, which any client
+// chooses, and an internet-facing service would grow a series per value.
+func instrumentHTTP(h http.Handler, mp metric.MeterProvider, serverName string) http.Handler {
 	return otelhttp.NewHandler(h, "http.server",
 		otelhttp.WithMeterProvider(mp),
+		otelhttp.WithServerName(serverName),
 		otelhttp.WithTracerProvider(noop.NewTracerProvider()),
 		otelhttp.WithPropagators(propagation.NewCompositeTextMapPropagator()),
 		otelhttp.WithFilter(func(r *http.Request) bool { return r.URL.Path != "/healthz" }),
