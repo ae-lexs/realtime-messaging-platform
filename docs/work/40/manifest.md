@@ -1,7 +1,7 @@
 ---
 id: 40
 title: "M1.4: Idempotency-Key (ADR-006)"
-stage: review
+stage: review           # gate passed; waiting for Alexis to merge, then verify (D4 session)
 issue: https://github.com/ae-lexs/realtime-messaging-platform/issues/40
 pr: https://github.com/ae-lexs/realtime-messaging-platform/pull/41
 branch: docs/work-40-m1.4
@@ -12,6 +12,7 @@ artifacts:
   - https://github.com/ae-lexs/realtime-messaging-platform/pull/41
   - docs/work/40/red-1.log
   - docs/work/40/red-2.log
+  - docs/work/40/review.md
 stages:
   - name: context
     entered: 2026-11-29T03:45:50Z
@@ -35,9 +36,9 @@ stages:
     gate_evidence: https://github.com/ae-lexs/realtime-messaging-platform/actions/runs/46224708033  # CI on dc9ec60: 11/11 green
   - name: review
     entered: 2026-11-29T04:28:21Z
-    left: null
-    gate_evidence: null
-updated: 2026-11-29T04:28:21Z
+    left: 2026-11-29T04:35:20Z
+    gate_evidence: https://github.com/ae-lexs/realtime-messaging-platform/blob/0494292/docs/work/40/review.md  # attempt 2 passes; CI run 46225288853 on 0494292: 11/11 green
+updated: 2026-11-29T04:35:20Z
 external_updated: 2026-11-29T03:56:43Z
 ---
 
@@ -65,3 +66,4 @@ The spec is the issue body. The context is `context.md`. No code at this stage.
 | 2026-11-29T04:19:00Z | execute → review | Gate: CI run 46224081213 on `b0fdf06`, 11/11 required checks green. `make ci-local` also green. P5 holds: 33 files changed, all inside the predicted set. PR #41 marked ready. |
 | 2026-11-29T04:25:02Z | review → execute | **Review attempt 1** (fresh session, given only the spec #40 and the diff): **gate fails**. 1 important (**F1**: the teardown `state rm` step promised by Proposed solution 1, DoD 6 and measurement 5 is missing) and 3 nice-to-have (AddMember replay checks write rather than read authorization; godoc of `requireCaller` displaced; no store tests for "refusal not recorded" or §10.5 case 3). Back to execute, per `stages/review.md` On fail. Fixes: `fix(scripts)` (F1), `test(errmap)`, `style(chatmgmt)`. |
 | 2026-11-29T04:28:21Z | execute → review | Gate: CI run 46224708033 on `dc9ec60`, 11/11 green, after the F1 fix. Review attempt 2 starts. |
+| 2026-11-29T04:35:20Z | review, gate passed | Review attempt 2 (fresh session): **gate passes**, no open critical or important findings, two nice-to-have open. `review.md` committed in `0494292`; CI run 46225288853 on that head, 11/11 green. **Stopped before merge: Alexis merges.** Verify (DoD 7–9) runs in the paid session after merge, batched with #38 (D4). |
