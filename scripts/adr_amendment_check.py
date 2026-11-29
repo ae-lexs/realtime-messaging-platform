@@ -1,3 +1,4 @@
+# shared-from: ae-lexs/ai-software-factory@3aa2d0b35e4cdf1872aaed7994200d9063d2c3c6 scripts/adr_amendment_check.py
 # /// script
 # requires-python = ">=3.12"
 # dependencies = []

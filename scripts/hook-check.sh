@@ -1,10 +1,11 @@
 #!/usr/bin/env bash
+# shared-from: ae-lexs/ai-software-factory@3aa2d0b35e4cdf1872aaed7994200d9063d2c3c6 scripts/hook-check.sh
 # Stale-hook check: warns when the hook git will run is not the repo's current
 # one. The hook runs from the checked-out tree (core.hooksPath=.githooks), so a
 # branch cut from an old main runs that old main's hook and scan script, with
 # none of the fixes main has since gained.
 # Came from a correction: in the pilot, branches cut before the gitleaks fix
-# (PR #42) kept running the hook that scanned 0 bytes from a worktree.
+# (https://github.com/ae-lexs/realtime-messaging-platform/pull/42) kept running the hook that scanned 0 bytes from a worktree.
 #
 # Usage: scripts/hook-check.sh [--strict] [MAIN_REF]
 #   MAIN_REF  the current hook's source, default origin/main (as last fetched)

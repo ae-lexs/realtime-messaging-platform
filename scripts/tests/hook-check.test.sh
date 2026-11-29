@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
+# shared-from: ae-lexs/ai-software-factory@3aa2d0b35e4cdf1872aaed7994200d9063d2c3c6 scripts/tests/hook-check.test.sh
 # Tests for scripts/hook-check.sh. Each case is a fixture: an "origin" whose
 # main gains a new hook, and a clone with a branch cut before or after it.
 # The fixtures have no hooks of their own; no real repo's hooks are touched.
-# Usage: scripts/tests/hook-check.test.sh (make script-test)
+# Usage: scripts/tests/hook-check.test.sh (run by the repo's make target for script tests)
 set -uo pipefail
 
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)"
