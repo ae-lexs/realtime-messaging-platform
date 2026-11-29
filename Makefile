@@ -139,6 +139,10 @@ hooks:
 	git config core.hooksPath .githooks
 	@echo "pre-commit hook enabled: gitleaks runs on staged changes"
 
+## Check ADR amendments against main (decision-text edits need a versioned amendment), as CI does
+adr-check:
+	scripts/adr-amendment-check.sh origin/main HEAD
+
 ## Scan the full git history for secrets (gitleaks, .gitleaks.toml), as CI does
 secrets-scan:
 	docker run --rm -v "$(CURDIR):/repo" -w /repo ghcr.io/gitleaks/gitleaks:v8.28.0 \
@@ -336,6 +340,7 @@ help:
 	@echo "  make ci-fast          Run fast CI (no Docker build)"
 	@echo "  make check-no-aws     Assert the GCP substrate boundary (ADR-021)"
 	@echo "  make secrets-scan     Scan the full git history for secrets (gitleaks)"
+	@echo "  make adr-check        Check ADR amendments against main (as CI does)"
 	@echo "  make hooks            Enable the gitleaks pre-commit hook (once per clone)"
 	@echo "  make check-firestore-boundary  Assert the Firestore SDK stays in internal/firestore"
 	@echo ""

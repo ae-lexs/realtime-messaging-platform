@@ -1,0 +1,26 @@
+# ADR amendment check on every PR: an ADR's decision text may change only with
+# a dated, versioned amendment (reason, evidence, security flag) that keeps the
+# original visible. Rules: scripts/adr_amendment_check.py; standard:
+# https://github.com/ae-lexs/ai-software-factory/blob/main/standards/adr-amendments.md
+name: ADR Amendment
+
+on:
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  adr-amendment:
+    name: adr-amendment
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0  # the merge base with the target branch is needed
+
+      - name: Check ADR amendments against the target branch
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: scripts/adr-amendment-check.sh "origin/${BASE_REF}" HEAD
