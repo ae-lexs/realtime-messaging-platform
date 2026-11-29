@@ -25,6 +25,11 @@ var forwardedHeaders = map[string]struct{}{
 	// dropped by default; without it every REST request falls back to the peer
 	// address, which for in-process grpc-gateway is not the client at all.
 	"x-forwarded-for": {},
+
+	// The client's Idempotency-Key for CreateChat and AddMember (ADR-006 §10).
+	// Dropped by the default matcher, so a retried request would run again
+	// with nothing to tell it from the first.
+	"idempotency-key": {},
 }
 
 // IncomingHeaderMatcher maps HTTP headers onto gRPC metadata keys for the

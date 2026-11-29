@@ -33,6 +33,18 @@ var (
 	ErrChatFull         = errors.New("chat has reached its member limit")
 	ErrAlreadyMember    = errors.New("user is already a member of this chat")
 
+	// Idempotency-Key (ADR-006 §10). ErrIdempotencyKeyReused is the same key
+	// sent with a different request body: 409 IDEMPOTENCY_KEY_REUSED, and
+	// nothing is written.
+	ErrIdempotencyKeyReused = errors.New("idempotency key reused with a different request")
+
+	// ErrIdempotentReplay marks an error that answers a replay rather than a
+	// new operation: the recorded resource is gone (ADR-006 §10.4, replay
+	// against changed state). It is joined with the error that classifies the
+	// response (ErrNotFound) and is never mapped on its own; the port reads it
+	// to set the replay header on the error response.
+	ErrIdempotentReplay = errors.New("idempotent replay")
+
 	// Operational errors
 	ErrRateLimited  = errors.New("rate limit exceeded")
 	ErrUnavailable  = errors.New("service temporarily unavailable")
@@ -91,6 +103,7 @@ var clientErrors = []error{
 	ErrInvalidOperation,
 	ErrChatFull,
 	ErrAlreadyMember,
+	ErrIdempotencyKeyReused,
 }
 
 // IsClientError returns true if the error represents a client-side issue

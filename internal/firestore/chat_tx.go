@@ -2,6 +2,7 @@ package firestore
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"time"
 
@@ -55,6 +56,10 @@ type DirectChatParams struct {
 	UserA domain.UserID
 	UserB domain.UserID
 
+	// Key is the caller's Idempotency-Key, nil when the request carried none
+	// (ADR-006 §10.4-§10.5).
+	Key *IdempotencyKey
+
 	Now time.Time
 }
 
@@ -66,8 +71,11 @@ type DirectChatResult struct {
 	// Existing is true when the pair already had a chat, which ADR-006 §4.1
 	// answers with 200 OK and `X-Idempotent-Replay: true` rather than an
 	// error. A caller may create a direct chat without checking first; that is
-	// the point of the contract.
+	// the point of the contract. It is also true for an Idempotency-Key replay,
+	// which answers the same way (ADR-006 §10.3, §10.5).
 	Existing bool
+
+	keyOutcome
 }
 
 // CreateDirect returns the pair's direct chat, creating it if it does not
@@ -98,20 +106,38 @@ func (t *ChatTx) CreateDirect(ctx context.Context, params DirectChatParams) (Dir
 	pairID := DirectChatDocID(params.UserA, params.UserB)
 	sentinelRef := t.client.FS.Collection(CollectionDirectChats).Doc(pairID)
 
-	var result DirectChatResult
-	err := t.client.runTransaction(ctx, func(_ context.Context, tx *firestore.Transaction) error {
+	var (
+		result  DirectChatResult
+		outcome keyOutcome
+	)
+	err := t.runKeyed(ctx, params.Key, &outcome, func(tx *firestore.Transaction) error {
 		// Reset per attempt: the SDK re-invokes this callback on every retry,
 		// and a result left over from an aborted attempt would be returned as
 		// though it had committed.
 		result = DirectChatResult{}
+
+		// The key is read first, then the sentinel (ADR-006 §10.5): a present,
+		// unexpired key answers by itself and the sentinel is not consulted.
+		action, answered, keyErr := t.beginKeyed(tx, params.Key, params.Now, &outcome,
+			func(keyDoc *RestIdempotencyKeyDoc) error {
+				chat, replayErr := t.replayChat(tx, keyDoc)
+				result = DirectChatResult{Chat: chat, Existing: true}
+				return replayErr
+			})
+		if answered {
+			return keyErr
+		}
 
 		existing, found, readErr := t.readDirectPair(tx, sentinelRef, pairID)
 		if readErr != nil {
 			return readErr
 		}
 		if found {
+			// Key absent, sentinel present: return the pair's chat, and record
+			// the key pointing at it, so a retry with this key replays the same
+			// chat and the same key with another peer is a 409 (§10.5).
 			result = DirectChatResult{Chat: existing, Existing: true}
-			return nil
+			return t.finishKeyed(tx, params.Key, action, chatResource(existing.ID), params.Now)
 		}
 
 		// Firestore requires every read to precede every write, so all writes
@@ -122,8 +148,12 @@ func (t *ChatTx) CreateDirect(ctx context.Context, params DirectChatParams) (Dir
 		}
 
 		result = DirectChatResult{Chat: created, Existing: false}
-		return nil
+		return t.finishKeyed(tx, params.Key, action, chatResource(created.ID), params.Now)
 	})
+	result.keyOutcome = outcome
+	if err != nil && outcome.Replayed {
+		return result, err
+	}
 	if status.Code(err) == codes.AlreadyExists {
 		// The sentinel was taken between this transaction's read and its
 		// commit. Nothing was written, and the caller retries into the fast
@@ -233,7 +263,20 @@ type GroupChatParams struct {
 	// MemberIDs excludes the owner, who is added as RoleOwner (ADR-006 §4.1).
 	MemberIDs []domain.UserID
 
+	// Key is the caller's Idempotency-Key, nil when the request carried none.
+	// For a group it is the only protection against a retried creation making
+	// a second group (ADR-006 §10.5).
+	Key *IdempotencyKey
+
 	Now time.Time
+}
+
+// GroupChatResult reports what CreateGroup did.
+type GroupChatResult struct {
+	// Chat is the group this call created or, on a replay, the recorded one.
+	Chat ChatDoc
+
+	keyOutcome
 }
 
 // CreateGroup creates a group chat and all of its memberships in one
@@ -249,13 +292,13 @@ type GroupChatParams struct {
 //
 // No sentinel: two groups with identical membership are legitimately different
 // chats (ADR-006 §4.2), so nothing deduplicates them.
-func (t *ChatTx) CreateGroup(ctx context.Context, params GroupChatParams) (ChatDoc, error) {
+func (t *ChatTx) CreateGroup(ctx context.Context, params GroupChatParams) (GroupChatResult, error) {
 	members, err := dedupeExcluding(params.MemberIDs, params.OwnerID)
 	if err != nil {
-		return ChatDoc{}, err
+		return GroupChatResult{}, err
 	}
 	if len(members) == 0 {
-		return ChatDoc{}, fmt.Errorf(
+		return GroupChatResult{}, fmt.Errorf(
 			"firestore: a group needs at least one member besides its owner: %w", domain.ErrInvalidInput)
 	}
 
@@ -263,7 +306,7 @@ func (t *ChatTx) CreateGroup(ctx context.Context, params GroupChatParams) (ChatD
 	// the creator), so the cap is checked against the total.
 	total := len(members) + 1
 	if total > domain.MaxGroupSize {
-		return ChatDoc{}, fmt.Errorf(
+		return GroupChatResult{}, fmt.Errorf(
 			"firestore: %d members exceeds the %d limit: %w", total, domain.MaxGroupSize, domain.ErrChatFull)
 	}
 
@@ -280,10 +323,26 @@ func (t *ChatTx) CreateGroup(ctx context.Context, params GroupChatParams) (ChatD
 		UpdatedAt:   params.Now,
 	}
 	if validateErr := chat.Validate(); validateErr != nil {
-		return ChatDoc{}, validateErr
+		return GroupChatResult{}, validateErr
 	}
 
-	err = t.client.runTransaction(ctx, func(_ context.Context, tx *firestore.Transaction) error {
+	var (
+		result  GroupChatResult
+		outcome keyOutcome
+	)
+	err = t.runKeyed(ctx, params.Key, &outcome, func(tx *firestore.Transaction) error {
+		result = GroupChatResult{}
+
+		action, answered, keyErr := t.beginKeyed(tx, params.Key, params.Now, &outcome,
+			func(keyDoc *RestIdempotencyKeyDoc) error {
+				recorded, replayErr := t.replayChat(tx, keyDoc)
+				result = GroupChatResult{Chat: recorded}
+				return replayErr
+			})
+		if answered {
+			return keyErr
+		}
+
 		if createErr := tx.Create(t.chatRef(params.ChatID), chat); createErr != nil {
 			return fmt.Errorf("firestore: create chat %s: %w", chat.ID, createErr)
 		}
@@ -299,23 +358,38 @@ func (t *ChatTx) CreateGroup(ctx context.Context, params GroupChatParams) (ChatD
 				return memberErr
 			}
 		}
-		return nil
+		result = GroupChatResult{Chat: chat}
+		return t.finishKeyed(tx, params.Key, action, chatResource(chat.ID), params.Now)
 	})
+	result.keyOutcome = outcome
 	if err != nil {
-		return ChatDoc{}, err
+		return result, err
 	}
 
-	return chat, nil
+	return result, nil
 }
 
-// AddMember adds a user to a group chat, maintaining member_count in the same
-// transaction (ADR-006 §4.5, ADR-016 §4.1).
-//
-// The cap is the reason this is a transaction rather than a write. Two
-// concurrent adds against a chat with 99 members would both read 99 and both
-// commit, producing 101. Reading `chats/{id}` inside the transaction makes
-// that document the serialization point — a lock on a document the transaction
-// read, which is the guarantee Firestore documents (ADR-023 v1.4).
+// AddMemberParams is the write set for AddMemberWithKey.
+type AddMemberParams struct {
+	ChatID domain.ChatID
+	UserID domain.UserID
+	Role   domain.Role
+
+	// Key is the caller's Idempotency-Key, nil when the request carried none.
+	Key *IdempotencyKey
+
+	Now time.Time
+}
+
+// AddMemberResult reports what AddMemberWithKey did.
+type AddMemberResult struct {
+	// Membership is the one created or, on a replay, the current one.
+	Membership MembershipDoc
+
+	keyOutcome
+}
+
+// AddMember adds a user to a group chat without an Idempotency-Key.
 func (t *ChatTx) AddMember(
 	ctx context.Context,
 	chatID domain.ChatID,
@@ -323,8 +397,27 @@ func (t *ChatTx) AddMember(
 	role domain.Role,
 	now time.Time,
 ) (MembershipDoc, error) {
+	result, err := t.AddMemberWithKey(ctx, AddMemberParams{ChatID: chatID, UserID: userID, Role: role, Now: now})
+	return result.Membership, err
+}
+
+// AddMemberWithKey adds a user to a group chat, maintaining member_count in
+// the same transaction (ADR-006 §4.5, ADR-016 §4.1), under an optional
+// Idempotency-Key (ADR-006 §10.4).
+//
+// The cap is the reason this is a transaction rather than a write. Two
+// concurrent adds against a chat with 99 members would both read 99 and both
+// commit, producing 101. Reading `chats/{id}` inside the transaction makes
+// that document the serialization point — a lock on a document the transaction
+// read, which is the guarantee Firestore documents (ADR-023 v1.4).
+//
+// A replay reports the recorded membership as it is now. If the member has
+// since been removed or left, it is 404 and the member is not re-added
+// (ADR-006 §10.4, v1.2).
+func (t *ChatTx) AddMemberWithKey(ctx context.Context, params AddMemberParams) (AddMemberResult, error) {
+	chatID, userID, role, now := params.ChatID, params.UserID, params.Role, params.Now
 	if !domain.IsAssignableRole(role) {
-		return MembershipDoc{}, fmt.Errorf(
+		return AddMemberResult{}, fmt.Errorf(
 			"firestore: role %q cannot be granted: %w", role, domain.ErrInvalidOperation)
 	}
 
@@ -339,10 +432,26 @@ func (t *ChatTx) AddMember(
 	}
 	membershipRef, err := t.membershipRef(membership)
 	if err != nil {
-		return MembershipDoc{}, err
+		return AddMemberResult{}, err
 	}
 
-	err = t.client.runTransaction(ctx, func(_ context.Context, tx *firestore.Transaction) error {
+	var (
+		result  AddMemberResult
+		outcome keyOutcome
+	)
+	err = t.runKeyed(ctx, params.Key, &outcome, func(tx *firestore.Transaction) error {
+		result = AddMemberResult{}
+
+		action, answered, keyErr := t.beginKeyed(tx, params.Key, now, &outcome,
+			func(keyDoc *RestIdempotencyKeyDoc) error {
+				current, replayErr := t.replayMembership(tx, keyDoc)
+				result = AddMemberResult{Membership: current}
+				return replayErr
+			})
+		if answered {
+			return keyErr
+		}
+
 		chat, chatErr := t.getChatIn(tx, chatID)
 		if chatErr != nil {
 			return chatErr
@@ -371,13 +480,19 @@ func (t *ChatTx) AddMember(
 		if createErr := tx.Create(membershipRef, membership); createErr != nil {
 			return fmt.Errorf("firestore: create membership: %w", createErr)
 		}
-		return t.setCount(tx, chatID, chat.MemberCount+1, now)
+		if countErr := t.setCount(tx, chatID, chat.MemberCount+1, now); countErr != nil {
+			return countErr
+		}
+		result = AddMemberResult{Membership: membership}
+		resources := map[string]string{"chat_id": chatID.String(), "user_id": userID.String()}
+		return t.finishKeyed(tx, params.Key, action, resources, now)
 	})
+	result.keyOutcome = outcome
 	if err != nil {
-		return MembershipDoc{}, err
+		return result, err
 	}
 
-	return membership, nil
+	return result, nil
 }
 
 // RemoveMember removes a user from a group chat (ADR-006 §4.6, ADR-016 §4.2).
@@ -714,4 +829,44 @@ func dedupeExcluding(ids []domain.UserID, owner domain.UserID) ([]domain.UserID,
 	}
 
 	return out, nil
+}
+
+// chatResource is a CreateChat outcome's resource_ids (ADR-006 §10.4).
+func chatResource(chatID string) map[string]string { return map[string]string{"chat_id": chatID} }
+
+// replayChat reads the chat a recorded CreateChat outcome names, as it is now.
+// A chat that no longer exists is a 404 replay, never re-created.
+func (t *ChatTx) replayChat(tx *firestore.Transaction, keyDoc *RestIdempotencyKeyDoc) (ChatDoc, error) {
+	chatID, err := domain.NewChatID(keyDoc.ResourceIDs["chat_id"])
+	if err != nil {
+		return ChatDoc{}, fmt.Errorf("firestore: idempotency key names an invalid chat: %w", err)
+	}
+	chat, err := t.getChatIn(tx, chatID)
+	if errors.Is(err, domain.ErrNotFound) {
+		return ChatDoc{}, errReplayGone("chat " + chatID.String())
+	}
+	return chat, err
+}
+
+// replayMembership reads the membership a recorded AddMember outcome names,
+// as it is now. A membership that no longer exists is a 404 replay, and the
+// member is never re-added.
+func (t *ChatTx) replayMembership(tx *firestore.Transaction, keyDoc *RestIdempotencyKeyDoc) (MembershipDoc, error) {
+	chatID, userID, err := keyDoc.ResourceIDs["chat_id"], keyDoc.ResourceIDs["user_id"], error(nil)
+	ref, err := t.membershipRef(MembershipDoc{ChatID: chatID, UserID: userID})
+	if err != nil {
+		return MembershipDoc{}, fmt.Errorf("firestore: idempotency key names an invalid membership: %w", err)
+	}
+	snapshot, err := tx.Get(ref)
+	if status.Code(err) == codes.NotFound {
+		return MembershipDoc{}, errReplayGone("membership of " + userID + " in " + chatID)
+	}
+	if err != nil {
+		return MembershipDoc{}, fmt.Errorf("firestore: read membership: %w", err)
+	}
+	var doc MembershipDoc
+	if decodeErr := snapshot.DataTo(&doc); decodeErr != nil {
+		return MembershipDoc{}, fmt.Errorf("firestore: decode membership: %w", decodeErr)
+	}
+	return doc, nil
 }

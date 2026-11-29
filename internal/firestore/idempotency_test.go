@@ -16,8 +16,8 @@ const (
 	addMember  = "/messaging.v1.ChatMgmtService/AddMember"
 	userA      = "6bf36d1c-ae83-4b54-9cd3-d02b2d138e38"
 	userB      = "af723763-e265-4804-b331-c49382af06b5"
-	idemA       = "9b2f6c1e-4a7d-4e3b-8f21-6d5c0a9e7b14"
-	idemB       = "3d8a1f20-5c6e-4b7a-9d0f-1e2c3b4a5d6e"
+	idemA      = "9b2f6c1e-4a7d-4e3b-8f21-6d5c0a9e7b14"
+	idemB      = "3d8a1f20-5c6e-4b7a-9d0f-1e2c3b4a5d6e"
 )
 
 // TestIdempotencyKeyDocID covers ADR-006 §10.4's document ID: lowercase hex

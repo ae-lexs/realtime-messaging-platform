@@ -12,6 +12,12 @@ import (
 func ServeMuxOptions() []runtime.ServeMuxOption {
 	return []runtime.ServeMuxOption{
 		runtime.WithIncomingHeaderMatcher(IncomingHeaderMatcher),
+		// A replay's x-idempotent-replay metadata becomes X-Idempotent-Replay,
+		// not Grpc-Metadata-X-Idempotent-Replay, on success and error
+		// responses alike (ADR-006 §10.3, §10.4).
+		runtime.WithOutgoingHeaderMatcher(OutgoingHeaderMatcher),
+		// First creations answer 201; replays keep 200 (ADR-006 §4.1, §10.3).
+		runtime.WithForwardResponseOption(createdOnFirstCreation),
 		runtime.WithMarshalerOption(runtime.MIMEWildcard, &runtime.JSONPb{
 			MarshalOptions: protojson.MarshalOptions{
 				// protojson omits zero values by default, so a bool that is

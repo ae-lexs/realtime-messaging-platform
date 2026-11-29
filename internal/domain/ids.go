@@ -243,3 +243,26 @@ func GenerateConnectionID() ConnectionID {
 
 func (id ConnectionID) String() string { return id.value }
 func (id ConnectionID) IsZero() bool   { return id.value == "" }
+
+// ValidateIdempotencyKey accepts only a canonical UUIDv4 (ADR-006 §10.2:
+// "Format UUIDv4"). Anything else is ErrInvalidInput, which the API answers
+// with 400 (§10.4).
+//
+// uuid.Parse alone is not enough: it accepts every version, and the braced,
+// URN and unhyphenated forms. The key becomes part of a document ID and a
+// stored field, so one spelling per key keeps a client's retry from being a
+// different key.
+func ValidateIdempotencyKey(raw string) error {
+	const canonicalLength = 36 // 8-4-4-4-12 hex digits with hyphens
+	if len(raw) != canonicalLength {
+		return fmt.Errorf("idempotency key %q is not a canonical UUID: %w", raw, ErrInvalidInput)
+	}
+	parsed, err := uuid.Parse(raw)
+	if err != nil {
+		return fmt.Errorf("idempotency key %q is not a UUID: %w", raw, ErrInvalidInput)
+	}
+	if parsed.Version() != 4 || parsed.Variant() != uuid.RFC4122 {
+		return fmt.Errorf("idempotency key %q is not a UUIDv4: %w", raw, ErrInvalidInput)
+	}
+	return nil
+}

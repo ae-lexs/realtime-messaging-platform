@@ -65,6 +65,9 @@ var httpMappings = []httpMapping{
 	{domain.ErrChatFull, http.StatusBadRequest, "CHAT_FULL"},
 	{domain.ErrAlreadyMember, http.StatusConflict, "ALREADY_A_MEMBER"},
 
+	// Idempotency-Key (ADR-006 §10.2): the same key with a different body.
+	{domain.ErrIdempotencyKeyReused, http.StatusConflict, "IDEMPOTENCY_KEY_REUSED"},
+
 	// Rate limiting — 429
 	{domain.ErrRateLimited, http.StatusTooManyRequests, "RATE_LIMITED"},
 	{domain.ErrPhoneRateLimited, http.StatusTooManyRequests, "PHONE_RATE_LIMITED"},

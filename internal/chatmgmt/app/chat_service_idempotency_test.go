@@ -20,6 +20,7 @@ import (
 
 func testKey() *app.IdempotencyKey {
 	return &app.IdempotencyKey{
+		UserID:      domain.GenerateUserID().String(),
 		Key:         "9b2f6c1e-4a7d-4e3b-8f21-6d5c0a9e7b14",
 		Method:      "/messaging.v1.ChatMgmtService/CreateChat",
 		RequestHash: []byte("hash"),

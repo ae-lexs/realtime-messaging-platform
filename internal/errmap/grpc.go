@@ -51,6 +51,7 @@ var grpcMappings = []struct {
 	{domain.ErrInvalidOperation, codes.FailedPrecondition},
 	{domain.ErrChatFull, codes.FailedPrecondition},
 	{domain.ErrAlreadyMember, codes.AlreadyExists},
+	{domain.ErrIdempotencyKeyReused, codes.AlreadyExists}, // #40 D1: 409 over REST, like ALREADY_A_MEMBER
 
 	// Rate limiting / resource exhaustion
 	{domain.ErrRateLimited, codes.ResourceExhausted},

@@ -39,7 +39,7 @@ func NewChatWriter(tx *firestore.ChatTx) *ChatWriter {
 // CreateDirect creates or returns the pair's direct chat, reporting whether it
 // already existed (ADR-006 §4.1).
 func (w *ChatWriter) CreateDirect(
-	ctx context.Context, callerID, otherID string, now time.Time,
+	ctx context.Context, callerID, otherID string, key *app.IdempotencyKey, now time.Time,
 ) (app.ChatRecord, bool, error) {
 	ctx, span := tracer.Start(ctx, "firestore.chat.create_direct")
 	defer span.End()
@@ -63,10 +63,12 @@ func (w *ChatWriter) CreateDirect(
 		ChatID: domain.GenerateChatID(),
 		UserA:  caller,
 		UserB:  other,
+		Key:    toKey(key),
 		Now:    now,
 	})
+	recordKeyOutcome(span, key, result.Replayed, result.Attempts, result.KeyCreateRefusals)
 	if err != nil {
-		return app.ChatRecord{}, false, recordErr(span, err)
+		return app.ChatRecord{}, result.Replayed, recordErr(span, err)
 	}
 
 	span.SetAttributes(attribute.Bool("chat.existing", result.Existing))
@@ -75,8 +77,8 @@ func (w *ChatWriter) CreateDirect(
 
 // CreateGroup creates a group chat with all of its memberships (ADR-006 §4.1).
 func (w *ChatWriter) CreateGroup(
-	ctx context.Context, ownerID, name string, memberIDs []string, now time.Time,
-) (app.ChatRecord, error) {
+	ctx context.Context, ownerID, name string, memberIDs []string, key *app.IdempotencyKey, now time.Time,
+) (app.ChatRecord, bool, error) {
 	ctx, span := tracer.Start(ctx, "firestore.chat.create_group")
 	defer span.End()
 	span.SetAttributes(
@@ -86,51 +88,59 @@ func (w *ChatWriter) CreateGroup(
 
 	owner, err := domain.NewUserID(ownerID)
 	if err != nil {
-		return app.ChatRecord{}, recordErr(span, fmt.Errorf("owner ID: %w", err))
+		return app.ChatRecord{}, false, recordErr(span, fmt.Errorf("owner ID: %w", err))
 	}
 
 	members := make([]domain.UserID, 0, len(memberIDs))
 	for _, raw := range memberIDs {
 		id, idErr := domain.NewUserID(raw)
 		if idErr != nil {
-			return app.ChatRecord{}, recordErr(span, fmt.Errorf("member ID: %w", idErr))
+			return app.ChatRecord{}, false, recordErr(span, fmt.Errorf("member ID: %w", idErr))
 		}
 		members = append(members, id)
 	}
 
-	chat, err := w.tx.CreateGroup(ctx, firestore.GroupChatParams{
+	result, err := w.tx.CreateGroup(ctx, firestore.GroupChatParams{
 		ChatID:    domain.GenerateChatID(),
 		Name:      name,
 		OwnerID:   owner,
 		MemberIDs: members,
+		Key:       toKey(key),
 		Now:       now,
 	})
+	recordKeyOutcome(span, key, result.Replayed, result.Attempts, result.KeyCreateRefusals)
 	if err != nil {
-		return app.ChatRecord{}, recordErr(span, err)
+		return app.ChatRecord{}, result.Replayed, recordErr(span, err)
 	}
 
-	return toChatRecord(chat), nil
+	return toChatRecord(result.Chat), result.Replayed, nil
 }
 
 // AddMember adds a user to a group chat (ADR-006 §4.5).
+//
+// The key is scoped to the authenticated caller, who is not the user being
+// added, so the scope comes from the key itself (set by the port).
 func (w *ChatWriter) AddMember(
-	ctx context.Context, chatID, userID string, role domain.Role, now time.Time,
-) (app.MemberRecord, error) {
+	ctx context.Context, chatID, userID string, role domain.Role, key *app.IdempotencyKey, now time.Time,
+) (app.MemberRecord, bool, error) {
 	ctx, span := tracer.Start(ctx, "firestore.membership.add")
 	defer span.End()
 	span.SetAttributes(attribute.String("db.collection", firestore.CollectionMemberships))
 
 	chat, user, err := parseIDs(chatID, userID)
 	if err != nil {
-		return app.MemberRecord{}, recordErr(span, err)
+		return app.MemberRecord{}, false, recordErr(span, err)
 	}
 
-	doc, err := w.tx.AddMember(ctx, chat, user, role, now)
+	result, err := w.tx.AddMemberWithKey(ctx, firestore.AddMemberParams{
+		ChatID: chat, UserID: user, Role: role, Key: toKey(key), Now: now,
+	})
+	recordKeyOutcome(span, key, result.Replayed, result.Attempts, result.KeyCreateRefusals)
 	if err != nil {
-		return app.MemberRecord{}, recordErr(span, err)
+		return app.MemberRecord{}, result.Replayed, recordErr(span, err)
 	}
 
-	return toMemberRecord(doc), nil
+	return toMemberRecord(result.Membership), result.Replayed, nil
 }
 
 // RemoveMember removes a user from a group chat (ADR-006 §4.6).
@@ -393,4 +403,28 @@ func recordErr(span trace.Span, err error) error {
 	span.RecordError(err)
 	span.SetStatus(codes.Error, err.Error())
 	return err
+}
+
+// toKey maps the service's Idempotency-Key onto the store's; nil stays nil.
+func toKey(key *app.IdempotencyKey) *firestore.IdempotencyKey {
+	if key == nil {
+		return nil
+	}
+	return &firestore.IdempotencyKey{
+		UserID: key.UserID, Method: key.Method, Key: key.Key, RequestHash: key.RequestHash,
+	}
+}
+
+// recordKeyOutcome puts a keyed write's outcome on its span. attempts > 1 is
+// transaction contention, key_create_refusals > 0 a tx.Create refused with
+// AlreadyExists: the two mechanisms the M1.4 gate tells apart (ADR-006 §10.4).
+func recordKeyOutcome(span trace.Span, key *app.IdempotencyKey, replayed bool, attempts, refusals int) {
+	if key == nil {
+		return
+	}
+	span.SetAttributes(
+		attribute.Bool("idempotency.replayed", replayed),
+		attribute.Int("idempotency.attempts", attempts),
+		attribute.Int("idempotency.key_create_refusals", refusals),
+	)
 }

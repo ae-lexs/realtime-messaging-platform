@@ -83,6 +83,9 @@ const (
 	RefreshTokenLifetime  = 30 * 24 * time.Hour // Refresh token validity (30 days)
 	MaxSessionsPerUser    = 5                   // Max concurrent sessions per user
 
+	// Idempotency-Key (ADR-006 §10.2): a key lives 24 hours from first use.
+	IdempotencyKeyLifetime = 24 * time.Hour
+
 	// Membership cache (ADR-003 §3.2)
 	MembershipCacheTTL = 5 * time.Minute // Redis cache TTL for chat memberships
 
