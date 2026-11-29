@@ -3,12 +3,13 @@ id: 40
 title: "M1.4: Idempotency-Key (ADR-006)"
 stage: spec
 issue: https://github.com/ae-lexs/realtime-messaging-platform/issues/40
-pr: null                 # set when the draft PR opens
+pr: https://github.com/ae-lexs/realtime-messaging-platform/pull/41
 branch: docs/work-40-m1.4
 repo: ae-lexs/realtime-messaging-platform
 artifacts:
   - https://github.com/ae-lexs/realtime-messaging-platform/issues/40
   - docs/work/40/context.md
+  - https://github.com/ae-lexs/realtime-messaging-platform/pull/41
 stages:
   - name: context
     entered: 2026-11-29T03:45:50Z
