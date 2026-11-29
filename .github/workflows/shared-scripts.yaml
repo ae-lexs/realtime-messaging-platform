@@ -1,0 +1,25 @@
+# Shared scripts drift check on every PR and every push to main. The files
+# carrying a '# shared-from:' header are copies of ae-lexs/ai-software-factory
+# and must equal the source at the commit they pin. Standard: the "Shared
+# scripts" section of
+# https://github.com/ae-lexs/ai-software-factory/blob/main/standards/hooks-and-checks.md
+name: Shared Scripts
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  shared-scripts:
+    name: shared-scripts
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Copies match their factory source
+        run: scripts/shared-drift-check.sh

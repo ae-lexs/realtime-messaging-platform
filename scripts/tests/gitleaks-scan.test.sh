@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
+# shared-from: ae-lexs/ai-software-factory@bffe20089a14367f18a4d9487ae0ab5f84c00045 scripts/tests/gitleaks-scan.test.sh
 # Tests for the guards in scripts/gitleaks-scan.sh history (make scan and CI).
 # A stub `docker` on PATH stands in for the gitleaks container and prints the
 # log line each case needs, so the guards are tested without a real scan.
 # Each case runs in a fixture repo of 3 commits; no repo's hooks are touched.
-# Usage: scripts/tests/gitleaks-scan.test.sh (make script-test)
+# Usage: scripts/tests/gitleaks-scan.test.sh (run by the repo's make target for script tests)
 set -uo pipefail
 
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)"
