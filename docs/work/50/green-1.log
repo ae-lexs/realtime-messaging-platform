@@ -1,0 +1,5 @@
+# green-1: 1,000 runs per test on work/50 (three assertions use (*rsa.PrivateKey).Equal), 2026-11-29T21:08:24Z
+go version go1.26.5 linux/arm64
+TestRemoteKeyStoreRefreshPicksUpARotation runs=1000 fails=0 lines=
+TestRemoteKeyStoreLoadsTheActiveKey runs=1000 fails=0 lines=
+TestRemoteKeyStoreKeepsKeysWhenRefreshFails runs=1000 fails=0 lines=

@@ -109,7 +109,7 @@ func TestRemoteKeyStoreLoadsTheActiveKey(t *testing.T) {
 	signing, kid, err := store.SigningKey()
 	require.NoError(t, err)
 	assert.Equal(t, "key-active", kid)
-	assert.Equal(t, active, signing)
+	assert.True(t, active.Equal(signing), "signing key is not key-active")
 
 	activePub, err := store.PublicKey("key-active")
 	require.NoError(t, err)
@@ -253,7 +253,10 @@ func TestRemoteKeyStoreRefreshPicksUpARotation(t *testing.T) {
 	signing, kid, err := store.SigningKey()
 	require.NoError(t, err)
 	assert.Equal(t, "key-2", kid)
-	assert.Equal(t, second, signing)
+	// Equal, not assert.Equal: a structural comparison reaches the key's hidden
+	// precomputed values, where the same key parsed from PEM can store dP or dQ
+	// with a leading zero byte, so equal keys sometimes compared unequal (#50).
+	assert.True(t, second.Equal(signing), "signing key is not key-2")
 
 	newPub, err := store.PublicKey("key-2")
 	require.NoError(t, err)
@@ -289,7 +292,7 @@ func TestRemoteKeyStoreKeepsKeysWhenRefreshFails(t *testing.T) {
 	signing, kid, signErr := store.SigningKey()
 	require.NoError(t, signErr)
 	assert.Equal(t, "key-active", kid)
-	assert.Equal(t, key, signing)
+	assert.True(t, key.Equal(signing), "signing key is not key-active")
 
 	pub, pubErr := store.PublicKey("key-active")
 	require.NoError(t, pubErr)
