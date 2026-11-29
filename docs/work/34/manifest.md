@@ -1,7 +1,7 @@
 ---
 id: 34
 title: "Close PR #32: ListChats per-caller membership fields"
-stage: spec
+stage: review
 issue: https://github.com/ae-lexs/realtime-messaging-platform/issues/34
 pr: https://github.com/ae-lexs/realtime-messaging-platform/pull/32
 branch: feat/m1.3-listchats-membership
@@ -10,8 +10,8 @@ artifacts:
   - https://github.com/ae-lexs/realtime-messaging-platform/issues/34
   - docs/features/chat-list.md
   - docs/artifacts/evidence/m1.3-listchats.log
-updated: 2026-11-29T03:00:00Z
-external_updated: 2026-11-29T02:59:31Z
+updated: 2026-11-29T03:17:14Z
+external_updated: 2026-11-29T03:17:14Z
 ---
 
 # Work item 34: Close PR #32: ListChats per-caller membership fields
@@ -26,6 +26,7 @@ The spec is the issue body (ticket template v0.1). The code already exists on th
 
 ## Log
 
-| Date | Stage | Change |
+| When (UTC) | Stage | Change |
 |---|---|---|
-| 2026-11-29 | spec | Created. Issue #34 opened from the ticket template, labelled `stage:spec` and `needs-human-approval` (five decision rows await Alexis; one is cited). |
+| 2026-11-29T02:59:31Z | spec | Created. Issue #34 opened from the ticket template, labelled `stage:spec` and `needs-human-approval` (five decision rows await Alexis; one is cited). |
+| 2026-11-29T03:17:14Z | review | Alexis answered the five decisions (recorded in #34). Live gate deferred with a reason. `needs-human-approval` removed; label `stage:review`. |
