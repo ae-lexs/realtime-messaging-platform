@@ -1,7 +1,7 @@
 ---
 id: 40
 title: "M1.4: Idempotency-Key (ADR-006)"
-stage: execute
+stage: review
 issue: https://github.com/ae-lexs/realtime-messaging-platform/issues/40
 pr: https://github.com/ae-lexs/realtime-messaging-platform/pull/41
 branch: docs/work-40-m1.4
@@ -23,9 +23,13 @@ stages:
     gate_evidence: https://github.com/ae-lexs/realtime-messaging-platform/issues/40  # Decision section: D1-D4 answered by Alexis; 422-vs-409 cited to ADR-006
   - name: execute
     entered: 2026-11-29T03:56:43Z
+    left: 2026-11-29T04:19:00Z
+    gate_evidence: https://github.com/ae-lexs/realtime-messaging-platform/actions/runs/46224081213  # CI on b0fdf06: 11/11 required checks green, incl. gitleaks
+  - name: review
+    entered: 2026-11-29T04:19:00Z
     left: null
     gate_evidence: null
-updated: 2026-11-29T04:04:00Z
+updated: 2026-11-29T04:19:00Z
 external_updated: 2026-11-29T03:56:43Z
 ---
 
@@ -49,3 +53,5 @@ The spec is the issue body. The context is `context.md`. No code at this stage.
 | 2026-11-29T03:56:43Z | spec → execute | Gate: Alexis answered D1–D4 (recorded in #40). The IETF 422-versus-409 question is decided by ADR-006 §10.2 (409 for a different body) and §10.4 (concurrent same key: one commits, the rest replay), so it is cited. `needs-human-approval` removed; `stage:execute`. |
 | 2026-11-29T04:00:00Z | execute | **Red 1** (`2989610`, `red-1.log`): 4 FAIL by assertion and 1 control PASS in `internal/chatmgmt/port`. P1: `Idempotency-Key` not forwarded. P3: first create/add answer 200, not 201; the replay metadata surfaces as `Grpc-Metadata-X-Idempotent-Replay`; a gone-resource replay has no header. Control: GetChat stays 200. |
 | 2026-11-29T04:03:30Z | execute | **Red 2** (`55b0eb3`, `red-2.log`): `domain`, `firestore`, `chatmgmt/app` and `chatmgmt/port` fail to build (`undefined: ValidateIdempotencyKey, IdempotencyKeyDocID, DecideIdempotencyKey, app.IdempotencyKey, requestHash, idempotencyKeyFrom …`). The live gate (`-tags=integration`) also fails to build, and cannot run here (D4). The first attempt was blocked by the gitleaks hook on 3 UUID test constants named `*key*`; they were renamed and no allowlist entry added. No implementation commit precedes this row. |
+| 2026-11-29T04:12:00Z | execute | **Green**: `55771b0` (behaviour), `e632b2c` (Terraform TTL), then `5efbedb` (refactor, structure only) and `b0fdf06` (docs). **One recorded re-run:** `internal/auth` `TestRemoteKeyStoreRefreshPicksUpARotation` failed once under the full `go test -race` run. This branch does not touch `internal/auth`, and the test passed 3 of 3 in isolation; classified as a timing flake, with no code change. `TestServeMuxOptionsIncludesTheHeaderMatcher` was updated from 2 to 4 options, because the option set grew by spec; each new option has its own behaviour test. Lint fixes (complexity, exhaustive switch) were made by extracting `beginKeyed`/`finishKeyed`, not by relaxing lint. |
+| 2026-11-29T04:19:00Z | execute → review | Gate: CI run 46224081213 on `b0fdf06`, 11/11 required checks green. `make ci-local` also green. P5 holds: 33 files changed, all inside the predicted set. PR #41 marked ready. |
