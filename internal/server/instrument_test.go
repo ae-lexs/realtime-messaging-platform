@@ -65,7 +65,7 @@ func TestHTTPHandlerRecordsRequestDurationButNotHealthChecks(t *testing.T) {
 	mux := http.NewServeMux()
 	mux.HandleFunc("/healthz", func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(http.StatusOK) })
 	mux.HandleFunc("/v1/", func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(http.StatusNotFound) })
-	handler := instrumentHTTP(mux, mp)
+	handler := instrumentHTTP(mux, mp, "testservice:8080")
 
 	// Act: a probe and a REST request.
 	for _, path := range []string{"/healthz", "/v1/chats"} {
@@ -112,4 +112,33 @@ func assertIntAttr(t *testing.T, set attribute.Set, key string, want int) {
 	if assert.True(t, ok, "attribute %s is missing", key) {
 		assert.Equal(t, int64(want), got.AsInt64(), "attribute %s", key)
 	}
+}
+
+// TestHTTPServerAddressComesFromTheServiceNotTheClient guards cardinality: with
+// no server name, otelhttp takes server.address and server.port from the
+// request's Host header, which any client sets. An internet-facing service
+// would then grow one series per Host value. The service names itself instead.
+func TestHTTPServerAddressComesFromTheServiceNotTheClient(t *testing.T) {
+	// Arrange
+	reader := sdkmetric.NewManualReader()
+	mp := sdkmetric.NewMeterProvider(sdkmetric.WithReader(reader))
+	t.Cleanup(func() { _ = mp.Shutdown(context.Background()) })
+
+	mux := http.NewServeMux()
+	mux.HandleFunc("/v1/", func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(http.StatusOK) })
+	handler := instrumentHTTP(mux, mp, "gateway:8080")
+
+	// Act: the same request with two client-chosen Host headers.
+	for _, host := range []string{"evil.example:1234", "other.example"} {
+		req := httptest.NewRequestWithContext(context.Background(), http.MethodGet, "/v1/chats", nil)
+		req.Host = host
+		handler.ServeHTTP(httptest.NewRecorder(), req)
+	}
+
+	// Assert: one series, named by the service.
+	points := histogramPoints(t, reader, httpDurationMetric)
+	require.Len(t, points, 1, "the Host header must not split series")
+	assertAttr(t, points[0].Attributes, "server.address", "gateway")
+	assertIntAttr(t, points[0].Attributes, "server.port", 8080)
+	assert.Equal(t, uint64(2), points[0].Count)
 }
