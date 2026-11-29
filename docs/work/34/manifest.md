@@ -28,4 +28,4 @@ The spec is the issue body (ticket template v0.1). The code already exists on th
 
 | Date | Stage | Change |
 |---|---|---|
-| 2026-11-29 | spec | Created. Issue #34 opened from the ticket template, labelled `stage:spec` and `needs-human-approval` (six decision rows await Alexis). |
+| 2026-11-29 | spec | Created. Issue #34 opened from the ticket template, labelled `stage:spec` and `needs-human-approval` (five decision rows await Alexis; one is cited). |
