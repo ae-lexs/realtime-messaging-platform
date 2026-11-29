@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# shared-from: ae-lexs/ai-software-factory@793ee95a4d529cc1ddeb2feeda3d7b16bfb9b2a5 scripts/hook-check.sh
+# shared-from: ae-lexs/ai-software-factory@9dbe6791400a0be054a804ec27fb190cbb4b81e1 scripts/hook-check.sh
 # Stale-hook check: warns when the hook git will run is not the repo's current
 # one. The hook runs from the checked-out tree (core.hooksPath=.githooks), so a
 # branch cut from an old main runs that old main's hook and scan script, with
