@@ -30,6 +30,20 @@ REGION="${REGION}" PROJECT_ID="${PROJECT_ID}" ./scripts/schema.sh delete
 echo "==> terraform destroy"
 tb terraform -chdir="${ENV_DIR}" init -input=false -reconfigure \
   -backend-config="bucket=${BUCKET}" -backend-config="prefix=dev"
+
+# 3a. Drop the Firestore TTL fields from state before destroy. Destroying a
+#     google_firestore_field deletes the field configuration, about 6 minutes
+#     each; destroying the database already removes it. Measured in
+#     docs/artifacts/evidence/m1.1-teardown.log: with the TTL fields removed
+#     from state, destroy still deleted the database and left nothing billable.
+#     A field not in state (a partial deploy) is skipped.
+for ttl in sessions_ttl otp_requests_ttl rest_idempotency_keys_ttl; do
+  addr="module.firestore.google_firestore_field.${ttl}"
+  if tb terraform -chdir="${ENV_DIR}" state list "${addr}" 2>/dev/null | grep -q .; then
+    echo "==> terraform state rm ${addr}"
+    tb terraform -chdir="${ENV_DIR}" state rm "${addr}"
+  fi
+done
 tb terraform -chdir="${ENV_DIR}" destroy -input=false -auto-approve \
   -var="project_id=${PROJECT_ID}" \
   -var="billing_account_id=${BILLING_ACCOUNT_ID}" \
