@@ -30,19 +30,19 @@ flowchart LR
 - **The base Logging filter:** `NS='resource.type="k8s_container" resource.labels.namespace_name="messaging"'`. Cloud Logging maps the app's `level` to `severity`.
 - **Cloud Trace quota:** reads are scarce. A `ListTraces` call costs 25 of 300 units per minute ([quotas](https://cloud.google.com/trace/docs/quotas)), and an open Trace Explorer tab draws on the same quota. `inspect.sh` retries a 429.
 - **Firestore's own metrics** work with PromQL (`firestore_googleapis_com:document_read_count`), with up to 240 s delay. On 2026-11-22 they showed 313 reads and 70 writes over 6 h, project-wide.
-- **Dashboards:** deferred to the golden-signals work, because they would chart counter names that are about to change and there are no latency or per-RPC series yet.
+- **Dashboards:** deferred to the golden-signals work (#48), because there are no latency or per-request series yet. Naming is settled in [ADR-012 v1.1 §1.3](../adr/ADR-012.md#13-metric-naming-conventions).
 
 ## Open design questions
 
-1. **Which plane owns Chat Mgmt?** ADR-002 names three planes and never mentions it, and ADR-012's metric prefixes don't fit any of the 10 existing counters. Options: a fourth plane, fold it into Durability, or a documented exception. This blocks the golden signals.
-2. **What is the unit being measured?** The counters count events, the SLOs are per request, and the gates count operations. [Doubt] For this module the SLO unit should be the RPC request, by method and status, as `otelgrpc` would produce; per-user questions belong in traces and logs.
+1. ~~**Which plane owns Chat Mgmt?**~~ **Resolved 2026-11-29 (#51):** no plane. ADR-014 and ADR-016 already called it cross-cutting, and [ADR-012 v1.1 §1.3](../adr/ADR-012.md#13-metric-naming-conventions) makes that the documented exception: its 10 counters keep their names, and the service is identified by `job`, not a prefix. Instrumentation-library metrics keep their OpenTelemetry names, so the prefix no longer blocks the golden signals.
+2. **What is the unit being measured?** The counters count events, the SLOs are per request, and the gates count operations. [Doubt] For this module the SLO unit should be the request, by method and status; per-user questions belong in traces and logs. **Correction (2026-11-29, #51):** `otelgrpc` alone would not produce it. REST requests are dispatched in process (`cmd/chatmgmt/main.go`) and never reach a gRPC stats handler, so the REST path is measured by `otelhttp` at the HTTP mux (`http.server.request.duration`), as ADR-012 v1.1 requires. The gRPC port is measured by `otelgrpc` (`rpc.server.call.duration`).
 3. **Should any replayed renewal token end the session?** RFC 9700 treats any invalidated refresh token as a breach; we act only on the previous one, on bounded-storage grounds that may no longer hold now that sessions live in Firestore.
 
 ## Cross-cutting open items
 
 | Item | Notes |
 |---|---|
-| Golden signals: naming decision, then `otelgrpc`, then a dashboard | No latency histogram or per-RPC rate and errors exist yet |
+| Golden signals: ~~naming decision,~~ then `otelgrpc` and `otelhttp`, then a dashboard (#48) | Naming decided in ADR-012 v1.1 (#51). No latency histogram or per-request rate and errors exist yet |
 | A telemetry *gate* that asserts counter deltas | [`m1-telemetry.log`](../artifacts/evidence/m1-telemetry.log) reports values rather than asserting them |
 | REST JSON conventions vs ADR-006 (envelope, enum names, `Timestamp`, omitted unset fields) | Affects every endpoint |
 | Outdated comment: the code says GKE's managed OpenTelemetry has no gRPC endpoint | Google now lists `:4317`; the HTTP exporters still work |
