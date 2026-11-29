@@ -66,3 +66,27 @@ resource "google_firestore_field" "otp_requests_ttl" {
   # timestamp are pure write cost.
   index_config {}
 }
+
+# TTL policy on rest_idempotency_keys.expires_at (ADR-006 §10.4, M1.4). One
+# document per Idempotency-Key a client sends to CreateChat or AddMember,
+# expiring 24 hours after first use; nothing in the application deletes one.
+#
+# Garbage collection only, like the two above: an expired key stays readable
+# until Firestore collects it (typically within 24 hours), so the transaction
+# treats a key past expires_at as absent and overwrites it
+# (firestore.DecideIdempotencyKey). Each TTL field adds about 6 minutes of field
+# deletion to `terraform destroy` unless removed from state first
+# (docs/artifacts/evidence/m1.1-teardown.log).
+resource "google_firestore_field" "rest_idempotency_keys_ttl" {
+  project    = var.project_id
+  database   = google_firestore_database.main.name
+  collection = "rest_idempotency_keys"
+  field      = "expires_at"
+
+  ttl_config {}
+
+  # Keys are addressed by their hashed document ID and never queried by
+  # expiry, so the automatic indexes on this monotonic timestamp are pure
+  # write cost.
+  index_config {}
+}
