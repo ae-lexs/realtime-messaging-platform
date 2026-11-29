@@ -27,6 +27,17 @@ case "${COMMON}/" in
   *) mounts+=(-v "${COMMON}:${COMMON}") ;; # a worktree: mount the common git dir too
 esac
 
+# `git commit -a` (and `git commit <path>`) runs the hook against a temporary
+# index named in GIT_INDEX_FILE. Without it the container reads the real index,
+# which holds none of those changes, and scans 0 bytes. Pass it through, as an
+# absolute path; it lives inside the git directory, which is mounted above.
+envs=()
+if [[ -n "${GIT_INDEX_FILE:-}" ]]; then
+  idx="${GIT_INDEX_FILE}"
+  [[ "${idx}" = /* ]] || idx="${PWD}/${idx}"
+  envs+=(-e "GIT_INDEX_FILE=${idx}")
+fi
+
 case "${MODE}" in
   staged)  args=(--staged) ;;
   history) args=(--verbose) ;;
@@ -37,7 +48,7 @@ log="$(mktemp)"
 trap 'rm -f "${log}"' EXIT
 
 set +e
-docker run --rm "${mounts[@]}" -w "${ROOT}" "${GITLEAKS_IMAGE}" \
+docker run --rm "${mounts[@]}" "${envs[@]+"${envs[@]}"}" -w "${ROOT}" "${GITLEAKS_IMAGE}" \
   git "${ROOT}" "${args[@]}" --redact --no-banner --exit-code 1 2>&1 | tee "${log}"
 status="${PIPESTATUS[0]}"
 set -e
