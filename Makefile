@@ -152,10 +152,11 @@ adr-check:
 secrets-scan:
 	scripts/gitleaks-scan.sh history
 
-## Test the scan guards and the stale-hook check against fixtures (host bash and git, no Docker)
+## Test the scan guards, the stale-hook check and inspect.sh's impersonation against fixtures (host bash and git, no Docker)
 script-test:
 	scripts/tests/gitleaks-scan.test.sh
 	scripts/tests/hook-check.test.sh
+	scripts/tests/inspect.test.sh
 
 # ============================================================================
 # Terraform (Docker-only per PR0-INV-1)
