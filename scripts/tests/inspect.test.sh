@@ -29,9 +29,12 @@ cat >"${T}/bin/curl" <<'EOF'
 echo "curl $*" >>"${STUB_LOG}"
 echo '{"name":"projects/p/databases/d/documents/users/u1","updateTime":"t","fields":{"display_name":{"stringValue":"A"}}}'
 EOF
+# docker prints one line: with no output at all, the host pipeline's grep -v
+# fails under pipefail and the run exits 1 (also true on main; not this test's subject).
 cat >"${T}/bin/docker" <<'EOF'
 #!/usr/bin/env bash
 echo "docker $*" >>"${STUB_LOG}"
+echo "toolbox output"
 EOF
 chmod +x "${T}/bin/"*
 
@@ -49,12 +52,22 @@ run() {
     ${envs[@]+"${envs[@]}"} bash "${INSPECT}" "$@" 2>&1)"; rc=$?
 }
 
-# (a) Unset, inside the toolbox: no impersonation anywhere; output as today.
+# (a) Unset, inside the toolbox: byte-identical to the script before #37. The
+# expected output and call log were captured from main's inspect.sh with these stubs.
+same() { [[ "$1" == "$2" ]] && echo 0 || echo 1; }
+WANT_OUT='{
+  "id": "users/u1",
+  "updateTime": "t",
+  "fields": {
+    "display_name": "A"
+  }
+}'
+WANT_LOG='gcloud auth print-access-token | imp=
+curl -sS -H Authorization: Bearer stub-token https://firestore.googleapis.com/v1/projects/proj-x/databases/messaging-dev/documents/users/u1'
 run IN_TOOLBOX=1 -- doc users/u1
 check "unset: doc succeeds"                                    $(( rc != 0 ))
-check "unset: no call carries the impersonation variable"      $(grep -q 'imp=[^ ]' "${LOG}"; echo $(( $? == 0 )))
-check "unset: no impersonation property read"                  $(grep -q 'config get-value auth/impersonate' "${LOG}"; echo $(( $? == 0 )))
-check "unset: output unchanged (id and fields)"                $(grep -q '"display_name": "A"' <<<"${out}"; echo $?)
+check "unset: output is exactly as before"                     $(same "${out}" "${WANT_OUT}")
+check "unset: the calls are exactly as before (no impersonation, no property read)" $(same "$(cat "${LOG}")" "${WANT_LOG}")
 
 # (b) Set and in effect, inside the toolbox: both credential paths impersonate.
 SA=viewer@proj-x.iam.gserviceaccount.com
@@ -64,20 +77,30 @@ check "set: the token is minted as the viewer"                 $(grep -q "print-
 run IN_TOOLBOX=1 IMPERSONATE_SA="${SA}" CLOUDSDK_AUTH_IMPERSONATE_SERVICE_ACCOUNT="${SA}" -- logs 'severity>=ERROR'
 check "set: logs reads as the viewer"                          $(grep -q "logging read .* | imp=${SA}" "${LOG}"; echo $?)
 
-# (c) Set, but impersonation not in effect: refuse before any read.
+# (c) Set, but impersonation not in effect: exit 3 with the refusal, before any
+# token is minted or anything is read. Each half of the check fails on its own.
+refused() { # name
+  check "$1: exits 3"                                          $(( rc != 3 ))
+  check "$1: says why"                                         $(grep -q 'impersonation is not in effect; nothing was read\|impersonation is not in effect (gcloud reports' <<<"${out}"; echo $?)
+  check "$1: no token minted, nothing read"                    $(grep -q 'print-access-token\|logging read\|^curl' "${LOG}"; echo $(( $? == 0 )))
+}
+OTHER=other@proj-x.iam.gserviceaccount.com
 run IN_TOOLBOX=1 IMPERSONATE_SA="${SA}" CLOUDSDK_AUTH_IMPERSONATE_SERVICE_ACCOUNT="${SA}" STUB_PROPERTY= -- doc users/u1
-check "not in effect: exits non-zero"                          $(( rc == 0 ))
-check "not in effect: no Firestore read"                       $(grep -q '^curl' "${LOG}"; echo $(( $? == 0 )))
+refused "variable set, gcloud's property empty"
+run IN_TOOLBOX=1 IMPERSONATE_SA="${SA}" STUB_PROPERTY="${SA}" -- logs 'severity>=ERROR'
+refused "property right, variable not forwarded"
 run IN_TOOLBOX=1 IMPERSONATE_SA="${SA}" -- logs 'severity>=ERROR'
-check "variable not forwarded: exits non-zero"                 $(( rc == 0 ))
-check "variable not forwarded: no log read"                    $(grep -q 'logging read' "${LOG}"; echo $(( $? == 0 )))
+refused "neither in effect"
+run IN_TOOLBOX=1 IMPERSONATE_SA="${SA}" CLOUDSDK_AUTH_IMPERSONATE_SERVICE_ACCOUNT="${OTHER}" -- doc users/u1
+refused "a different account"
 
-# (d) On the host: the toolbox run gets the variables only when set.
+# (d) On the host: the docker command is exactly as before when unset (captured
+# from main's inspect.sh), and gains the two -e options, before `toolbox`, when set.
+BASE='docker compose run --rm -T -e IN_TOOLBOX=1 -e PROJECT_ID=proj-x -e FIRESTORE_DATABASE=messaging-dev'
 run -- doc users/u1
-check "host, unset: docker gets no impersonation variable"     $(grep -q 'IMPERSONATE' "${LOG}"; echo $(( $? == 0 )))
+check "host, unset: the docker command is exactly as before"   $(same "$(cat "${LOG}")" "${BASE} toolbox bash scripts/inspect.sh doc users/u1")
 run IMPERSONATE_SA="${SA}" -- doc users/u1
-check "host, set: docker gets CLOUDSDK_AUTH_IMPERSONATE_SERVICE_ACCOUNT" $(grep -q -- "-e CLOUDSDK_AUTH_IMPERSONATE_SERVICE_ACCOUNT=${SA}" "${LOG}"; echo $?)
-check "host, set: docker gets IMPERSONATE_SA"                  $(grep -q -- "-e IMPERSONATE_SA=${SA}" "${LOG}"; echo $?)
+check "host, set: docker gets both variables, before toolbox"  $(same "$(cat "${LOG}")" "${BASE} -e IMPERSONATE_SA=${SA} -e CLOUDSDK_AUTH_IMPERSONATE_SERVICE_ACCOUNT=${SA} toolbox bash scripts/inspect.sh doc users/u1")
 
 echo "inspect: ${pass} passed, ${fail} failed"
 [[ ${fail} -eq 0 ]]

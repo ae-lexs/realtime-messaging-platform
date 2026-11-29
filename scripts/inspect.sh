@@ -2,7 +2,9 @@
 # Operator lookups against a running dev environment — the commands behind the
 # "Where the data lives" and "How to operate" sections of docs/features/*.md.
 #
-# Read-only: every subcommand is a GET (or a Firestore runQuery, also a read).
+# Every subcommand is a read: a GET, or a Firestore runQuery. By default that is
+# read-only by promise (the operator's own account); with IMPERSONATE_SA it is
+# read-only by credential (see below).
 # Output is safe to paste into a published log: the project ID is replaced by
 # PROJECT_ID (a project number by PROJECT_NUMBER), and secret-bearing values
 # (otp_mac, refresh/prev token hashes, the log-only OTP code, bearer tokens) are
@@ -164,7 +166,7 @@ case "${1:-}" in
     ;;
 
   *)
-    sed -n '2,29p' "$0" >&2
+    sed -n '2,31p' "$0" >&2
     exit 2
     ;;
 esac
