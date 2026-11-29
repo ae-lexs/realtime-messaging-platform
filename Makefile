@@ -2,7 +2,7 @@
 # All targets delegate to Docker containers per ADR-014 (PR0-INV-1).
 # No Go, buf, or lint tools are invoked directly on the host.
 
-.PHONY: all dev down logs lint fmt test adr-check test-integration proto proto-lint proto-breaking build docker ci-local ci-fast check-no-aws check-firestore-boundary check-secretmanager-boundary clean help hooks secrets-scan \
+.PHONY: all dev down logs lint fmt test adr-check test-integration proto proto-lint proto-breaking build docker ci-local ci-fast check-no-aws check-firestore-boundary check-secretmanager-boundary clean help hooks hook-check secrets-scan script-test \
 	terraform-fmt terraform-fmt-fix terraform-validate terraform-lint terraform-security terraform-docs terraform-docs-check \
 	gcp-auth gcp-bootstrap-state deploy teardown schema-register schema-verify schema-test firestore-up firestore-test firestore-down \
 	auth-up auth-test auth-negative-control auth-flow auth-down
@@ -138,6 +138,11 @@ check-no-aws:
 hooks:
 	git config core.hooksPath .githooks
 	@echo "pre-commit hook enabled: gitleaks runs on staged changes"
+	@scripts/hook-check.sh
+
+## Warn if the hook this branch runs is older than main's (a branch cut from an old main runs that main's hook)
+hook-check:
+	scripts/hook-check.sh
 
 ## Check ADR amendments against main (decision-text edits need a versioned amendment), as CI does
 adr-check:
@@ -146,6 +151,11 @@ adr-check:
 ## Scan the full git history for secrets (gitleaks, .gitleaks.toml), as CI does
 secrets-scan:
 	scripts/gitleaks-scan.sh history
+
+## Test the scan guards and the stale-hook check against fixtures (host bash and git, no Docker)
+script-test:
+	scripts/tests/gitleaks-scan.test.sh
+	scripts/tests/hook-check.test.sh
 
 # ============================================================================
 # Terraform (Docker-only per PR0-INV-1)
@@ -341,6 +351,8 @@ help:
 	@echo "  make secrets-scan     Scan the full git history for secrets (gitleaks)"
 	@echo "  make adr-check        Check ADR amendments against main (as CI does)"
 	@echo "  make hooks            Enable the gitleaks pre-commit hook (once per clone)"
+	@echo "  make hook-check       Warn if this branch runs an older hook than main"
+	@echo "  make script-test      Test the scan guards and the stale-hook check"
 	@echo "  make check-firestore-boundary  Assert the Firestore SDK stays in internal/firestore"
 	@echo ""
 	@echo "Terraform:"
