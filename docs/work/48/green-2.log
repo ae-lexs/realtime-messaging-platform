@@ -1,0 +1,19 @@
+# green-2: after review 1 (F1 server name, F2 wording), on the fix over 0249e0c, 2026-11-29T22:41:43Z
+go version go1.26.5 linux/arm64
+--- PASS: TestHTTPServerAddressComesFromTheServiceNotTheClient (0.00s)
+ok  	github.com/aelexs/realtime-messaging-platform/internal/server	0.004s
+== module, -race
+ok  	github.com/aelexs/realtime-messaging-platform/internal/auth	2.596s
+ok  	github.com/aelexs/realtime-messaging-platform/internal/chatmgmt/adapter	1.073s
+ok  	github.com/aelexs/realtime-messaging-platform/internal/chatmgmt/app	4.384s
+ok  	github.com/aelexs/realtime-messaging-platform/internal/chatmgmt/port	1.327s
+ok  	github.com/aelexs/realtime-messaging-platform/internal/config	1.028s
+ok  	github.com/aelexs/realtime-messaging-platform/internal/domain	1.026s
+ok  	github.com/aelexs/realtime-messaging-platform/internal/errmap	1.021s
+ok  	github.com/aelexs/realtime-messaging-platform/internal/events	1.031s
+ok  	github.com/aelexs/realtime-messaging-platform/internal/firestore	1.031s
+ok  	github.com/aelexs/realtime-messaging-platform/internal/observability	1.011s
+ok  	github.com/aelexs/realtime-messaging-platform/internal/redis	1.015s
+ok  	github.com/aelexs/realtime-messaging-platform/internal/server	19.101s
+ok  	github.com/aelexs/realtime-messaging-platform/pkg/protocol	1.015s
+module go test exit=0

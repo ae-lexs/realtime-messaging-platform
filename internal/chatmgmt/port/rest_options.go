@@ -18,6 +18,9 @@ func ServeMuxOptions() []runtime.ServeMuxOption {
 		runtime.WithOutgoingHeaderMatcher(OutgoingHeaderMatcher),
 		// First creations answer 201; replays keep 200 (ADR-006 §4.1, §10.3).
 		runtime.WithForwardResponseOption(createdOnFirstCreation),
+		// REST requests carry their RPC name as rpc.method on
+		// http.server.request.duration (ADR-012 v1.2 §1.3; rpc_method_label.go).
+		runtime.WithMetadata(labelRPCMethod),
 		runtime.WithMarshalerOption(runtime.MIMEWildcard, &runtime.JSONPb{
 			MarshalOptions: protojson.MarshalOptions{
 				// protojson omits zero values by default, so a bool that is

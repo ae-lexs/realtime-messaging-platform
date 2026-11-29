@@ -1,0 +1,17 @@
+# red-1: the two new tests at 23c48c4 (no instrumentation yet), 2026-11-29T22:24:46Z
+go version go1.26.5 linux/arm64
+== internal/server
+# github.com/aelexs/realtime-messaging-platform/internal/server [github.com/aelexs/realtime-messaging-platform/internal/server.test]
+internal/server/instrument_test.go:36:24: undefined: grpcServerOptions
+internal/server/instrument_test.go:68:13: undefined: instrumentHTTP
+FAIL	github.com/aelexs/realtime-messaging-platform/internal/server [build failed]
+FAIL
+== internal/chatmgmt/port
+    rpc_method_label_test.go:55: 
+        	Error Trace:	/app/internal/chatmgmt/port/rpc_method_label_test.go:55
+        	Error:      	Should be true
+        	Test:       	TestRESTRequestsCarryTheRPCName
+        	Messages:   	REST request has no rpc.method
+FAIL
+FAIL	github.com/aelexs/realtime-messaging-platform/internal/chatmgmt/port	0.003s
+FAIL

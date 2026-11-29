@@ -1,0 +1,24 @@
+# green-1: the new tests and the whole module (race), on the implementation over 23c48c4, 2026-11-29T22:26:24Z
+# (first module run failed TestServeMuxOptionsIncludesTheHeaderMatcher: it pins the option set at 4; now 5, see the PR)
+go version go1.26.5 linux/arm64
+--- PASS: TestGRPCServerRecordsCallDurationByMethodAndStatus (0.00s)
+--- PASS: TestHTTPHandlerRecordsRequestDurationButNotHealthChecks (0.00s)
+ok  	github.com/aelexs/realtime-messaging-platform/internal/server	0.005s
+--- PASS: TestServeMuxOptionsIncludesTheHeaderMatcher (0.00s)
+--- PASS: TestRESTRequestsCarryTheRPCName (0.00s)
+ok  	github.com/aelexs/realtime-messaging-platform/internal/chatmgmt/port	0.003s
+== module, -race
+ok  	github.com/aelexs/realtime-messaging-platform/internal/auth	2.552s
+ok  	github.com/aelexs/realtime-messaging-platform/internal/chatmgmt/adapter	1.050s
+ok  	github.com/aelexs/realtime-messaging-platform/internal/chatmgmt/app	4.075s
+ok  	github.com/aelexs/realtime-messaging-platform/internal/chatmgmt/port	1.408s
+ok  	github.com/aelexs/realtime-messaging-platform/internal/config	1.012s
+ok  	github.com/aelexs/realtime-messaging-platform/internal/domain	1.012s
+ok  	github.com/aelexs/realtime-messaging-platform/internal/errmap	1.019s
+ok  	github.com/aelexs/realtime-messaging-platform/internal/events	1.021s
+ok  	github.com/aelexs/realtime-messaging-platform/internal/firestore	1.019s
+ok  	github.com/aelexs/realtime-messaging-platform/internal/observability	1.014s
+ok  	github.com/aelexs/realtime-messaging-platform/internal/redis	1.014s
+ok  	github.com/aelexs/realtime-messaging-platform/internal/server	19.095s
+ok  	github.com/aelexs/realtime-messaging-platform/pkg/protocol	1.013s
+module go test exit=0

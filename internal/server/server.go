@@ -15,6 +15,7 @@ import (
 	"syscall"
 	"time"
 
+	"go.opentelemetry.io/otel"
 	"golang.org/x/sync/errgroup"
 	"google.golang.org/grpc"
 
@@ -114,7 +115,7 @@ func Run(ctx context.Context, p Params, lns Listeners) error {
 	}
 
 	httpSrv := &http.Server{
-		Handler:      mux,
+		Handler:      instrumentHTTP(mux, otel.GetMeterProvider(), serverName(p.Name, httpLn)),
 		ReadTimeout:  10 * time.Second,
 		WriteTimeout: 10 * time.Second,
 		IdleTimeout:  60 * time.Second,
@@ -173,12 +174,24 @@ func healthHandler(shuttingDown *atomic.Bool, name string) http.HandlerFunc {
 	}
 }
 
+// serverName is the service's own "name:port" for the HTTP metrics'
+// server.address and server.port: the listener's port, never the client's Host.
+func serverName(name string, ln net.Listener) string {
+	_, port, err := net.SplitHostPort(ln.Addr().String())
+	if err != nil {
+		return name
+	}
+	return net.JoinHostPort(name, port)
+}
+
 // newGRPCServerIfConfigured creates a gRPC server when GRPCPortFromConfig is set.
+// It records golden-signal metrics into the global meter provider, which
+// initOTEL has installed by the time Run calls this.
 func newGRPCServerIfConfigured(p Params) *grpc.Server {
 	if p.GRPCPortFromConfig == nil {
 		return nil
 	}
-	return grpc.NewServer()
+	return grpc.NewServer(grpcServerOptions(otel.GetMeterProvider())...)
 }
 
 // resolveListener returns the injected listener or creates one from config.
