@@ -12,7 +12,7 @@
 #
 # Fails closed. Any gitleaks error line fails the scan, and so does a scan that
 # read nothing while there was something to read: staged added lines but 0
-# bytes scanned, or commits in history but 0 commits scanned.
+# bytes scanned, or fewer commits scanned than history holds (merges included).
 set -euo pipefail
 
 GITLEAKS_IMAGE="ghcr.io/gitleaks/gitleaks:v8.28.0"
@@ -40,7 +40,10 @@ fi
 
 case "${MODE}" in
   staged)  args=(--staged) ;;
-  history) args=(--verbose) ;;
+  # -m: give merge commits a patch against each parent. Without it `git log -p`
+  # shows no diff for a merge, so lines that only a merge introduced (an "evil
+  # merge") are never scanned: a fake token added that way passed.
+  history) args=(--verbose "--log-opts=--all --full-history -m") ;;
   *) echo "gitleaks-scan: unknown mode '${MODE}' (staged|history)" >&2; exit 2 ;;
 esac
 
@@ -75,8 +78,9 @@ case "${MODE}" in
     ;;
   history)
     expected="$(git rev-list --count --all)"
-    if [[ "${expected}" -gt 0 ]] && grep -q '^.*INF 0 commits scanned' <<<"${plain}"; then
-      echo "gitleaks-scan: FAILED (${expected} commits in history, but gitleaks scanned 0)" >&2
+    scanned="$(sed -n 's/.*INF \([0-9][0-9]*\) commits scanned.*/\1/p' <<<"${plain}" | tail -1)"
+    if [[ "${expected}" -gt 0 ]] && [[ "${scanned:-0}" -lt "${expected}" ]]; then
+      echo "gitleaks-scan: FAILED (${expected} commits in history, but gitleaks scanned ${scanned:-0})" >&2
       exit 1
     fi
     ;;
