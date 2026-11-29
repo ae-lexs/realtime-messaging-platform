@@ -25,4 +25,5 @@ jobs:
         run: |
           docker run --rm -v "${GITHUB_WORKSPACE}:/repo" -w /repo \
             ghcr.io/gitleaks/gitleaks:v8.28.0 \
-            git /repo --redact --no-banner --verbose --exit-code 1
+            git /repo --redact --no-banner --verbose --exit-code 1 \
+            --log-opts="--all --full-history -m"  # -m: scan what merge commits introduce
