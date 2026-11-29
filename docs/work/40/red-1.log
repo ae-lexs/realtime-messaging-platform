@@ -1,0 +1,73 @@
+# red-1: go test ./internal/chatmgmt/port/ (P1, P3), main @ d14c875 code, 2026-11-29T04:00:17Z
+=== RUN   TestIncomingHeaderMatcherForwardsIdempotencyKey
+    header_matcher_test.go:84: 
+        	Error:      	Should be true
+        	Messages:   	Idempotency-Key must be forwarded
+--- FAIL: TestIncomingHeaderMatcherForwardsIdempotencyKey (0.00s)
+=== RUN   TestFirstCreationAnswers201
+=== RUN   TestFirstCreationAnswers201/CreateChat
+    replay_status_test.go:97: 
+        	Error:      	Not equal: 
+        	            	expected: 201
+        	            	actual  : 200
+=== RUN   TestFirstCreationAnswers201/AddMember
+    replay_status_test.go:97: 
+        	Error:      	Not equal: 
+        	            	expected: 201
+        	            	actual  : 200
+--- FAIL: TestFirstCreationAnswers201 (0.00s)
+    --- FAIL: TestFirstCreationAnswers201/CreateChat (0.00s)
+    --- FAIL: TestFirstCreationAnswers201/AddMember (0.00s)
+=== RUN   TestReplayAnswers200WithHeader
+=== RUN   TestReplayAnswers200WithHeader/CreateChat
+    replay_status_test.go:115: 
+        	Error:      	Not equal: 
+        	            	expected: "true"
+        	            	actual  : ""
+        	            	
+        	            	Diff:
+        	            	--- Expected
+        	            	+++ Actual
+        	            	@@ -1 +1 @@
+        	            	-true
+        	            	+
+    replay_status_test.go:116: 
+        	Error:      	Should be empty, but was true
+        	Messages:   	the replay header is exposed under its own name, not the default Grpc-Metadata- prefix
+=== RUN   TestReplayAnswers200WithHeader/AddMember
+    replay_status_test.go:115: 
+        	Error:      	Not equal: 
+        	            	expected: "true"
+        	            	actual  : ""
+        	            	
+        	            	Diff:
+        	            	--- Expected
+        	            	+++ Actual
+        	            	@@ -1 +1 @@
+        	            	-true
+        	            	+
+    replay_status_test.go:116: 
+        	Error:      	Should be empty, but was true
+        	Messages:   	the replay header is exposed under its own name, not the default Grpc-Metadata- prefix
+--- FAIL: TestReplayAnswers200WithHeader (0.00s)
+    --- FAIL: TestReplayAnswers200WithHeader/CreateChat (0.00s)
+    --- FAIL: TestReplayAnswers200WithHeader/AddMember (0.00s)
+=== RUN   TestReplayOfAGoneResourceIs404WithHeader
+    replay_status_test.go:128: 
+        	Error:      	Not equal: 
+        	            	expected: "true"
+        	            	actual  : ""
+        	            	
+        	            	Diff:
+        	            	--- Expected
+        	            	+++ Actual
+        	            	@@ -1 +1 @@
+        	            	-true
+        	            	+
+--- FAIL: TestReplayOfAGoneResourceIs404WithHeader (0.00s)
+=== RUN   TestOtherReadsKeep200
+--- PASS: TestOtherReadsKeep200 (0.00s)
+FAIL
+FAIL	github.com/aelexs/realtime-messaging-platform/internal/chatmgmt/port	0.004s
+FAIL
+
