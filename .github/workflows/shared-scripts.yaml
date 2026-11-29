@@ -18,8 +18,11 @@ jobs:
   shared-scripts:
     name: shared-scripts
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     steps:
       - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
 
       - name: Copies match their factory source
         run: scripts/shared-drift-check.sh
