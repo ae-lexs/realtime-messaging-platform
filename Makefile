@@ -2,7 +2,7 @@
 # All targets delegate to Docker containers per ADR-014 (PR0-INV-1).
 # No Go, buf, or lint tools are invoked directly on the host.
 
-.PHONY: all dev down logs lint fmt test test-integration proto proto-lint proto-breaking build docker ci-local ci-fast check-no-aws check-firestore-boundary check-secretmanager-boundary clean help hooks secrets-scan \
+.PHONY: all dev down logs lint fmt test adr-check test-integration proto proto-lint proto-breaking build docker ci-local ci-fast check-no-aws check-firestore-boundary check-secretmanager-boundary clean help hooks secrets-scan \
 	terraform-fmt terraform-fmt-fix terraform-validate terraform-lint terraform-security terraform-docs terraform-docs-check \
 	gcp-auth gcp-bootstrap-state deploy teardown schema-register schema-verify schema-test firestore-up firestore-test firestore-down \
 	auth-up auth-test auth-negative-control auth-flow auth-down
@@ -138,6 +138,10 @@ check-no-aws:
 hooks:
 	git config core.hooksPath .githooks
 	@echo "pre-commit hook enabled: gitleaks runs on staged changes"
+
+## Check ADR amendments against main (decision-text edits need a versioned amendment), as CI does
+adr-check:
+	scripts/adr-amendment-check.sh origin/main HEAD
 
 ## Scan the full git history for secrets (gitleaks, .gitleaks.toml), as CI does
 secrets-scan:
@@ -335,6 +339,7 @@ help:
 	@echo "  make ci-fast          Run fast CI (no Docker build)"
 	@echo "  make check-no-aws     Assert the GCP substrate boundary (ADR-021)"
 	@echo "  make secrets-scan     Scan the full git history for secrets (gitleaks)"
+	@echo "  make adr-check        Check ADR amendments against main (as CI does)"
 	@echo "  make hooks            Enable the gitleaks pre-commit hook (once per clone)"
 	@echo "  make check-firestore-boundary  Assert the Firestore SDK stays in internal/firestore"
 	@echo ""
