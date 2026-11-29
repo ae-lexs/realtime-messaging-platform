@@ -292,13 +292,6 @@ func (h *ChatHandler) UnmuteChat(
 	return &messagingv1.UnmuteChatResponse{ChatId: req.GetChatId()}, nil
 }
 
-// requireCaller extracts the authenticated caller, refusing if it is absent.
-//
-// Absence is a wiring fault — the decorator injects it on every path — and the
-// only safe reading of a wiring fault on an authenticated endpoint is denial.
-// It is a distinct check rather than an assumption so that registering this
-// handler without its wrapper fails closed instead of serving every request as
-// an anonymous user with an empty ID.
 // idempotencyKey reads the request's Idempotency-Key and scopes it to the
 // authenticated caller (ADR-006 §10.2: per user, per method, per key).
 func (h *ChatHandler) idempotencyKey(
@@ -312,6 +305,13 @@ func (h *ChatHandler) idempotencyKey(
 	return key, nil
 }
 
+// requireCaller extracts the authenticated caller, refusing if it is absent.
+//
+// Absence is a wiring fault — the decorator injects it on every path — and the
+// only safe reading of a wiring fault on an authenticated endpoint is denial.
+// It is a distinct check rather than an assumption so that registering this
+// handler without its wrapper fails closed instead of serving every request as
+// an anonymous user with an empty ID.
 func requireCaller(ctx context.Context) (Caller, error) {
 	caller, ok := CallerFrom(ctx)
 	if !ok || caller.UserID == "" {
