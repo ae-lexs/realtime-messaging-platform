@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+# Scan staged changes for secrets before every commit. Runs gitleaks in Docker,
+# so nothing is installed on the host. Enable once per clone with: make hooks
+set -euo pipefail
+
+GITLEAKS_IMAGE="ghcr.io/gitleaks/gitleaks:v8.28.0"
+ROOT="$(git rev-parse --show-toplevel)"
+
+docker run --rm -v "${ROOT}:/repo" -w /repo "${GITLEAKS_IMAGE}" \
+  git /repo --staged --redact --no-banner --exit-code 1
