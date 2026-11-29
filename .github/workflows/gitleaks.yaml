@@ -1,0 +1,28 @@
+# Secret scanning on every PR and every push to main. Runs the gitleaks container
+# directly (same image, flags and .gitleaks.toml as `make secrets-scan`), so no
+# third-party action holds a token. The job name `gitleaks` is a required check.
+name: Secret Scan
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  gitleaks:
+    name: gitleaks
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0  # scan the full history, not just the tip
+
+      - name: Scan git history
+        run: |
+          docker run --rm -v "${GITHUB_WORKSPACE}:/repo" -w /repo \
+            ghcr.io/gitleaks/gitleaks:v8.28.0 \
+            git /repo --redact --no-banner --verbose --exit-code 1
