@@ -362,11 +362,7 @@ func (t *ChatTx) CreateGroup(ctx context.Context, params GroupChatParams) (Group
 		return t.finishKeyed(tx, params.Key, action, chatResource(chat.ID), params.Now)
 	})
 	result.keyOutcome = outcome
-	if err != nil {
-		return result, err
-	}
-
-	return result, nil
+	return result, err
 }
 
 // AddMemberParams is the write set for AddMemberWithKey.
@@ -488,11 +484,7 @@ func (t *ChatTx) AddMemberWithKey(ctx context.Context, params AddMemberParams) (
 		return t.finishKeyed(tx, params.Key, action, resources, now)
 	})
 	result.keyOutcome = outcome
-	if err != nil {
-		return result, err
-	}
-
-	return result, nil
+	return result, err
 }
 
 // RemoveMember removes a user from a group chat (ADR-006 §4.6, ADR-016 §4.2).
@@ -852,7 +844,7 @@ func (t *ChatTx) replayChat(tx *firestore.Transaction, keyDoc *RestIdempotencyKe
 // as it is now. A membership that no longer exists is a 404 replay, and the
 // member is never re-added.
 func (t *ChatTx) replayMembership(tx *firestore.Transaction, keyDoc *RestIdempotencyKeyDoc) (MembershipDoc, error) {
-	chatID, userID, err := keyDoc.ResourceIDs["chat_id"], keyDoc.ResourceIDs["user_id"], error(nil)
+	chatID, userID := keyDoc.ResourceIDs["chat_id"], keyDoc.ResourceIDs["user_id"]
 	ref, err := t.membershipRef(MembershipDoc{ChatID: chatID, UserID: userID})
 	if err != nil {
 		return MembershipDoc{}, fmt.Errorf("firestore: idempotency key names an invalid membership: %w", err)
