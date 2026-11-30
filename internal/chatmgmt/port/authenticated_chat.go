@@ -137,108 +137,128 @@ func (s *AuthenticatedChatServer) authenticate(ctx context.Context) (context.Con
 func (s *AuthenticatedChatServer) CreateChat(
 	ctx context.Context, req *messagingv1.CreateChatRequest,
 ) (*messagingv1.CreateChatResponse, error) {
-	ctx, err := s.authenticate(ctx)
+	// authenticate returns a nil context on a refusal, so the refusal is
+	// mapped with the request's own context (#70).
+	authCtx, err := s.authenticate(ctx)
 	if err != nil {
-		return nil, errmap.ToGRPCError(err)
+		return nil, errmap.ToGRPCError(ctx, err)
 	}
-	return s.inner.CreateChat(ctx, req)
+	return s.inner.CreateChat(authCtx, req)
 }
 
 // GetChat authenticates, then delegates.
 func (s *AuthenticatedChatServer) GetChat(
 	ctx context.Context, req *messagingv1.GetChatRequest,
 ) (*messagingv1.GetChatResponse, error) {
-	ctx, err := s.authenticate(ctx)
+	// authenticate returns a nil context on a refusal, so the refusal is
+	// mapped with the request's own context (#70).
+	authCtx, err := s.authenticate(ctx)
 	if err != nil {
-		return nil, errmap.ToGRPCError(err)
+		return nil, errmap.ToGRPCError(ctx, err)
 	}
-	return s.inner.GetChat(ctx, req)
+	return s.inner.GetChat(authCtx, req)
 }
 
 // ListChats authenticates, then delegates.
 func (s *AuthenticatedChatServer) ListChats(
 	ctx context.Context, req *messagingv1.ListChatsRequest,
 ) (*messagingv1.ListChatsResponse, error) {
-	ctx, err := s.authenticate(ctx)
+	// authenticate returns a nil context on a refusal, so the refusal is
+	// mapped with the request's own context (#70).
+	authCtx, err := s.authenticate(ctx)
 	if err != nil {
-		return nil, errmap.ToGRPCError(err)
+		return nil, errmap.ToGRPCError(ctx, err)
 	}
-	return s.inner.ListChats(ctx, req)
+	return s.inner.ListChats(authCtx, req)
 }
 
 // UpdateChat authenticates, then delegates.
 func (s *AuthenticatedChatServer) UpdateChat(
 	ctx context.Context, req *messagingv1.UpdateChatRequest,
 ) (*messagingv1.UpdateChatResponse, error) {
-	ctx, err := s.authenticate(ctx)
+	// authenticate returns a nil context on a refusal, so the refusal is
+	// mapped with the request's own context (#70).
+	authCtx, err := s.authenticate(ctx)
 	if err != nil {
-		return nil, errmap.ToGRPCError(err)
+		return nil, errmap.ToGRPCError(ctx, err)
 	}
-	return s.inner.UpdateChat(ctx, req)
+	return s.inner.UpdateChat(authCtx, req)
 }
 
 // AddMember authenticates, then delegates.
 func (s *AuthenticatedChatServer) AddMember(
 	ctx context.Context, req *messagingv1.AddMemberRequest,
 ) (*messagingv1.AddMemberResponse, error) {
-	ctx, err := s.authenticate(ctx)
+	// authenticate returns a nil context on a refusal, so the refusal is
+	// mapped with the request's own context (#70).
+	authCtx, err := s.authenticate(ctx)
 	if err != nil {
-		return nil, errmap.ToGRPCError(err)
+		return nil, errmap.ToGRPCError(ctx, err)
 	}
-	return s.inner.AddMember(ctx, req)
+	return s.inner.AddMember(authCtx, req)
 }
 
 // RemoveMember authenticates, then delegates.
 func (s *AuthenticatedChatServer) RemoveMember(
 	ctx context.Context, req *messagingv1.RemoveMemberRequest,
 ) (*messagingv1.RemoveMemberResponse, error) {
-	ctx, err := s.authenticate(ctx)
+	// authenticate returns a nil context on a refusal, so the refusal is
+	// mapped with the request's own context (#70).
+	authCtx, err := s.authenticate(ctx)
 	if err != nil {
-		return nil, errmap.ToGRPCError(err)
+		return nil, errmap.ToGRPCError(ctx, err)
 	}
-	return s.inner.RemoveMember(ctx, req)
+	return s.inner.RemoveMember(authCtx, req)
 }
 
 // UpdateMemberRole authenticates, then delegates.
 func (s *AuthenticatedChatServer) UpdateMemberRole(
 	ctx context.Context, req *messagingv1.UpdateMemberRoleRequest,
 ) (*messagingv1.UpdateMemberRoleResponse, error) {
-	ctx, err := s.authenticate(ctx)
+	// authenticate returns a nil context on a refusal, so the refusal is
+	// mapped with the request's own context (#70).
+	authCtx, err := s.authenticate(ctx)
 	if err != nil {
-		return nil, errmap.ToGRPCError(err)
+		return nil, errmap.ToGRPCError(ctx, err)
 	}
-	return s.inner.UpdateMemberRole(ctx, req)
+	return s.inner.UpdateMemberRole(authCtx, req)
 }
 
 // LeaveChat authenticates, then delegates.
 func (s *AuthenticatedChatServer) LeaveChat(
 	ctx context.Context, req *messagingv1.LeaveChatRequest,
 ) (*messagingv1.LeaveChatResponse, error) {
-	ctx, err := s.authenticate(ctx)
+	// authenticate returns a nil context on a refusal, so the refusal is
+	// mapped with the request's own context (#70).
+	authCtx, err := s.authenticate(ctx)
 	if err != nil {
-		return nil, errmap.ToGRPCError(err)
+		return nil, errmap.ToGRPCError(ctx, err)
 	}
-	return s.inner.LeaveChat(ctx, req)
+	return s.inner.LeaveChat(authCtx, req)
 }
 
 // MuteChat authenticates, then delegates.
 func (s *AuthenticatedChatServer) MuteChat(
 	ctx context.Context, req *messagingv1.MuteChatRequest,
 ) (*messagingv1.MuteChatResponse, error) {
-	ctx, err := s.authenticate(ctx)
+	// authenticate returns a nil context on a refusal, so the refusal is
+	// mapped with the request's own context (#70).
+	authCtx, err := s.authenticate(ctx)
 	if err != nil {
-		return nil, errmap.ToGRPCError(err)
+		return nil, errmap.ToGRPCError(ctx, err)
 	}
-	return s.inner.MuteChat(ctx, req)
+	return s.inner.MuteChat(authCtx, req)
 }
 
 // UnmuteChat authenticates, then delegates.
 func (s *AuthenticatedChatServer) UnmuteChat(
 	ctx context.Context, req *messagingv1.UnmuteChatRequest,
 ) (*messagingv1.UnmuteChatResponse, error) {
-	ctx, err := s.authenticate(ctx)
+	// authenticate returns a nil context on a refusal, so the refusal is
+	// mapped with the request's own context (#70).
+	authCtx, err := s.authenticate(ctx)
 	if err != nil {
-		return nil, errmap.ToGRPCError(err)
+		return nil, errmap.ToGRPCError(ctx, err)
 	}
-	return s.inner.UnmuteChat(ctx, req)
+	return s.inner.UnmuteChat(authCtx, req)
 }

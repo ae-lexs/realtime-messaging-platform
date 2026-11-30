@@ -60,12 +60,12 @@ func (h *ChatHandler) CreateChat(
 ) (*messagingv1.CreateChatResponse, error) {
 	caller, err := requireCaller(ctx)
 	if err != nil {
-		return nil, errmap.ToGRPCError(err)
+		return nil, errmap.ToGRPCError(ctx, err)
 	}
 
 	key, err := h.idempotencyKey(ctx, caller, messagingv1.ChatMgmtService_CreateChat_FullMethodName, req)
 	if err != nil {
-		return nil, errmap.ToGRPCError(err)
+		return nil, errmap.ToGRPCError(ctx, err)
 	}
 
 	result, err := h.svc.CreateChat(ctx, app.CreateChatParams{
@@ -79,7 +79,7 @@ func (h *ChatHandler) CreateChat(
 		announceReplay(ctx)
 	}
 	if err != nil {
-		return nil, errmap.ToGRPCError(err)
+		return nil, errmap.ToGRPCError(ctx, err)
 	}
 
 	return &messagingv1.CreateChatResponse{
@@ -95,12 +95,12 @@ func (h *ChatHandler) GetChat(
 ) (*messagingv1.GetChatResponse, error) {
 	caller, err := requireCaller(ctx)
 	if err != nil {
-		return nil, errmap.ToGRPCError(err)
+		return nil, errmap.ToGRPCError(ctx, err)
 	}
 
 	chat, members, err := h.svc.GetChat(ctx, caller.UserID, req.GetChatId())
 	if err != nil {
-		return nil, errmap.ToGRPCError(err)
+		return nil, errmap.ToGRPCError(ctx, err)
 	}
 
 	resp := &messagingv1.GetChatResponse{
@@ -123,12 +123,12 @@ func (h *ChatHandler) ListChats(
 ) (*messagingv1.ListChatsResponse, error) {
 	caller, err := requireCaller(ctx)
 	if err != nil {
-		return nil, errmap.ToGRPCError(err)
+		return nil, errmap.ToGRPCError(ctx, err)
 	}
 
 	entries, err := h.svc.ListChats(ctx, caller.UserID)
 	if err != nil {
-		return nil, errmap.ToGRPCError(err)
+		return nil, errmap.ToGRPCError(ctx, err)
 	}
 
 	// items is the ADR-006 §4.2 shape; chats is deprecated but still filled,
@@ -158,12 +158,12 @@ func (h *ChatHandler) UpdateChat(
 ) (*messagingv1.UpdateChatResponse, error) {
 	caller, err := requireCaller(ctx)
 	if err != nil {
-		return nil, errmap.ToGRPCError(err)
+		return nil, errmap.ToGRPCError(ctx, err)
 	}
 
 	chat, err := h.svc.UpdateChat(ctx, caller.UserID, req.GetChatId(), req.GetName())
 	if err != nil {
-		return nil, errmap.ToGRPCError(err)
+		return nil, errmap.ToGRPCError(ctx, err)
 	}
 
 	return &messagingv1.UpdateChatResponse{Chat: chatToProto(*chat)}, nil
@@ -175,12 +175,12 @@ func (h *ChatHandler) AddMember(
 ) (*messagingv1.AddMemberResponse, error) {
 	caller, err := requireCaller(ctx)
 	if err != nil {
-		return nil, errmap.ToGRPCError(err)
+		return nil, errmap.ToGRPCError(ctx, err)
 	}
 
 	key, err := h.idempotencyKey(ctx, caller, messagingv1.ChatMgmtService_AddMember_FullMethodName, req)
 	if err != nil {
-		return nil, errmap.ToGRPCError(err)
+		return nil, errmap.ToGRPCError(ctx, err)
 	}
 
 	member, replayed, err := h.svc.AddMember(
@@ -189,7 +189,7 @@ func (h *ChatHandler) AddMember(
 		announceReplay(ctx)
 	}
 	if err != nil {
-		return nil, errmap.ToGRPCError(err)
+		return nil, errmap.ToGRPCError(ctx, err)
 	}
 
 	return &messagingv1.AddMemberResponse{
@@ -204,11 +204,11 @@ func (h *ChatHandler) RemoveMember(
 ) (*messagingv1.RemoveMemberResponse, error) {
 	caller, err := requireCaller(ctx)
 	if err != nil {
-		return nil, errmap.ToGRPCError(err)
+		return nil, errmap.ToGRPCError(ctx, err)
 	}
 
 	if err := h.svc.RemoveMember(ctx, caller.UserID, req.GetChatId(), req.GetUserId()); err != nil {
-		return nil, errmap.ToGRPCError(err)
+		return nil, errmap.ToGRPCError(ctx, err)
 	}
 
 	return &messagingv1.RemoveMemberResponse{}, nil
@@ -220,13 +220,13 @@ func (h *ChatHandler) UpdateMemberRole(
 ) (*messagingv1.UpdateMemberRoleResponse, error) {
 	caller, err := requireCaller(ctx)
 	if err != nil {
-		return nil, errmap.ToGRPCError(err)
+		return nil, errmap.ToGRPCError(ctx, err)
 	}
 
 	member, err := h.svc.UpdateMemberRole(
 		ctx, caller.UserID, req.GetChatId(), req.GetUserId(), roleFromProto(req.GetRole()))
 	if err != nil {
-		return nil, errmap.ToGRPCError(err)
+		return nil, errmap.ToGRPCError(ctx, err)
 	}
 
 	return &messagingv1.UpdateMemberRoleResponse{
@@ -241,11 +241,11 @@ func (h *ChatHandler) LeaveChat(
 ) (*messagingv1.LeaveChatResponse, error) {
 	caller, err := requireCaller(ctx)
 	if err != nil {
-		return nil, errmap.ToGRPCError(err)
+		return nil, errmap.ToGRPCError(ctx, err)
 	}
 
 	if err := h.svc.LeaveChat(ctx, caller.UserID, req.GetChatId()); err != nil {
-		return nil, errmap.ToGRPCError(err)
+		return nil, errmap.ToGRPCError(ctx, err)
 	}
 
 	return &messagingv1.LeaveChatResponse{}, nil
@@ -257,7 +257,7 @@ func (h *ChatHandler) MuteChat(
 ) (*messagingv1.MuteChatResponse, error) {
 	caller, err := requireCaller(ctx)
 	if err != nil {
-		return nil, errmap.ToGRPCError(err)
+		return nil, errmap.ToGRPCError(ctx, err)
 	}
 
 	var duration *int32
@@ -267,7 +267,7 @@ func (h *ChatHandler) MuteChat(
 
 	until, err := h.svc.MuteChat(ctx, caller.UserID, req.GetChatId(), duration)
 	if err != nil {
-		return nil, errmap.ToGRPCError(err)
+		return nil, errmap.ToGRPCError(ctx, err)
 	}
 
 	return &messagingv1.MuteChatResponse{
@@ -282,11 +282,11 @@ func (h *ChatHandler) UnmuteChat(
 ) (*messagingv1.UnmuteChatResponse, error) {
 	caller, err := requireCaller(ctx)
 	if err != nil {
-		return nil, errmap.ToGRPCError(err)
+		return nil, errmap.ToGRPCError(ctx, err)
 	}
 
 	if err := h.svc.UnmuteChat(ctx, caller.UserID, req.GetChatId()); err != nil {
-		return nil, errmap.ToGRPCError(err)
+		return nil, errmap.ToGRPCError(ctx, err)
 	}
 
 	return &messagingv1.UnmuteChatResponse{ChatId: req.GetChatId()}, nil

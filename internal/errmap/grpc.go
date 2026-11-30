@@ -3,6 +3,7 @@
 package errmap
 
 import (
+	"context"
 	"errors"
 
 	"google.golang.org/grpc/codes"
@@ -66,22 +67,65 @@ var grpcMappings = []struct {
 
 // ToGRPCStatus converts a domain error to a gRPC status.
 // The returned status can be sent directly to gRPC clients.
-func ToGRPCStatus(err error) *status.Status {
+//
+// ctx is the request's own context. It decides whether a cancellation or a
+// deadline is the caller's (#70; Alexis, 2026-11-30, D1 a with its condition
+// and D2 a). Both a Go context error and a downstream gRPC status error (a
+// Firestore or Redis call cut short) count:
+//   - request context done: a cancellation is CANCELLED and a deadline is
+//     DEADLINE_EXCEEDED, ahead of any domain error joined with it, so a client
+//     that hangs up is not reported as a server fault (the call still fails);
+//   - otherwise: the domain mappings first; then a deadline is
+//     DEADLINE_EXCEEDED (a downstream timeout is still a server fault); a
+//     cancellation the caller didn't make stays INTERNAL.
+//
+// A nil ctx is treated as live. No downstream code other than these two is
+// passed through, and the message never carries downstream detail.
+func ToGRPCStatus(ctx context.Context, err error) *status.Status {
 	if err == nil {
 		return status.New(codes.OK, "")
+	}
+	cancelled, deadline := cancellationOrDeadline(err)
+	if ctx != nil && ctx.Err() != nil {
+		if cancelled {
+			return status.New(codes.Canceled, "request cancelled")
+		}
+		if deadline {
+			return status.New(codes.DeadlineExceeded, "deadline exceeded")
+		}
 	}
 	for _, m := range grpcMappings {
 		if errors.Is(err, m.err) {
 			return status.New(m.code, err.Error())
 		}
 	}
+	if deadline {
+		return status.New(codes.DeadlineExceeded, "deadline exceeded")
+	}
 	// Never expose internal error details to clients
 	return status.New(codes.Internal, "internal error")
 }
 
-// ToGRPCError converts a domain error to a gRPC error (implements error interface).
-func ToGRPCError(err error) error {
-	return ToGRPCStatus(err).Err()
+// cancellationOrDeadline reports whether err carries a cancellation or a
+// deadline, as a Go context error or as a downstream gRPC status anywhere in
+// its chain (errors.Join included).
+func cancellationOrDeadline(err error) (cancelled, deadline bool) {
+	cancelled = errors.Is(err, context.Canceled)
+	deadline = errors.Is(err, context.DeadlineExceeded)
+	var withStatus interface{ GRPCStatus() *status.Status }
+	if errors.As(err, &withStatus) {
+		code := withStatus.GRPCStatus().Code()
+		cancelled = cancelled || code == codes.Canceled
+		deadline = deadline || code == codes.DeadlineExceeded
+	}
+	return cancelled, deadline
+}
+
+// ToGRPCError converts a domain error to a gRPC error (implements error
+// interface), deciding cancellations and deadlines by the request context ctx
+// (see ToGRPCStatus).
+func ToGRPCError(ctx context.Context, err error) error {
+	return ToGRPCStatus(ctx, err).Err()
 }
 
 // FromGRPCError extracts the gRPC status code from an error.

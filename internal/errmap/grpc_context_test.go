@@ -28,7 +28,7 @@ import (
 //
 // Each error is wrapped once with %w, the way the stores and services return it.
 func TestToGRPCStatusContextRule(t *testing.T) {
-	live := func() context.Context { return context.Background() }
+	live := context.Background
 	cancelled := func() context.Context {
 		ctx, cancel := context.WithCancel(context.Background())
 		cancel()
