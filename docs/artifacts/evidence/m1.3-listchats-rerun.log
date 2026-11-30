@@ -1,0 +1,235 @@
+# m1.3-listchats-rerun: captured live-check output (Deploy Train 1)
+# captured:  2026-11-30T00:42:46Z
+# commit:    a8cb86153b1b7b975bbe210730508836e6ceeb4f (main; images built from it)
+# command:   docker compose run --rm -T -e NAMESPACE=messaging -e PHONE_A=<phone> -e PHONE_B=<phone> -e PHONE_C=<phone> toolbox bash scripts/listchats-flow.sh
+# project:   redacted; IDs replaced by per-log labels (id-NN); phones, IPs, tokens removed
+
+time="2026-11-29T18:42:46-06:00" level=warning msg="a network with name messaging-network exists but was not created for project \"rmp-main\".\nSet `external: true` to use an existing network"
+ Container rmp-main-toolbox-run-cccd8007c76f Creating 
+ Container rmp-main-toolbox-run-cccd8007c76f Created 
+==> port-forwarding svc/chatmgmt
+   ✅ port-forward up
+==> 1. register A, B, C
+   ✅ registered A=id-01 B=id-02 C=id-03
+==> 2. build a mixed page for A
+   ✅ group id-04 (A owner, muted 24h), direct A-B id-05 (opened by A), direct C-A id-06 (opened by C)
+==> 3. list chats as A
+   list_started_at=2026-11-30T00:42:58Z
+   raw items:
+     {"chatId":"id-05","chatType":"CHAT_TYPE_DIRECT","name":"","memberCount":2,"createdAt":{"millis":"1795999377837"},"updatedAt":{"millis":"1795999377837"},"myMembership":{"role":"MEMBER_ROLE_MEMBER","joinedAt":{"millis":"1795999377837"}},"otherMember":{"userId":"id-02","displayName":""}}
+     {"chatId":"id-04","chatType":"CHAT_TYPE_GROUP","name":"listchats gate","memberCount":3,"createdAt":{"millis":"1795999377139"},"updatedAt":{"millis":"1795999377139"},"myMembership":{"role":"MEMBER_ROLE_OWNER","joinedAt":{"millis":"1795999377139"},"mutedUntil":{"millis":"1796085777543"}},"otherMember":null}
+     {"chatId":"id-06","chatType":"CHAT_TYPE_DIRECT","name":"","memberCount":2,"createdAt":{"millis":"1795999378136"},"updatedAt":{"millis":"1795999378136"},"myMembership":{"role":"MEMBER_ROLE_MEMBER","joinedAt":{"millis":"1795999378136"}},"otherMember":{"userId":"id-03","displayName":""}}
+   ✅ 3 items
+   ✅ group: myMembership.role=OWNER, mutedUntil present, otherMember null
+   ✅ direct (opened by A): myMembership.role=MEMBER, otherMember.userId=id-02, displayName=""
+   ✅ direct (opened by C): myMembership.role=MEMBER, otherMember.userId=id-03, displayName=""
+   ✅ every item carries myMembership.joinedAt
+   ✅ deprecated chats still populated, same order as items
+
+✅ ListChats API half passed. Read-cost half: see the chat.list span tree appended below.
+# exit: 0  finished: 2026-11-30T00:42:58Z
+
+# ---- appended: read cost of one ListChats page, from Cloud Trace (2026-11-30T00:43:20Z); command: docker compose run --rm -T -e PROJECT_ID=PROJECT_ID -e MODE=listchats-cost toolbox bash scripts/telemetry-proof.sh ----
+
+# ---- appended: read cost of one ListChats page, from Cloud Trace (2026-11-30T00:43:21Z) ----
+trace_id: <hex-id>
+- chat.list  [2026-11-30T00:42:58.415747696Z → 2026-11-30T00:42:58.450550130Z]
+  - firestore.user.get_many  [2026-11-30T00:42:58.442232381Z → 2026-11-30T00:42:58.450544860Z]
+    - cloud.google.com/go/firestore.GetAll  [2026-11-30T00:42:58.442255428Z → 2026-11-30T00:42:58.450518419Z]
+      - cloud.google.com/go/firestore.Client.BatchGetDocuments  [2026-11-30T00:42:58.442256348Z → 2026-11-30T00:42:58.450516407Z]
+- cloud.google.com/go/firestore.Query.RunQuery  [2026-11-30T00:42:58.415800417Z → 2026-11-30T00:42:58.433868945Z]
+- cloud.google.com/go/firestore.GetAll  [2026-11-30T00:42:58.434003939Z → 2026-11-30T00:42:58.442190159Z]
+  - cloud.google.com/go/firestore.Client.BatchGetDocuments  [2026-11-30T00:42:58.434005175Z → 2026-11-30T00:42:58.442188697Z]
+firestore spans under chat.list: 1 (firestore.user.get_many)
+   ✅ at most three Firestore round trips for this page
+--- raw response
+{
+  "traces": [
+    {
+      "projectId": "PROJECT_ID",
+      "traceId": "<hex-id>",
+      "spans": [
+        {
+          "spanId": "3300735060687714500",
+          "name": "chat.list",
+          "startTime": "2026-11-30T00:42:58.415747696Z",
+          "endTime": "2026-11-30T00:42:58.450550130Z",
+          "labels": {
+            "cloud.platform": "gcp_kubernetes_engine",
+            "k8s.pod.start_time": "2026-11-29T23:53:37Z",
+            "k8s.deployment.name": "chatmgmt",
+            "cloud.account.id": "PROJECT_ID",
+            "chat.direct_count": "2",
+            "k8s.pod.name": "chatmgmt-74bd85d59c-hcwr6",
+            "k8s.replicaset.name": "chatmgmt-74bd85d59c",
+            "k8s.pod.uid": "id-01",
+            "cloud.provider": "gcp",
+            "k8s.cluster.name": "messaging-dev-gke",
+            "cloud.region": "us-central1",
+            "k8s.namespace.name": "messaging",
+            "k8s.node.name": "gk3-messaging-dev-gke-nap-s92jfbwy-e3d97c9a-54ld",
+            "service.name": "chatmgmt",
+            "chat.count": "3",
+            "gcp.project_id": "PROJECT_ID",
+            "service.version": "0.1.0",
+            "deployment.environment": "dev"
+          }
+        },
+        {
+          "spanId": "15328299085294535241",
+          "name": "cloud.google.com/go/firestore.Query.RunQuery",
+          "startTime": "2026-11-30T00:42:58.415800417Z",
+          "endTime": "2026-11-30T00:42:58.433868945Z",
+          "parentSpanId": "3242528473682509742",
+          "labels": {
+            "k8s.cluster.name": "messaging-dev-gke",
+            "service.version": "0.1.0",
+            "k8s.node.name": "gk3-messaging-dev-gke-nap-s92jfbwy-e3d97c9a-54ld",
+            "service.name": "chatmgmt",
+            "gcp.project_id": "PROJECT_ID",
+            "cloud.account.id": "PROJECT_ID",
+            "k8s.pod.uid": "id-01",
+            "k8s.namespace.name": "messaging",
+            "deployment.environment": "dev",
+            "cloud.region": "us-central1",
+            "cloud.platform": "gcp_kubernetes_engine",
+            "k8s.deployment.name": "chatmgmt",
+            "k8s.replicaset.name": "chatmgmt-74bd85d59c",
+            "k8s.pod.name": "chatmgmt-74bd85d59c-hcwr6",
+            "k8s.pod.start_time": "2026-11-29T23:53:37Z",
+            "cloud.provider": "gcp"
+          }
+        },
+        {
+          "spanId": "12066452988580162225",
+          "name": "cloud.google.com/go/firestore.GetAll",
+          "startTime": "2026-11-30T00:42:58.434003939Z",
+          "endTime": "2026-11-30T00:42:58.442190159Z",
+          "parentSpanId": "13139699807319630520",
+          "labels": {
+            "service.name": "chatmgmt",
+            "k8s.cluster.name": "messaging-dev-gke",
+            "cloud.provider": "gcp",
+            "k8s.namespace.name": "messaging",
+            "cloud.region": "us-central1",
+            "k8s.pod.uid": "id-01",
+            "deployment.environment": "dev",
+            "cloud.platform": "gcp_kubernetes_engine",
+            "cloud.account.id": "PROJECT_ID",
+            "k8s.deployment.name": "chatmgmt",
+            "k8s.pod.name": "chatmgmt-74bd85d59c-hcwr6",
+            "gcp.project_id": "PROJECT_ID",
+            "k8s.node.name": "gk3-messaging-dev-gke-nap-s92jfbwy-e3d97c9a-54ld",
+            "k8s.replicaset.name": "chatmgmt-74bd85d59c",
+            "k8s.pod.start_time": "2026-11-29T23:53:37Z",
+            "service.version": "0.1.0"
+          }
+        },
+        {
+          "spanId": "1017958407667904906",
+          "name": "cloud.google.com/go/firestore.Client.BatchGetDocuments",
+          "startTime": "2026-11-30T00:42:58.434005175Z",
+          "endTime": "2026-11-30T00:42:58.442188697Z",
+          "parentSpanId": "12066452988580162225",
+          "labels": {
+            "k8s.pod.uid": "id-01",
+            "service.name": "chatmgmt",
+            "cloud.region": "us-central1",
+            "cloud.provider": "gcp",
+            "service.version": "0.1.0",
+            "k8s.namespace.name": "messaging",
+            "cloud.platform": "gcp_kubernetes_engine",
+            "k8s.replicaset.name": "chatmgmt-74bd85d59c",
+            "k8s.deployment.name": "chatmgmt",
+            "k8s.pod.name": "chatmgmt-74bd85d59c-hcwr6",
+            "gcp.project_id": "PROJECT_ID",
+            "k8s.node.name": "gk3-messaging-dev-gke-nap-s92jfbwy-e3d97c9a-54ld",
+            "cloud.account.id": "PROJECT_ID",
+            "k8s.pod.start_time": "2026-11-29T23:53:37Z",
+            "deployment.environment": "dev",
+            "k8s.cluster.name": "messaging-dev-gke"
+          }
+        },
+        {
+          "spanId": "10313581885414332240",
+          "name": "firestore.user.get_many",
+          "startTime": "2026-11-30T00:42:58.442232381Z",
+          "endTime": "2026-11-30T00:42:58.450544860Z",
+          "parentSpanId": "3300735060687714500",
+          "labels": {
+            "cloud.platform": "gcp_kubernetes_engine",
+            "k8s.node.name": "gk3-messaging-dev-gke-nap-s92jfbwy-e3d97c9a-54ld",
+            "k8s.replicaset.name": "chatmgmt-74bd85d59c",
+            "k8s.pod.start_time": "2026-11-29T23:53:37Z",
+            "cloud.provider": "gcp",
+            "cloud.region": "us-central1",
+            "db.system": "firestore",
+            "db.collection": "users",
+            "service.name": "chatmgmt",
+            "k8s.deployment.name": "chatmgmt",
+            "service.version": "0.1.0",
+            "k8s.pod.uid": "id-01",
+            "cloud.account.id": "PROJECT_ID",
+            "db.batch_size": "2",
+            "k8s.namespace.name": "messaging",
+            "k8s.pod.name": "chatmgmt-74bd85d59c-hcwr6",
+            "deployment.environment": "dev",
+            "k8s.cluster.name": "messaging-dev-gke",
+            "gcp.project_id": "PROJECT_ID"
+          }
+        },
+        {
+          "spanId": "12404533026583332375",
+          "name": "cloud.google.com/go/firestore.GetAll",
+          "startTime": "2026-11-30T00:42:58.442255428Z",
+          "endTime": "2026-11-30T00:42:58.450518419Z",
+          "parentSpanId": "10313581885414332240",
+          "labels": {
+            "service.name": "chatmgmt",
+            "cloud.provider": "gcp",
+            "service.version": "0.1.0",
+            "deployment.environment": "dev",
+            "cloud.region": "us-central1",
+            "k8s.pod.uid": "id-01",
+            "k8s.namespace.name": "messaging",
+            "cloud.platform": "gcp_kubernetes_engine",
+            "k8s.pod.name": "chatmgmt-74bd85d59c-hcwr6",
+            "k8s.cluster.name": "messaging-dev-gke",
+            "gcp.project_id": "PROJECT_ID",
+            "k8s.replicaset.name": "chatmgmt-74bd85d59c",
+            "cloud.account.id": "PROJECT_ID",
+            "k8s.pod.start_time": "2026-11-29T23:53:37Z",
+            "k8s.deployment.name": "chatmgmt",
+            "k8s.node.name": "gk3-messaging-dev-gke-nap-s92jfbwy-e3d97c9a-54ld"
+          }
+        },
+        {
+          "spanId": "8516322080556927766",
+          "name": "cloud.google.com/go/firestore.Client.BatchGetDocuments",
+          "startTime": "2026-11-30T00:42:58.442256348Z",
+          "endTime": "2026-11-30T00:42:58.450516407Z",
+          "parentSpanId": "12404533026583332375",
+          "labels": {
+            "deployment.environment": "dev",
+            "k8s.replicaset.name": "chatmgmt-74bd85d59c",
+            "cloud.account.id": "PROJECT_ID",
+            "service.version": "0.1.0",
+            "k8s.deployment.name": "chatmgmt",
+            "k8s.pod.uid": "id-01",
+            "k8s.cluster.name": "messaging-dev-gke",
+            "k8s.node.name": "gk3-messaging-dev-gke-nap-s92jfbwy-e3d97c9a-54ld",
+            "service.name": "chatmgmt",
+            "gcp.project_id": "PROJECT_ID",
+            "cloud.region": "us-central1",
+            "k8s.pod.start_time": "2026-11-29T23:53:37Z",
+            "cloud.platform": "gcp_kubernetes_engine",
+            "k8s.pod.name": "chatmgmt-74bd85d59c-hcwr6",
+            "cloud.provider": "gcp",
+            "k8s.namespace.name": "messaging"
+          }
+        }
+      ]
+    }
+  ],
+  "nextPageToken": "<redacted>"
+}

@@ -1,0 +1,33 @@
+# inspect-impersonated: captured live-check output (Deploy Train 1)
+# captured:  2026-11-29T23:58:35Z
+# commit:    a8cb86153b1b7b975bbe210730508836e6ceeb4f (main; images built from it)
+# command:   bash -c echo '--- doc (IMPERSONATE_SA set)'; scripts/inspect.sh doc viewer_check_docs/id-01; echo "exit=$?"; echo '--- logs (IMPERSONATE_SA set): newest 2 lines, fields msg+service only'; scripts/inspect.sh logs 'resource.type="k8s_container" AND resource.labels.namespace_name="messaging"' 2 | grep -v WARNING | jq -c '{msg, service, severity}'; echo "exit=${PIPESTATUS[0]}"; echo '--- fail-closed: IMPERSONATE_SA set, gcloud impersonation emptied'; docker compose run --rm -T -e IN_TOOLBOX=1 -e PROJECT_ID=PROJECT_ID -e IMPERSONATE_SA=factory-readonly@PROJECT_ID.iam.gserviceaccount.com -e CLOUDSDK_AUTH_IMPERSONATE_SERVICE_ACCOUNT= toolbox bash scripts/inspect.sh doc viewer_check_docs/id-01 2>&1 | grep -v Container; echo "exit=${PIPESTATUS[0]}"
+# project:   redacted; IDs replaced by per-log labels (id-NN); phones, IPs, tokens removed
+
+--- doc (IMPERSONATE_SA set)
+time="2026-11-29T17:58:35-06:00" level=warning msg="a network with name messaging-network exists but was not created for project \"rmp-main\".\nSet `external: true` to use an existing network"
+WARNING: This command is using service account impersonation. All API calls will be executed as [factory-readonly@PROJECT_ID.iam.gserviceaccount.com].
+{
+  "id": "viewer_check_docs/id-01",
+  "updateTime": "2026-11-29T23:58:35.045245Z",
+  "fields": {
+    "purpose": "Deploy Train 1 inspect.sh check"
+  }
+}
+exit=0
+--- logs (IMPERSONATE_SA set): newest 2 lines, fields msg+service only
+jq: parse error: Invalid literal at line 1, column 6
+exit=0
+--- fail-closed: IMPERSONATE_SA set, gcloud impersonation emptied
+time="2026-11-29T17:58:38-06:00" level=warning msg="a network with name messaging-network exists but was not created for project \"rmp-main\".\nSet `external: true` to use an existing network"
+inspect: IMPERSONATE_SA is set but impersonation is not in effect (gcloud reports ''); nothing was read
+
+exit=3
+# exit: 0  finished: 2026-11-29T23:58:39Z
+
+# ---- appended 2026-11-29T23:58:51Z: logs re-run (the jq above read a non-JSON line); command: scripts/inspect.sh logs '<k8s_container, namespace messaging>' 2 | grep '^{' | jq -c '{msg, service, severity}'
+{"msg":"auth.otp_verified","service":"chatmgmt","severity":"INFO"}
+{"msg":"session.created","service":"chatmgmt","severity":"INFO"}
+exit=
+# (exit= is empty because the operator shell is zsh, which has no PIPESTATUS; the run returned two lines.)
+WARNING: This command is using service account impersonation. All API calls will be executed as [factory-readonly@PROJECT_ID.iam.gserviceaccount.com].

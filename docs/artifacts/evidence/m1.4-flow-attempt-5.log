@@ -1,0 +1,25 @@
+# m1.4-flow: captured live-check output (Deploy Train 1)
+# captured:  2026-11-30T00:26:53Z
+# commit:    a8cb86153b1b7b975bbe210730508836e6ceeb4f (main; images built from it)
+# command:   docker compose run --rm -T -e PHONE_A=<phone> -e PHONE_B=<phone> -e PHONE_C=<phone> -e PHONE_D=<phone> toolbox bash scripts/m1.4-flow.sh
+# project:   redacted; IDs replaced by per-log labels (id-NN); phones, IPs, tokens removed
+
+time="2026-11-29T18:26:53-06:00" level=warning msg="a network with name messaging-network exists but was not created for project \"rmp-main\".\nSet `external: true` to use an existing network"
+ Container rmp-main-toolbox-run-8433875f3940 Creating 
+ Container rmp-main-toolbox-run-8433875f3940 Created 
+==> port-forwarding svc/chatmgmt
+   ✅ port-forward up
+==> 0. register four users (A owner, B and D admins-to-be, C target)
+   ✅ four distinct users registered
+==> 1. first create with Idempotency-Key
+   status=201 x-idempotent-replay=
+   ✅ 201 Created, no replay header
+==> 2. replay: same key, same body
+   status=200 x-idempotent-replay=true
+   ✅ 200 OK, X-Idempotent-Replay: true, same chat
+==> 3. same key, different body
+   status=409 body={"code":6,"message":"firestore: idempotency key reused for /messaging.v1.ChatMgmtService/CreateChat with a different request: idempotency key reused with a different request"}
+   ⚠️  FINDING: 409 body does not carry the ADR-006 code IDEMPOTENCY_KEY_REUSED
+   chats before=1 after=1
+   ✅ 409, chat count unchanged (body code: see the line above)
+==> 4. 20 parallel creates with one key

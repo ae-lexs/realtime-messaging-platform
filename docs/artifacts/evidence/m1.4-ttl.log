@@ -1,0 +1,18 @@
+# m1.4-ttl: captured live-check output (Deploy Train 1)
+# captured:  2026-11-29T23:59:11Z
+# commit:    a8cb86153b1b7b975bbe210730508836e6ceeb4f (main; images built from it)
+# command:   docker compose run --rm -T -e P=PROJECT_ID -e CLOUDSDK_AUTH_IMPERSONATE_SERVICE_ACCOUNT=factory-readonly@PROJECT_ID.iam.gserviceaccount.com toolbox bash -c set -e; echo "--- TTL policies (gcloud firestore fields ttls list --database=messaging-dev), as the viewer"; gcloud firestore fields ttls list --database=messaging-dev --project="$P" --format="table(name.basename(),name.segment(-3):label=COLLECTION,ttlConfig.state)" 2>&1 | grep -v WARNING; echo "--- one rest_idempotency_keys document, as the viewer: field names, created_at, expires_at"; T=$(gcloud auth print-access-token 2>/dev/null); curl -sS -H "Authorization: Bearer $T" "https://firestore.googleapis.com/v1/projects/$P/databases/messaging-dev/documents/rest_idempotency_keys?pageSize=1" | jq -c ".documents[0] | {fields: (.fields|keys), created_at: (.fields.created_at.timestampValue // null), expires_at: .fields.expires_at.timestampValue, createTime}"; echo "--- deletion: TTL removes expired documents typically within 24 h of expiry (Google docs); not observable in this window"
+# project:   redacted; IDs replaced by per-log labels (id-NN); phones, IPs, tokens removed
+
+time="2026-11-29T17:59:11-06:00" level=warning msg="a network with name messaging-network exists but was not created for project \"rmp-main\".\nSet `external: true` to use an existing network"
+ Container rmp-main-toolbox-run-f3bc07fb275c Creating 
+ Container rmp-main-toolbox-run-f3bc07fb275c Created 
+--- TTL policies (gcloud firestore fields ttls list --database=messaging-dev), as the viewer
+NAME        COLLECTION             STATE
+expires_at  otp_requests           ACTIVE
+expires_at  rest_idempotency_keys  ACTIVE
+expires_at  sessions               ACTIVE
+--- one rest_idempotency_keys document, as the viewer: field names, created_at, expires_at
+{"fields":["created_at","expires_at","idempotency_key","method","request_hash","resource_ids","user_id"],"created_at":"2026-11-29T23:45:00.599Z","expires_at":"2026-11-30T23:45:00.599Z","createTime":"2026-11-29T23:45:02.050134Z"}
+--- deletion: TTL removes expired documents typically within 24 h of expiry (Google docs); not observable in this window
+# exit: 0  finished: 2026-11-29T23:59:13Z
