@@ -23,6 +23,8 @@ expect "a non-PromQL dataset is refused"                1 "${FX}/non-promql.json
 expect "a bare dotted metric name is refused"           1 "${FX}/bare-dotted-name.json"
 expect "a regex on __name__ is refused"                 1 "${FX}/regex-name.json"
 expect "a tile with no dataset is refused"              1 "${FX}/no-datasets.json"
+expect "an unquoted dotted label key is refused"        1 "${FX}/unquoted-label-key.json"
+expect "any bare dotted metric name is refused"         1 "${FX}/other-dotted-name.json"
 expect "the golden-signals template passes"             0 "${TEMPLATE}"
 echo "dashboard-check: ${pass} passed, ${fail} failed"
 [[ ${fail} -eq 0 ]]
