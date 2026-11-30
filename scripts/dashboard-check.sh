@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
-# Check a Cloud Monitoring dashboard definition (#60): PromQL only, and dotted
-# metric names selected with {__name__="..."}.
+# Check a Cloud Monitoring dashboard definition (#60): PromQL only; dotted
+# metric names selected with {__name__="..."}; dotted label keys quoted. Any
+# dotted identifier left after removing quoted strings is refused.
 #
 # Why: the dashboard must carry over to Grafana, so every dataset is a
 # timeSeriesQuery.prometheusQuery (no MQL, no monitoring filters). Managed
@@ -30,8 +31,8 @@ problems="$(jq -r '
       else
         .timeSeriesQuery.prometheusQuery as $q |
         if ($q | test("__name__\\s*[=!]~")) then "\($t): regex on __name__ (Managed Prometheus refuses it)"
-        elif ($q | gsub("__name__\\s*=\\s*\"[^\"]*\""; "") | test("\\b(http|rpc)\\.(server|client)\\.")) then
-          "\($t): dotted metric name outside {__name__=\"...\"}"
+        elif ($q | gsub("\"[^\"]*\""; "\"\"") | test("(^|[^A-Za-z0-9_.])[A-Za-z_][A-Za-z0-9_]*\\.[A-Za-z_]")) then
+          "\($t): bare dotted identifier (a metric name outside {__name__=\"...\"}, or an unquoted label key)"
         else empty end
       end
     end

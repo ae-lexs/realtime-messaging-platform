@@ -44,7 +44,7 @@ variable "rate_window" {
   default     = "5m"
 
   validation {
-    condition     = can(regex("^[0-9]+[mh]$", var.rate_window))
-    error_message = "rate_window must be a PromQL duration in minutes or hours, e.g. 5m."
+    condition     = can(regex("^([4-9]|[1-9][0-9]+)m$|^[1-9][0-9]*h$", var.rate_window))
+    error_message = "rate_window must be at least 4m (four 60 s export intervals), in whole minutes or hours, e.g. 5m."
   }
 }
