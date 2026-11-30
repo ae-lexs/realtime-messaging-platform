@@ -38,6 +38,28 @@ problems="$(jq -r '
     end
   ] | .[]' <<<"${json}")"
 
+# The server-fault rule (#60 D1 a; #70, Alexis, 2026-11-30): a server-fault
+# tile counts gRPC DEADLINE_EXCEEDED but not CANCELLED, and REST 504 but not
+# 499 (grpc-gateway's status for CANCELLED). Each status regex is tested the
+# way PromQL anchors it: the whole value, ^(...)$.
+problems+="$(jq -r '
+  def matches($re; $v): ($v | test("^(" + $re + ")$"));
+  [.mosaicLayout.tiles[] | .widget as $w | ($w.title // "") as $t
+    | select($t | startswith("Errors: server-fault"))
+    | [$w | .. | objects | select(has("dataSets")) | .dataSets[] | .timeSeriesQuery.prometheusQuery // ""] as $qs
+    | ([$qs[] | capture("\"rpc\\.response\\.status_code\"=~\"(?<re>[^\"]*)\"") | .re] | first) as $g
+    | ([$qs[] | capture("\"http\\.response\\.status_code\"=~\"(?<re>[^\"]*)\"") | .re] | first) as $h
+    | (if $g == null then "\($t): no gRPC status matcher"
+       elif (matches($g; "DEADLINE_EXCEEDED") | not) then "\($t): gRPC DEADLINE_EXCEEDED must count as a server fault"
+       elif matches($g; "CANCELLED") then "\($t): gRPC CANCELLED must not count as a server fault"
+       else empty end),
+      (if $h == null then "\($t): no REST status matcher"
+       elif (matches($h; "504") | not) then "\($t): REST 504 must count as a server fault"
+       elif matches($h; "499") then "\($t): REST 499 must not count as a server fault"
+       else empty end)
+  ] | .[]' <<<"${json}")"
+problems="$(sed '/^$/d' <<<"${problems}")"
+
 if [[ -n "${problems}" ]]; then
   echo "${problems}" | sed 's/^/dashboard-check: /' >&2
   exit 1

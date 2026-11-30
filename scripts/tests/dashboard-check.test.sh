@@ -25,6 +25,11 @@ expect "a regex on __name__ is refused"                 1 "${FX}/regex-name.json
 expect "a tile with no dataset is refused"              1 "${FX}/no-datasets.json"
 expect "an unquoted dotted label key is refused"        1 "${FX}/unquoted-label-key.json"
 expect "any bare dotted metric name is refused"         1 "${FX}/other-dotted-name.json"
+expect "a server-fault tile that follows the rule passes" 0 "${FX}/fault-rule-ok.json"
+expect "a server-fault tile counting CANCELLED is refused" 1 "${FX}/fault-rule-cancelled.json"
+expect "a server-fault tile without DEADLINE_EXCEEDED is refused" 1 "${FX}/fault-rule-no-deadline.json"
+expect "a REST server-fault query matching 499 is refused" 1 "${FX}/fault-rule-rest-499.json"
+expect "a REST server-fault query missing 504 is refused" 1 "${FX}/fault-rule-rest-no-504.json"
 expect "the golden-signals template passes"             0 "${TEMPLATE}"
 echo "dashboard-check: ${pass} passed, ${fail} failed"
 [[ ${fail} -eq 0 ]]

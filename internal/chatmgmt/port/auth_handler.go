@@ -41,7 +41,7 @@ func (h *AuthHandler) RequestOTP(ctx context.Context, req *messagingv1.RequestOT
 
 	result, err := h.svc.RequestOTP(ctx, req.GetPhoneNumber(), clientIP)
 	if err != nil {
-		return nil, errmap.ToGRPCError(err)
+		return nil, errmap.ToGRPCError(ctx, err)
 	}
 
 	return &messagingv1.RequestOTPResponse{
@@ -54,7 +54,7 @@ func (h *AuthHandler) RequestOTP(ctx context.Context, req *messagingv1.RequestOT
 func (h *AuthHandler) VerifyOTP(ctx context.Context, req *messagingv1.VerifyOTPRequest) (*messagingv1.VerifyOTPResponse, error) {
 	result, err := h.svc.VerifyOTP(ctx, req.GetPhoneNumber(), req.GetOtp(), req.GetDeviceId())
 	if err != nil {
-		return nil, errmap.ToGRPCError(err)
+		return nil, errmap.ToGRPCError(ctx, err)
 	}
 
 	return &messagingv1.VerifyOTPResponse{
@@ -80,7 +80,7 @@ func (h *AuthHandler) RefreshTokens(ctx context.Context, req *messagingv1.Refres
 
 	result, err := h.svc.RefreshTokens(ctx, accessToken, req.GetRefreshToken(), deviceID)
 	if err != nil {
-		return nil, errmap.ToGRPCError(err)
+		return nil, errmap.ToGRPCError(ctx, err)
 	}
 
 	return &messagingv1.RefreshTokensResponse{
@@ -95,7 +95,7 @@ func (h *AuthHandler) Logout(ctx context.Context, _ *messagingv1.LogoutRequest) 
 	accessToken := extractBearerToken(ctx)
 
 	if err := h.svc.Logout(ctx, accessToken); err != nil {
-		return nil, errmap.ToGRPCError(err)
+		return nil, errmap.ToGRPCError(ctx, err)
 	}
 
 	return &messagingv1.LogoutResponse{}, nil

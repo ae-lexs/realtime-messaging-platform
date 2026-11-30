@@ -1,6 +1,7 @@
 package errmap_test
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"testing"
@@ -71,7 +72,7 @@ func TestToGRPCStatus(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			got := errmap.ToGRPCStatus(tt.err)
+			got := errmap.ToGRPCStatus(context.Background(), tt.err)
 			assert.Equal(t, tt.wantCode, got.Code(), "expected code %v, got %v", tt.wantCode, got.Code())
 		})
 	}
@@ -79,12 +80,12 @@ func TestToGRPCStatus(t *testing.T) {
 
 func TestToGRPCError(t *testing.T) {
 	t.Run("returns nil for nil error", func(t *testing.T) {
-		got := errmap.ToGRPCError(nil)
+		got := errmap.ToGRPCError(context.Background(), nil)
 		assert.Nil(t, got)
 	})
 
 	t.Run("returns error for non-nil", func(t *testing.T) {
-		got := errmap.ToGRPCError(domain.ErrNotFound)
+		got := errmap.ToGRPCError(context.Background(), domain.ErrNotFound)
 		assert.NotNil(t, got)
 		assert.Equal(t, codes.NotFound, errmap.FromGRPCError(got))
 	})
@@ -97,7 +98,7 @@ func TestFromGRPCError(t *testing.T) {
 	})
 
 	t.Run("extracts code from gRPC error", func(t *testing.T) {
-		grpcErr := errmap.ToGRPCError(domain.ErrNotFound)
+		grpcErr := errmap.ToGRPCError(context.Background(), domain.ErrNotFound)
 		got := errmap.FromGRPCError(grpcErr)
 		assert.Equal(t, codes.NotFound, got)
 	})
@@ -144,7 +145,7 @@ func TestGRPCMappingCompleteness(t *testing.T) {
 
 	for _, err := range domainErrors {
 		t.Run(err.Error(), func(t *testing.T) {
-			status := errmap.ToGRPCStatus(err)
+			status := errmap.ToGRPCStatus(context.Background(), err)
 			// ErrConfigRequired is internal, so it maps to Internal
 			// All others should NOT map to Internal (they should have explicit mappings)
 			if !errors.Is(err, domain.ErrConfigRequired) {
