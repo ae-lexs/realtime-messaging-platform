@@ -133,3 +133,13 @@ module "budget" {
 
   depends_on = [module.project_services]
 }
+
+# Golden-signals dashboard (#60): PromQL panels over the #48 series. Created and
+# destroyed with the rest of the dev environment.
+module "dashboards" {
+  source      = "../../modules/dashboards"
+  project_id  = var.project_id
+  name_prefix = local.name_prefix
+
+  depends_on = [module.project_services]
+}
