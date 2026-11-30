@@ -1,0 +1,28 @@
+# golden-load: captured live-check output (Deploy Train 1)
+# captured:  2026-11-30T00:14:29Z
+# commit:    a8cb86153b1b7b975bbe210730508836e6ceeb4f (main; images built from it)
+# command:   docker compose run --rm -T -e USERS=2 -e DURATION=12m -e RPS=4 toolbox bash tmp/golden-load.sh
+# project:   redacted; IDs replaced by per-log labels (id-NN); phones, IPs, tokens removed
+
+time="2026-11-29T18:14:29-06:00" level=warning msg="a network with name messaging-network exists but was not created for project \"rmp-main\".\nSet `external: true` to use an existing network"
+ Container rmp-main-toolbox-run-7bf1cf49c63e Creating 
+ Container rmp-main-toolbox-run-7bf1cf49c63e Created 
+==> port-forward up (REST and gRPC)
+   signed in load user 1
+   signed in load user 2
+==> load: 12m at 4/s, started 2026-11-30T00:14:37Z
+loadgen: 2880 operations in 12m0s (4.00/s)
+  grpc.CreateChat DeadlineExceeded 5
+  grpc.CreateChat OK           475
+  grpc.GetChat DeadlineExceeded 5
+  grpc.GetChat OK              475
+  grpc.ListChats DeadlineExceeded 7
+  grpc.ListChats OK            473
+  rest.CreateChat 201          474
+  rest.CreateChat transport_error 6
+  rest.GetChat 200             473
+  rest.GetChat transport_error 7
+  rest.ListChats 200           472
+  rest.ListChats transport_error 8
+==> load finished 2026-11-30T00:26:37Z
+# exit: 0  finished: 2026-11-30T00:26:38Z

@@ -1,0 +1,952 @@
+# m1.4-integration: captured live-check output (Deploy Train 1)
+# captured:  2026-11-29T23:46:27Z
+# commit:    a8cb86153b1b7b975bbe210730508836e6ceeb4f (main; images built from it)
+# command:   docker compose run --rm -T -e FIRESTORE_PROJECT=PROJECT_ID -e FIRESTORE_DATABASE=messaging-dev toolbox go test -race -count=1 -tags=integration -v ./internal/firestore/... ./internal/chatmgmt/...
+# project:   redacted; IDs replaced by per-log labels (id-NN); phones, IPs, tokens removed
+
+time="2026-11-29T17:46:27-06:00" level=warning msg="a network with name messaging-network exists but was not created for project \"rmp-main\".\nSet `external: true` to use an existing network"
+ Container rmp-main-toolbox-run-5ad33684a067 Creating 
+ Container rmp-main-toolbox-run-5ad33684a067 Created 
+=== RUN   TestOTPCreateRefusesALiveOTPButNotAnExpiredOne
+--- PASS: TestOTPCreateRefusesALiveOTPButNotAnExpiredOne (2.00s)
+=== RUN   TestOTPCreateReplacesAConsumedOTP
+--- PASS: TestOTPCreateReplacesAConsumedOTP (1.87s)
+=== RUN   TestOTPExpiresAtSurvivesTheRoundTripExactly
+--- PASS: TestOTPExpiresAtSurvivesTheRoundTripExactly (0.63s)
+=== RUN   TestOTPIncrementAttemptsIsAtomic
+--- PASS: TestOTPIncrementAttemptsIsAtomic (1.15s)
+=== RUN   TestRegisterCommitsEverythingOrNothing
+=== RUN   TestRegisterCommitsEverythingOrNothing/a_valid_OTP_commits_the_whole_write_set
+=== RUN   TestRegisterCommitsEverythingOrNothing/a_consumed_OTP_cannot_be_replayed,_and_nothing_is_written
+=== RUN   TestRegisterCommitsEverythingOrNothing/an_expired_OTP_is_refused_even_though_the_document_still_exists
+--- PASS: TestRegisterCommitsEverythingOrNothing (3.72s)
+    --- PASS: TestRegisterCommitsEverythingOrNothing/a_valid_OTP_commits_the_whole_write_set (1.63s)
+    --- PASS: TestRegisterCommitsEverythingOrNothing/a_consumed_OTP_cannot_be_replayed,_and_nothing_is_written (1.63s)
+    --- PASS: TestRegisterCommitsEverythingOrNothing/an_expired_OTP_is_refused_even_though_the_document_still_exists (0.46s)
+=== RUN   TestConcurrentRegistrationYieldsExactlyOneUser
+--- PASS: TestConcurrentRegistrationYieldsExactlyOneUser (2.88s)
+=== RUN   TestSessionRotationIsSingleUse
+--- PASS: TestSessionRotationIsSingleUse (1.09s)
+=== RUN   TestCreateDirectChatWritesFourDocuments
+--- PASS: TestCreateDirectChatWritesFourDocuments (1.06s)
+=== RUN   TestCreateDirectChatIsIdempotentInEitherOrder
+--- PASS: TestCreateDirectChatIsIdempotentInEitherOrder (1.49s)
+=== RUN   TestCreateDirectChatRefusesAPairWithItself
+--- PASS: TestCreateDirectChatRefusesAPairWithItself (0.00s)
+=== RUN   TestCreateGroupIsOneTransaction
+--- PASS: TestCreateGroupIsOneTransaction (1.19s)
+=== RUN   TestCreateGroupRefusesMoreThanTheMaximum
+--- PASS: TestCreateGroupRefusesMoreThanTheMaximum (0.00s)
+=== RUN   TestAddMemberMaintainsTheCountAtomically
+--- PASS: TestAddMemberMaintainsTheCountAtomically (1.36s)
+=== RUN   TestAddMemberRefusesAFullChat
+--- PASS: TestAddMemberRefusesAFullChat (1.41s)
+=== RUN   TestAddMemberRefusesADuplicate
+--- PASS: TestAddMemberRefusesADuplicate (1.14s)
+=== RUN   TestDirectChatMembershipIsImmutable
+=== RUN   TestDirectChatMembershipIsImmutable/a_member_cannot_be_added
+=== RUN   TestDirectChatMembershipIsImmutable/a_participant_cannot_be_removed
+=== RUN   TestDirectChatMembershipIsImmutable/a_participant_cannot_leave
+=== RUN   TestDirectChatMembershipIsImmutable/it_cannot_be_renamed
+=== RUN   TestDirectChatMembershipIsImmutable/but_it_can_be_muted
+--- PASS: TestDirectChatMembershipIsImmutable (2.97s)
+    --- PASS: TestDirectChatMembershipIsImmutable/a_member_cannot_be_added (0.36s)
+    --- PASS: TestDirectChatMembershipIsImmutable/a_participant_cannot_be_removed (0.44s)
+    --- PASS: TestDirectChatMembershipIsImmutable/a_participant_cannot_leave (0.35s)
+    --- PASS: TestDirectChatMembershipIsImmutable/it_cannot_be_renamed (0.45s)
+    --- PASS: TestDirectChatMembershipIsImmutable/but_it_can_be_muted (0.51s)
+=== RUN   TestTheOwnerCannotLeaveOrBeRemoved
+=== RUN   TestTheOwnerCannotLeaveOrBeRemoved/the_owner_cannot_leave
+=== RUN   TestTheOwnerCannotLeaveOrBeRemoved/the_owner_cannot_be_removed
+=== RUN   TestTheOwnerCannotLeaveOrBeRemoved/the_owner's_role_cannot_be_changed
+=== RUN   TestTheOwnerCannotLeaveOrBeRemoved/and_the_owner_is_still_there
+--- PASS: TestTheOwnerCannotLeaveOrBeRemoved (2.43s)
+    --- PASS: TestTheOwnerCannotLeaveOrBeRemoved/the_owner_cannot_leave (0.54s)
+    --- PASS: TestTheOwnerCannotLeaveOrBeRemoved/the_owner_cannot_be_removed (0.59s)
+    --- PASS: TestTheOwnerCannotLeaveOrBeRemoved/the_owner's_role_cannot_be_changed (0.52s)
+    --- PASS: TestTheOwnerCannotLeaveOrBeRemoved/and_the_owner_is_still_there (0.19s)
+=== RUN   TestLeaveRemovesTheMemberAndDecrementsTheCount
+--- PASS: TestLeaveRemovesTheMemberAndDecrementsTheCount (1.71s)
+=== RUN   TestRemoveMemberRefusesANonMember
+--- PASS: TestRemoveMemberRefusesANonMember (1.31s)
+=== RUN   TestSetRoleGrantsAdminButNeverOwner
+=== RUN   TestSetRoleGrantsAdminButNeverOwner/a_member_can_be_promoted_to_admin
+=== RUN   TestSetRoleGrantsAdminButNeverOwner/but_nobody_can_be_made_owner
+=== RUN   TestSetRoleGrantsAdminButNeverOwner/and_a_non-member_has_no_role_to_change
+--- PASS: TestSetRoleGrantsAdminButNeverOwner (1.68s)
+    --- PASS: TestSetRoleGrantsAdminButNeverOwner/a_member_can_be_promoted_to_admin (0.54s)
+    --- PASS: TestSetRoleGrantsAdminButNeverOwner/but_nobody_can_be_made_owner (0.00s)
+    --- PASS: TestSetRoleGrantsAdminButNeverOwner/and_a_non-member_has_no_role_to_change (0.54s)
+=== RUN   TestSetMuteClearsWithNil
+--- PASS: TestSetMuteClearsWithNil (0.65s)
+=== RUN   TestSetMuteRefusesANonMember
+--- PASS: TestSetMuteRefusesANonMember (0.88s)
+=== RUN   TestSetNameRenamesAGroup
+--- PASS: TestSetNameRenamesAGroup (1.20s)
+=== RUN   TestMutationsOnAMissingChatAreNotFound
+--- PASS: TestMutationsOnAMissingChatAreNotFound (1.58s)
+=== RUN   TestConcurrentCreateDirectYieldsExactlyOneChat
+    chat_tx_integration_test.go:585: 
+        === MEASURED: M1.3 GATE — concurrent direct-chat creation ===
+        racer 0: replay=true refused=false chat=id-01 err=<nil>
+        racer 1: replay=true refused=false chat=id-01 err=<nil>
+        racer 2: replay=false refused=false chat=id-01 err=<nil>
+        racer 3: replay=true refused=false chat=id-01 err=<nil>
+        racer 4: replay=true refused=false chat=id-01 err=<nil>
+        created:  1  <-- must be exactly 1
+        replayed: 4  <-- read the sentinel, returned the winner
+        refused:  0  <-- tx.Create on the sentinel lost
+        === END: M1.3 GATE — concurrent direct-chat creation ===
+--- PASS: TestConcurrentCreateDirectYieldsExactlyOneChat (2.27s)
+=== RUN   TestDirectChatDocIDIsCanonical
+--- PASS: TestDirectChatDocIDIsCanonical (0.00s)
+=== RUN   TestDirectChatDocIDIsSortedLexicographically
+--- PASS: TestDirectChatDocIDIsSortedLexicographically (0.00s)
+=== RUN   TestDirectChatDocValidate
+=== RUN   TestDirectChatDocValidate/a_sentinel_naming_a_chat_is_writable
+=== RUN   TestDirectChatDocValidate/without_an_ID_it_addresses_no_pair
+=== RUN   TestDirectChatDocValidate/without_a_chat_ID_it_claims_the_pair_for_nobody
+--- PASS: TestDirectChatDocValidate (0.00s)
+    --- PASS: TestDirectChatDocValidate/a_sentinel_naming_a_chat_is_writable (0.00s)
+    --- PASS: TestDirectChatDocValidate/without_an_ID_it_addresses_no_pair (0.00s)
+    --- PASS: TestDirectChatDocValidate/without_a_chat_ID_it_claims_the_pair_for_nobody (0.00s)
+=== RUN   TestChatDocIsDirect
+--- PASS: TestChatDocIsDirect (0.00s)
+=== RUN   TestDedupeExcluding
+=== RUN   TestDedupeExcluding/distinct_members_pass_through_in_order
+=== RUN   TestDedupeExcluding/the_owner_listed_again_is_refused
+=== RUN   TestDedupeExcluding/a_member_listed_twice_is_refused
+=== RUN   TestDedupeExcluding/an_empty_list_is_not_itself_an_error_here
+--- PASS: TestDedupeExcluding (0.00s)
+    --- PASS: TestDedupeExcluding/distinct_members_pass_through_in_order (0.00s)
+    --- PASS: TestDedupeExcluding/the_owner_listed_again_is_refused (0.00s)
+    --- PASS: TestDedupeExcluding/a_member_listed_twice_is_refused (0.00s)
+    --- PASS: TestDedupeExcluding/an_empty_list_is_not_itself_an_error_here (0.00s)
+=== RUN   TestIsOptionsMismatch
+=== RUN   TestIsOptionsMismatch/the_rejected_retry_is_matched
+=== RUN   TestIsOptionsMismatch/another_InvalidArgument_is_not
+=== RUN   TestIsOptionsMismatch/an_aborted_transaction_is_the_SDK's_to_retry,_not_ours
+=== RUN   TestIsOptionsMismatch/a_wrapped_domain_error_is_not_a_transport_rejection
+=== RUN   TestIsOptionsMismatch/success_is_not_a_mismatch
+--- PASS: TestIsOptionsMismatch (0.00s)
+    --- PASS: TestIsOptionsMismatch/the_rejected_retry_is_matched (0.00s)
+    --- PASS: TestIsOptionsMismatch/another_InvalidArgument_is_not (0.00s)
+    --- PASS: TestIsOptionsMismatch/an_aborted_transaction_is_the_SDK's_to_retry,_not_ours (0.00s)
+    --- PASS: TestIsOptionsMismatch/a_wrapped_domain_error_is_not_a_transport_rejection (0.00s)
+    --- PASS: TestIsOptionsMismatch/success_is_not_a_mismatch (0.00s)
+=== RUN   TestIsOptionsMismatchSeesThroughWrapping
+--- PASS: TestIsOptionsMismatchSeesThroughWrapping (0.00s)
+=== RUN   TestMuteWindowIsRepresentable
+--- PASS: TestMuteWindowIsRepresentable (0.00s)
+=== RUN   TestMembershipDocIDIsDeterministic
+--- PASS: TestMembershipDocIDIsDeterministic (0.00s)
+=== RUN   TestMembershipDocIDIsOrderSensitive
+--- PASS: TestMembershipDocIDIsOrderSensitive (0.00s)
+=== RUN   TestMembershipDocIDFitsBound
+--- PASS: TestMembershipDocIDFitsBound (0.00s)
+=== RUN   TestConcurrentDirectChatsBehindAnEmptyQuery
+    directpair_integration_test.go:453: 
+        === MEASURED: ARM A — concurrent direct chats behind an empty query ===
+        pair key:            id-02__id-03
+        racers:              5
+        chats created:       1   <-- the quantity under test
+        chats by pair query: 1   (cross-check, must match)
+        racer 0: attempts=1 fast-path=false refused=false rejected=false chat=id-04 err=<nil>
+        racer 1: attempts=2 fast-path=true refused=false rejected=false chat=id-04 err=<nil>
+        racer 2: attempts=2 fast-path=true refused=false rejected=false chat=id-04 err=<nil>
+        racer 3: attempts=2 fast-path=true refused=false rejected=false chat=id-04 err=<nil>
+        racer 4: attempts=2 fast-path=true refused=false rejected=false chat=id-04 err=<nil>
+        racers retried:       4  <-- store-detected conflicts
+        racers that declined: 4  <-- query found a chat in time
+        retry rejected:       0  <-- non-retryable InvalidArgument on retry
+        === END: ARM A — concurrent direct chats behind an empty query ===
+--- PASS: TestConcurrentDirectChatsBehindAnEmptyQuery (2.99s)
+=== RUN   TestConcurrentDirectChatsWithNoQueryAtAll
+    directpair_integration_test.go:503: 
+        === MEASURED: ARM B — the same writes with no query at all (positive control) ===
+        pair key:            id-05__id-06
+        racers:              5
+        chats created:       5   <-- must equal racers
+        racer 0: attempts=1 fast-path=false refused=false rejected=false chat=id-07 err=<nil>
+        racer 1: attempts=1 fast-path=false refused=false rejected=false chat=id-08 err=<nil>
+        racer 2: attempts=1 fast-path=false refused=false rejected=false chat=id-09 err=<nil>
+        racer 3: attempts=1 fast-path=false refused=false rejected=false chat=id-10 err=<nil>
+        racer 4: attempts=1 fast-path=false refused=false rejected=false chat=id-11 err=<nil>
+        racers retried:       0  <-- must be 0
+        === END: ARM B — the same writes with no query at all (positive control) ===
+--- PASS: TestConcurrentDirectChatsWithNoQueryAtAll (1.39s)
+=== RUN   TestConcurrentDirectChatsBehindTheSentinel
+    directpair_integration_test.go:611: 
+        === MEASURED: ARM C — the sentinel, with the refusing mechanism recorded ===
+        pair key:            id-12__id-13
+        racers:              5
+        chats created:       1   <-- the invariant: exactly 1
+        sentinel holds:      id-14
+        racer 0: attempts=2 fast-path=true refused=false rejected=false chat=id-14 err=<nil>
+        racer 1: attempts=2 fast-path=true refused=false rejected=false chat=id-14 err=<nil>
+        racer 2: attempts=1 fast-path=false refused=false rejected=false chat=id-14 err=<nil>
+        racer 3: attempts=2 fast-path=true refused=false rejected=false chat=id-14 err=<nil>
+        racer 4: attempts=2 fast-path=true refused=false rejected=false chat=id-14 err=<nil>
+        refused by sentinel:  0  <-- tx.Create AlreadyExists
+        took the fast path:   4  <-- read the winner, returned it
+        racers retried:       4  <-- aborted before commit
+        retry rejected:       0  <-- non-retryable InvalidArgument on retry
+        === END: ARM C — the sentinel, with the refusing mechanism recorded ===
+--- PASS: TestConcurrentDirectChatsBehindTheSentinel (1.65s)
+=== RUN   TestDocumentFieldNamesMatchTheSchema
+=== RUN   TestDocumentFieldNamesMatchTheSchema/users
+=== RUN   TestDocumentFieldNamesMatchTheSchema/chats
+=== RUN   TestDocumentFieldNamesMatchTheSchema/memberships
+=== RUN   TestDocumentFieldNamesMatchTheSchema/sessions
+=== RUN   TestDocumentFieldNamesMatchTheSchema/otp_requests
+=== RUN   TestDocumentFieldNamesMatchTheSchema/phone_index
+=== RUN   TestDocumentFieldNamesMatchTheSchema/direct_chats
+--- PASS: TestDocumentFieldNamesMatchTheSchema (0.00s)
+    --- PASS: TestDocumentFieldNamesMatchTheSchema/users (0.00s)
+    --- PASS: TestDocumentFieldNamesMatchTheSchema/chats (0.00s)
+    --- PASS: TestDocumentFieldNamesMatchTheSchema/memberships (0.00s)
+    --- PASS: TestDocumentFieldNamesMatchTheSchema/sessions (0.00s)
+    --- PASS: TestDocumentFieldNamesMatchTheSchema/otp_requests (0.00s)
+    --- PASS: TestDocumentFieldNamesMatchTheSchema/phone_index (0.00s)
+    --- PASS: TestDocumentFieldNamesMatchTheSchema/direct_chats (0.00s)
+=== RUN   TestSessionExpiresAtIsATimestamp
+--- PASS: TestSessionExpiresAtIsATimestamp (0.00s)
+=== RUN   TestOTPRequestExpiresAtIsATimestamp
+--- PASS: TestOTPRequestExpiresAtIsATimestamp (0.00s)
+=== RUN   TestNewOTPRequestDocTruncatesToTheSecond
+--- PASS: TestNewOTPRequestDocTruncatesToTheSecond (0.00s)
+=== RUN   TestNewOTPRequestDocNormalizesToUTC
+--- PASS: TestNewOTPRequestDocNormalizesToUTC (0.00s)
+=== RUN   TestNewOTPRequestDocStartsPending
+--- PASS: TestNewOTPRequestDocStartsPending (0.00s)
+=== RUN   TestOTPRequestIsExpired
+=== RUN   TestOTPRequestIsExpired/within_the_five-minute_window
+=== RUN   TestOTPRequestIsExpired/exactly_at_expiry
+=== RUN   TestOTPRequestIsExpired/hours_after_expiry,_still_readable
+--- PASS: TestOTPRequestIsExpired (0.00s)
+    --- PASS: TestOTPRequestIsExpired/within_the_five-minute_window (0.00s)
+    --- PASS: TestOTPRequestIsExpired/exactly_at_expiry (0.00s)
+    --- PASS: TestOTPRequestIsExpired/hours_after_expiry,_still_readable (0.00s)
+=== RUN   TestSessionIsExpired
+=== RUN   TestSessionIsExpired/well_before_expiry
+=== RUN   TestSessionIsExpired/one_nanosecond_before
+=== RUN   TestSessionIsExpired/exactly_at_expiry
+=== RUN   TestSessionIsExpired/after_expiry
+=== RUN   TestSessionIsExpired/a_day_after_expiry,_still_readable
+--- PASS: TestSessionIsExpired (0.00s)
+    --- PASS: TestSessionIsExpired/well_before_expiry (0.00s)
+    --- PASS: TestSessionIsExpired/one_nanosecond_before (0.00s)
+    --- PASS: TestSessionIsExpired/exactly_at_expiry (0.00s)
+    --- PASS: TestSessionIsExpired/after_expiry (0.00s)
+    --- PASS: TestSessionIsExpired/a_day_after_expiry,_still_readable (0.00s)
+=== RUN   TestGateConcurrentSameKeyGroupCreatesMakeOneGroup
+    idempotency_integration_test.go:79: racer 0: replayed=false attempts=1 key_create_refusals=0 chat=id-15
+    idempotency_integration_test.go:79: racer 1: replayed=true attempts=2 key_create_refusals=0 chat=id-15
+    idempotency_integration_test.go:79: racer 2: replayed=true attempts=1 key_create_refusals=0 chat=id-15
+    idempotency_integration_test.go:79: racer 3: replayed=true attempts=2 key_create_refusals=0 chat=id-15
+    idempotency_integration_test.go:79: racer 4: replayed=true attempts=1 key_create_refusals=0 chat=id-15
+    idempotency_integration_test.go:79: racer 5: replayed=true attempts=2 key_create_refusals=0 chat=id-15
+    idempotency_integration_test.go:79: racer 6: replayed=true attempts=1 key_create_refusals=0 chat=id-15
+    idempotency_integration_test.go:79: racer 7: replayed=true attempts=2 key_create_refusals=0 chat=id-15
+    idempotency_integration_test.go:79: racer 8: replayed=true attempts=2 key_create_refusals=0 chat=id-15
+    idempotency_integration_test.go:79: racer 9: replayed=true attempts=2 key_create_refusals=0 chat=id-15
+    idempotency_integration_test.go:82: mechanism: created=1 fast_path=3 contention=6 already_exists=0
+--- PASS: TestGateConcurrentSameKeyGroupCreatesMakeOneGroup (1.49s)
+=== RUN   TestGateSameKeyDifferentBodyIs409
+--- PASS: TestGateSameKeyDifferentBodyIs409 (1.12s)
+=== RUN   TestGateExpiredUncollectedKeyIsOverwritten
+--- PASS: TestGateExpiredUncollectedKeyIsOverwritten (0.92s)
+=== RUN   TestGateAddMemberReplayAndReplayAfterRemoval
+--- PASS: TestGateAddMemberReplayAndReplayAfterRemoval (2.98s)
+=== RUN   TestIdempotencyKeyDocID
+=== RUN   TestIdempotencyKeyDocID/64_lowercase_hex_characters
+=== RUN   TestIdempotencyKeyDocID/deterministic
+=== RUN   TestIdempotencyKeyDocID/scoped_per_user,_per_method,_per_key
+=== RUN   TestIdempotencyKeyDocID/the_separators_keep_components_from_running_together
+--- PASS: TestIdempotencyKeyDocID (0.00s)
+    --- PASS: TestIdempotencyKeyDocID/64_lowercase_hex_characters (0.00s)
+    --- PASS: TestIdempotencyKeyDocID/deterministic (0.00s)
+    --- PASS: TestIdempotencyKeyDocID/scoped_per_user,_per_method,_per_key (0.00s)
+    --- PASS: TestIdempotencyKeyDocID/the_separators_keep_components_from_running_together (0.00s)
+=== RUN   TestNewRestIdempotencyKeyDoc
+--- PASS: TestNewRestIdempotencyKeyDoc (0.00s)
+=== RUN   TestDecideIdempotencyKey
+=== RUN   TestDecideIdempotencyKey/absent:_run_and_create_the_key
+=== RUN   TestDecideIdempotencyKey/unexpired,_same_request_hash:_replay
+=== RUN   TestDecideIdempotencyKey/unexpired,_different_request_hash:_409
+=== RUN   TestDecideIdempotencyKey/expired:_treat_as_absent,_overwrite_the_key
+=== RUN   TestDecideIdempotencyKey/expires_at_exactly_now_counts_as_expired_(expires_at_≤_now)
+=== RUN   TestDecideIdempotencyKey/expired_with_a_different_body_is_still_just_expired
+--- PASS: TestDecideIdempotencyKey (0.00s)
+    --- PASS: TestDecideIdempotencyKey/absent:_run_and_create_the_key (0.00s)
+    --- PASS: TestDecideIdempotencyKey/unexpired,_same_request_hash:_replay (0.00s)
+    --- PASS: TestDecideIdempotencyKey/unexpired,_different_request_hash:_409 (0.00s)
+    --- PASS: TestDecideIdempotencyKey/expired:_treat_as_absent,_overwrite_the_key (0.00s)
+    --- PASS: TestDecideIdempotencyKey/expires_at_exactly_now_counts_as_expired_(expires_at_≤_now) (0.00s)
+    --- PASS: TestDecideIdempotencyKey/expired_with_a_different_body_is_still_just_expired (0.00s)
+=== RUN   TestConcurrentInsertsBehindAnEmptyQuery
+    phantom_integration_test.go:198: 
+        === MEASURED: ARM A — concurrent inserts behind an empty query ===
+        phone_number:        <phone>
+        racers:              5
+        users created:       1   <-- the quantity under test
+        racer 0: attempts=2 saw-existing=true err=<nil>
+        racer 1: attempts=2 saw-existing=true err=<nil>
+        racer 2: attempts=2 saw-existing=true err=<nil>
+        racer 3: attempts=1 saw-existing=false err=<nil>
+        racer 4: attempts=2 saw-existing=true err=<nil>
+        racers retried:      4   <-- store-detected conflicts
+        racers that declined: 4  <-- query found a user in time
+        === END: ARM A — concurrent inserts behind an empty query ===
+--- PASS: TestConcurrentInsertsBehindAnEmptyQuery (2.08s)
+=== RUN   TestConcurrentInsertsWithNoQueryAtAll
+    phantom_integration_test.go:287: 
+        === MEASURED: ARM D — positive control: the same inserts with no query ===
+        phone_number:  <phone>
+        racers:        5
+        users created: 5   <-- expected 5: nothing here can conflict
+        racer 0: attempts=1 err=<nil>
+        racer 1: attempts=1 err=<nil>
+        racer 2: attempts=1 err=<nil>
+        racer 3: attempts=1 err=<nil>
+        racer 4: attempts=1 err=<nil>
+        racers retried: 0   <-- must be 0, or arm A's aborts are not the query's doing
+        === END: ARM D — positive control: the same inserts with no query ===
+--- PASS: TestConcurrentInsertsWithNoQueryAtAll (0.88s)
+=== RUN   TestConcurrentRegistrationWithoutTheSentinel
+    phantom_integration_test.go:365: 
+        === MEASURED: ARM B — registration with the sentinel removed ===
+        phone_number:  <phone>
+        racers:        5
+        users created: 1   <-- the quantity under test
+        racer 0: err=firestore: OTP 451f406502147f54831b9a4dafa80f6a4df1903fd7808c27579d49ce5ddd9b1c already consumed: invalid OTP
+        racer 1: err=firestore: OTP 451f406502147f54831b9a4dafa80f6a4df1903fd7808c27579d49ce5ddd9b1c already consumed: invalid OTP
+        racer 2: err=firestore: OTP 451f406502147f54831b9a4dafa80f6a4df1903fd7808c27579d49ce5ddd9b1c already consumed: invalid OTP
+        racer 3: err=firestore: OTP 451f406502147f54831b9a4dafa80f6a4df1903fd7808c27579d49ce5ddd9b1c already consumed: invalid OTP
+        racer 4: err=<nil>
+        racers returning nil: 1
+        === END: ARM B — registration with the sentinel removed ===
+--- PASS: TestConcurrentRegistrationWithoutTheSentinel (2.00s)
+=== RUN   TestConcurrentRegistrationLoserErrors
+    phantom_integration_test.go:439: 
+        === MEASURED: ARM C — which document refuses the losers ===
+        racers: 5
+        racer 0: WON
+        racer 1: refused by the OTP assertion (firestore: OTP 57ef679c6b75baaea075d5ab7cc36f4baaac6e4996bb3ba5d1ecdee85cc5cebb already consumed: invalid OTP)
+        racer 2: refused by the OTP assertion (firestore: OTP 57ef679c6b75baaea075d5ab7cc36f4baaac6e4996bb3ba5d1ecdee85cc5cebb already consumed: invalid OTP)
+        racer 3: refused by the OTP assertion (firestore: OTP 57ef679c6b75baaea075d5ab7cc36f4baaac6e4996bb3ba5d1ecdee85cc5cebb already consumed: invalid OTP)
+        racer 4: refused by the OTP assertion (firestore: OTP 57ef679c6b75baaea075d5ab7cc36f4baaac6e4996bb3ba5d1ecdee85cc5cebb already consumed: invalid OTP)
+        winners:            1
+        sentinel refusals:  0   <-- how often phone_index did the work
+        OTP refusals:       4   <-- how often the OTP document did it instead
+        unexpected:         0
+        === END: ARM C — which document refuses the losers ===
+--- PASS: TestConcurrentRegistrationLoserErrors (2.02s)
+=== RUN   TestUsersRoundTrip
+    stores_integration_test.go:92: users.FindByPhone(unregistered) → firestore: no user with that phone number: resource not found (ErrNotFound: true)
+    stores_integration_test.go:97: users.Get(unknown id) → firestore: get user id-16: resource not found (ErrNotFound: true)
+--- PASS: TestUsersRoundTrip (1.05s)
+=== RUN   TestChatsRoundTrip
+    stores_integration_test.go:128: chats.Get(unknown id) → firestore: get chat id-17: resource not found (ErrNotFound: true)
+--- PASS: TestChatsRoundTrip (0.61s)
+=== RUN   TestMembershipsRoundTrip
+    stores_integration_test.go:156: membership doc id "id-18__id-19" — 74 bytes (derived: true)
+    stores_integration_test.go:174: memberships.Get(after delete) → firestore: get membership id-18__id-19: resource not found (ErrNotFound: true)
+--- PASS: TestMembershipsRoundTrip (1.42s)
+=== RUN   TestSessionsRoundTrip
+    stores_integration_test.go:230: expired session read back: expires_at=2026-11-29T22:47:29Z now=2026-11-29T23:47:29Z IsExpired=true
+    stores_integration_test.go:244: sessions.Get(after revoke) → firestore: get session id-20: resource not found (ErrNotFound: true)
+--- PASS: TestSessionsRoundTrip (1.42s)
+=== RUN   TestUserDocValidate
+--- PASS: TestUserDocValidate (0.00s)
+=== RUN   TestChatDocValidate
+--- PASS: TestChatDocValidate (0.00s)
+=== RUN   TestSessionDocValidate
+=== RUN   TestSessionDocValidate/no_ID
+=== RUN   TestSessionDocValidate/no_expiry
+=== RUN   TestSessionDocValidate/valid
+--- PASS: TestSessionDocValidate (0.00s)
+    --- PASS: TestSessionDocValidate/no_ID (0.00s)
+    --- PASS: TestSessionDocValidate/no_expiry (0.00s)
+    --- PASS: TestSessionDocValidate/valid (0.00s)
+=== RUN   TestOTPRequestDocValidate
+=== RUN   TestOTPRequestDocValidate/no_ID
+=== RUN   TestOTPRequestDocValidate/no_MAC
+=== RUN   TestOTPRequestDocValidate/status_outside_the_state_machine
+=== RUN   TestOTPRequestDocValidate/no_expiry
+=== RUN   TestOTPRequestDocValidate/valid
+--- PASS: TestOTPRequestDocValidate (0.00s)
+    --- PASS: TestOTPRequestDocValidate/no_ID (0.00s)
+    --- PASS: TestOTPRequestDocValidate/no_MAC (0.00s)
+    --- PASS: TestOTPRequestDocValidate/status_outside_the_state_machine (0.00s)
+    --- PASS: TestOTPRequestDocValidate/no_expiry (0.00s)
+    --- PASS: TestOTPRequestDocValidate/valid (0.00s)
+=== RUN   TestPhoneIndexDocValidate
+--- PASS: TestPhoneIndexDocValidate (0.00s)
+=== RUN   TestMembershipDocID
+=== RUN   TestMembershipDocID/derives_the_ID_from_the_fields
+=== RUN   TestMembershipDocID/rejects_identifiers_that_do_not_parse
+=== RUN   TestMembershipDocID/rejects_identifiers_that_do_not_parse/chat_ID_not_a_UUID
+=== RUN   TestMembershipDocID/rejects_identifiers_that_do_not_parse/user_ID_empty
+--- PASS: TestMembershipDocID (0.00s)
+    --- PASS: TestMembershipDocID/derives_the_ID_from_the_fields (0.00s)
+    --- PASS: TestMembershipDocID/rejects_identifiers_that_do_not_parse (0.00s)
+        --- PASS: TestMembershipDocID/rejects_identifiers_that_do_not_parse/chat_ID_not_a_UUID (0.00s)
+        --- PASS: TestMembershipDocID/rejects_identifiers_that_do_not_parse/user_ID_empty (0.00s)
+PASS
+ok  	github.com/aelexs/realtime-messaging-platform/internal/firestore	62.782s
+=== RUN   TestToOTPRecordCarriesEveryField
+--- PASS: TestToOTPRecordCarriesEveryField (0.00s)
+=== RUN   TestToUserRecordCarriesEveryField
+--- PASS: TestToUserRecordCarriesEveryField (0.00s)
+=== RUN   TestSessionMappingRoundTrips
+--- PASS: TestSessionMappingRoundTrips (0.00s)
+=== RUN   TestToSessionDocCarriesTheRotationFields
+--- PASS: TestToSessionDocCarriesTheRotationFields (0.00s)
+=== RUN   TestOTPConditionUsesTheConfiguredAttemptCap
+--- PASS: TestOTPConditionUsesTheConfiguredAttemptCap (0.00s)
+=== RUN   TestLogSMSProvider_SendOTP
+--- PASS: TestLogSMSProvider_SendOTP (0.00s)
+=== RUN   TestMaskPhone
+=== RUN   TestMaskPhone/standard_phone_number
+=== RUN   TestMaskPhone/exactly_5_characters
+=== RUN   TestMaskPhone/exactly_4_characters
+=== RUN   TestMaskPhone/short_number
+=== RUN   TestMaskPhone/empty_string
+--- PASS: TestMaskPhone (0.00s)
+    --- PASS: TestMaskPhone/standard_phone_number (0.00s)
+    --- PASS: TestMaskPhone/exactly_5_characters (0.00s)
+    --- PASS: TestMaskPhone/exactly_4_characters (0.00s)
+    --- PASS: TestMaskPhone/short_number (0.00s)
+    --- PASS: TestMaskPhone/empty_string (0.00s)
+=== RUN   TestRateLimiter_CheckAndIncrement
+=== RUN   TestRateLimiter_CheckAndIncrement/allows_requests_under_the_limit
+=== RUN   TestRateLimiter_CheckAndIncrement/allows_exactly_up_to_the_limit
+=== RUN   TestRateLimiter_CheckAndIncrement/rejects_requests_exceeding_the_limit
+=== RUN   TestRateLimiter_CheckAndIncrement/sets_TTL_on_the_key
+=== RUN   TestRateLimiter_CheckAndIncrement/does_not_reset_TTL_on_subsequent_increments
+=== RUN   TestRateLimiter_CheckAndIncrement/different_keys_are_independent
+=== RUN   TestRateLimiter_CheckAndIncrement/counter_resets_after_window_expires
+--- PASS: TestRateLimiter_CheckAndIncrement (0.02s)
+    --- PASS: TestRateLimiter_CheckAndIncrement/allows_requests_under_the_limit (0.01s)
+    --- PASS: TestRateLimiter_CheckAndIncrement/allows_exactly_up_to_the_limit (0.00s)
+    --- PASS: TestRateLimiter_CheckAndIncrement/rejects_requests_exceeding_the_limit (0.00s)
+    --- PASS: TestRateLimiter_CheckAndIncrement/sets_TTL_on_the_key (0.00s)
+    --- PASS: TestRateLimiter_CheckAndIncrement/does_not_reset_TTL_on_subsequent_increments (0.00s)
+    --- PASS: TestRateLimiter_CheckAndIncrement/different_keys_are_independent (0.00s)
+    --- PASS: TestRateLimiter_CheckAndIncrement/counter_resets_after_window_expires (0.00s)
+=== RUN   TestRateLimiter_CheckLockout
+=== RUN   TestRateLimiter_CheckLockout/returns_false_when_no_lockout_exists
+=== RUN   TestRateLimiter_CheckLockout/returns_true_when_lockout_is_active
+=== RUN   TestRateLimiter_CheckLockout/returns_false_after_lockout_expires
+--- PASS: TestRateLimiter_CheckLockout (0.00s)
+    --- PASS: TestRateLimiter_CheckLockout/returns_false_when_no_lockout_exists (0.00s)
+    --- PASS: TestRateLimiter_CheckLockout/returns_true_when_lockout_is_active (0.00s)
+    --- PASS: TestRateLimiter_CheckLockout/returns_false_after_lockout_expires (0.00s)
+=== RUN   TestRateLimiter_SetLockout
+=== RUN   TestRateLimiter_SetLockout/creates_lockout_key_with_TTL
+=== RUN   TestRateLimiter_SetLockout/lockout_expires_after_TTL
+--- PASS: TestRateLimiter_SetLockout (0.00s)
+    --- PASS: TestRateLimiter_SetLockout/creates_lockout_key_with_TTL (0.00s)
+    --- PASS: TestRateLimiter_SetLockout/lockout_expires_after_TTL (0.00s)
+=== RUN   TestRevocationStore_Revoke
+=== RUN   TestRevocationStore_Revoke/creates_revocation_key
+=== RUN   TestRevocationStore_Revoke/sets_fixed_3600s_TTL
+=== RUN   TestRevocationStore_Revoke/revoking_same_JTI_twice_succeeds
+--- PASS: TestRevocationStore_Revoke (0.00s)
+    --- PASS: TestRevocationStore_Revoke/creates_revocation_key (0.00s)
+    --- PASS: TestRevocationStore_Revoke/sets_fixed_3600s_TTL (0.00s)
+    --- PASS: TestRevocationStore_Revoke/revoking_same_JTI_twice_succeeds (0.00s)
+=== RUN   TestRevocationStore_IsRevoked
+=== RUN   TestRevocationStore_IsRevoked/returns_false_for_non-revoked_JTI
+=== RUN   TestRevocationStore_IsRevoked/returns_true_after_Revoke
+=== RUN   TestRevocationStore_IsRevoked/returns_false_after_TTL_expires
+=== RUN   TestRevocationStore_IsRevoked/different_JTIs_are_independent
+--- PASS: TestRevocationStore_IsRevoked (0.00s)
+    --- PASS: TestRevocationStore_IsRevoked/returns_false_for_non-revoked_JTI (0.00s)
+    --- PASS: TestRevocationStore_IsRevoked/returns_true_after_Revoke (0.00s)
+    --- PASS: TestRevocationStore_IsRevoked/returns_false_after_TTL_expires (0.00s)
+    --- PASS: TestRevocationStore_IsRevoked/different_JTIs_are_independent (0.00s)
+=== RUN   TestRevocationStore_RevokeAndCheck_Integration
+=== RUN   TestRevocationStore_RevokeAndCheck_Integration/full_lifecycle:_revoke_then_check_then_expire
+--- PASS: TestRevocationStore_RevokeAndCheck_Integration (0.00s)
+    --- PASS: TestRevocationStore_RevokeAndCheck_Integration/full_lifecycle:_revoke_then_check_then_expire (0.00s)
+PASS
+ok  	github.com/aelexs/realtime-messaging-platform/internal/chatmgmt/adapter	1.049s
+=== RUN   TestLogout
+=== RUN   TestLogout/success:_session_deleted_+_JTI_revoked
+2026/11/29 23:46:34 INFO auth.logout user_id=user-001 session_id=sess-001
+=== RUN   TestLogout/invalid_access_token:_ErrUnauthorized
+=== RUN   TestLogout/session_not_found_on_delete:_no_error_(idempotent)
+2026/11/29 23:46:34 ERROR failed to delete session on logout error="resource not found" session_id=sess-001
+2026/11/29 23:46:34 INFO auth.logout user_id=user-001 session_id=sess-001
+=== RUN   TestLogout/revoke_failure:_returns_wrapped_error
+--- PASS: TestLogout (0.27s)
+    --- PASS: TestLogout/success:_session_deleted_+_JTI_revoked (0.07s)
+    --- PASS: TestLogout/invalid_access_token:_ErrUnauthorized (0.02s)
+    --- PASS: TestLogout/session_not_found_on_delete:_no_error_(idempotent) (0.09s)
+    --- PASS: TestLogout/revoke_failure:_returns_wrapped_error (0.09s)
+=== RUN   TestRefreshTokens
+=== RUN   TestRefreshTokens/normal_rotation:_new_tokens_returned_+_session_updated
+2026/11/29 23:46:34 INFO auth.token_refreshed user_id=user-001 session_id=sess-001
+=== RUN   TestRefreshTokens/reuse_detection:_session_deleted_+_JTI_revoked_+_ErrRefreshTokenReuse
+2026/11/29 23:46:34 WARN auth.refresh_token_reuse session_id=sess-001 user_id=user-001
+=== RUN   TestRefreshTokens/invalid_refresh_token:_ErrInvalidRefreshToken
+=== RUN   TestRefreshTokens/device_mismatch:_ErrDeviceMismatch
+=== RUN   TestRefreshTokens/session_expired:_ErrSessionExpired
+=== RUN   TestRefreshTokens/session_long_expired_but_still_readable:_ErrSessionExpired
+=== RUN   TestRefreshTokens/session_exactly_at_expiry:_ErrSessionExpired
+=== RUN   TestRefreshTokens/session_not_found:_ErrSessionRevoked
+=== RUN   TestRefreshTokens/invalid_access_token:_ErrUnauthorized
+=== RUN   TestRefreshTokens/GetByID_non-ErrNotFound:_returns_wrapped_error
+=== RUN   TestRefreshTokens/session_update_failure:_returns_wrapped_error
+--- PASS: TestRefreshTokens (0.66s)
+    --- PASS: TestRefreshTokens/normal_rotation:_new_tokens_returned_+_session_updated (0.05s)
+    --- PASS: TestRefreshTokens/reuse_detection:_session_deleted_+_JTI_revoked_+_ErrRefreshTokenReuse (0.04s)
+    --- PASS: TestRefreshTokens/invalid_refresh_token:_ErrInvalidRefreshToken (0.08s)
+    --- PASS: TestRefreshTokens/device_mismatch:_ErrDeviceMismatch (0.02s)
+    --- PASS: TestRefreshTokens/session_expired:_ErrSessionExpired (0.05s)
+    --- PASS: TestRefreshTokens/session_long_expired_but_still_readable:_ErrSessionExpired (0.05s)
+    --- PASS: TestRefreshTokens/session_exactly_at_expiry:_ErrSessionExpired (0.13s)
+    --- PASS: TestRefreshTokens/session_not_found:_ErrSessionRevoked (0.09s)
+    --- PASS: TestRefreshTokens/invalid_access_token:_ErrUnauthorized (0.03s)
+    --- PASS: TestRefreshTokens/GetByID_non-ErrNotFound:_returns_wrapped_error (0.05s)
+    --- PASS: TestRefreshTokens/session_update_failure:_returns_wrapped_error (0.06s)
+=== RUN   TestRequestOTP
+=== RUN   TestRequestOTP/success:_OTP_created,_SMS_goroutine_completes,_result_returned
+2026/11/29 23:46:35 INFO auth.otp_requested phone_hash=8a59780bb8cd2ba022bfa5ba2ea3b6e07af17a7d8b30c1f9b3390e36f69019e4
+=== RUN   TestRequestOTP/SMS_goroutine_survives_request_context_cancellation
+2026/11/29 23:46:35 INFO auth.otp_requested phone_hash=8a59780bb8cd2ba022bfa5ba2ea3b6e07af17a7d8b30c1f9b3390e36f69019e4
+=== RUN   TestRequestOTP/invalid_phone:_returns_ErrInvalidPhoneNumber
+=== RUN   TestRequestOTP/phone_rate_limited:_returns_ErrPhoneRateLimited
+=== RUN   TestRequestOTP/IP_rate_limited:_returns_ErrIPRateLimited
+=== RUN   TestRequestOTP/IP_rate_limit_Redis_failure:_proceeds_(fail-open)
+2026/11/29 23:46:35 WARN ip rate limit check failed, proceeding (fail-open) error="redis connection refused" client_ip=<ip>
+2026/11/29 23:46:35 INFO auth.otp_requested phone_hash=8a59780bb8cd2ba022bfa5ba2ea3b6e07af17a7d8b30c1f9b3390e36f69019e4
+=== RUN   TestRequestOTP/active_OTP_exists:_returns_existing_expiry
+=== RUN   TestRequestOTP/phone_rate_limit_Redis_failure:_returns_ErrUnavailable_(fail-closed_→_503)
+=== RUN   TestRequestOTP/OTPStore_failure:_returns_wrapped_error
+--- PASS: TestRequestOTP (0.75s)
+    --- PASS: TestRequestOTP/success:_OTP_created,_SMS_goroutine_completes,_result_returned (0.09s)
+    --- PASS: TestRequestOTP/SMS_goroutine_survives_request_context_cancellation (0.01s)
+    --- PASS: TestRequestOTP/invalid_phone:_returns_ErrInvalidPhoneNumber (0.18s)
+    --- PASS: TestRequestOTP/phone_rate_limited:_returns_ErrPhoneRateLimited (0.06s)
+    --- PASS: TestRequestOTP/IP_rate_limited:_returns_ErrIPRateLimited (0.05s)
+    --- PASS: TestRequestOTP/IP_rate_limit_Redis_failure:_proceeds_(fail-open) (0.04s)
+    --- PASS: TestRequestOTP/active_OTP_exists:_returns_existing_expiry (0.04s)
+    --- PASS: TestRequestOTP/phone_rate_limit_Redis_failure:_returns_ErrUnavailable_(fail-closed_→_503) (0.05s)
+    --- PASS: TestRequestOTP/OTPStore_failure:_returns_wrapped_error (0.24s)
+=== RUN   TestVerifyOTP
+=== RUN   TestVerifyOTP/new_user_success:_registration_transaction_+_tokens_minted
+2026/11/29 23:46:35 INFO session.created user_id=id-21 session_id=id-22 flow=registration
+2026/11/29 23:46:35 INFO auth.otp_verified user_id=id-21 session_id=id-22 is_new_user=true
+=== RUN   TestVerifyOTP/existing_user_success:_login_session_created_+_tokens_minted
+2026/11/29 23:46:36 INFO session.created user_id=user-existing-001 session_id=id-23 flow=login
+2026/11/29 23:46:36 INFO auth.otp_verified user_id=user-existing-001 session_id=id-23 is_new_user=false
+=== RUN   TestVerifyOTP/invalid_OTP_code:_attempt_incremented_+_ErrInvalidOTP
+2026/11/29 23:46:36 INFO auth.otp_failed phone_hash=8a59780bb8cd2ba022bfa5ba2ea3b6e07af17a7d8b30c1f9b3390e36f69019e4
+=== RUN   TestVerifyOTP/expired_OTP:_returns_ErrInvalidOTP
+2026/11/29 23:46:36 INFO auth.otp_failed phone_hash=8a59780bb8cd2ba022bfa5ba2ea3b6e07af17a7d8b30c1f9b3390e36f69019e4
+=== RUN   TestVerifyOTP/max_attempts_reached:_lockout_set_+_ErrRateLimited
+2026/11/29 23:46:36 INFO auth.otp_failed phone_hash=8a59780bb8cd2ba022bfa5ba2ea3b6e07af17a7d8b30c1f9b3390e36f69019e4
+=== RUN   TestVerifyOTP/phone_sentinel_race:_the_spent_OTP_is_refused,_not_retried_as_a_login
+2026/11/29 23:46:36 INFO auth.registration_race phone_hash=8a59780bb8cd2ba022bfa5ba2ea3b6e07af17a7d8b30c1f9b3390e36f69019e4
+=== RUN   TestVerifyOTP/session_limit_enforcement:_oldest_session_evicted
+2026/11/29 23:46:36 INFO session.created user_id=user-existing-001 session_id=id-24 flow=login
+2026/11/29 23:46:36 INFO auth.otp_verified user_id=user-existing-001 session_id=id-24 is_new_user=false
+=== RUN   TestVerifyOTP/session_limit:_expired_sessions_occupy_no_budget
+2026/11/29 23:46:36 INFO session.created user_id=user-existing-001 session_id=id-25 flow=login
+2026/11/29 23:46:36 INFO auth.otp_verified user_id=user-existing-001 session_id=id-25 is_new_user=false
+=== RUN   TestVerifyOTP/device_replacement:_existing_session_with_same_device_deleted
+2026/11/29 23:46:36 INFO session.created user_id=user-existing-001 session_id=id-26 flow=login
+2026/11/29 23:46:36 INFO auth.otp_verified user_id=user-existing-001 session_id=id-26 is_new_user=false
+=== RUN   TestVerifyOTP/verify_rate_limit_exceeded:_returns_ErrRateLimited
+=== RUN   TestVerifyOTP/lockout_active:_returns_ErrRateLimited
+=== RUN   TestVerifyOTP/empty_device_ID:_returns_ErrInvalidInput
+=== RUN   TestVerifyOTP/OTP_not_found:_returns_ErrInvalidOTP
+2026/11/29 23:46:36 INFO auth.otp_failed phone_hash=8a59780bb8cd2ba022bfa5ba2ea3b6e07af17a7d8b30c1f9b3390e36f69019e4
+=== RUN   TestVerifyOTP/already_verified_OTP:_returns_ErrInvalidOTP
+2026/11/29 23:46:36 INFO auth.otp_failed phone_hash=8a59780bb8cd2ba022bfa5ba2ea3b6e07af17a7d8b30c1f9b3390e36f69019e4
+=== RUN   TestVerifyOTP/FindByPhone_internal_error:_returns_wrapped_error
+=== RUN   TestVerifyOTP/ListByUser_failure:_returns_wrapped_error
+=== RUN   TestVerifyOTP/evict_session_delete_failure:_returns_wrapped_error
+=== RUN   TestVerifyOTP/evict_session_revoke_failure:_returns_wrapped_error
+=== RUN   TestVerifyOTP/login_transaction_failure:_returns_wrapped_error
+=== RUN   TestVerifyOTP/registration_transaction_failure_(non-race):_returns_wrapped_error
+=== RUN   TestVerifyOTP/invalid_phone_number:_returns_error
+=== RUN   TestVerifyOTP/CheckAndIncrement_Redis_error:_returns_ErrUnavailable_(fail-closed_→_503)
+=== RUN   TestVerifyOTP/CheckLockout_Redis_error:_returns_ErrUnavailable_(fail-closed_→_503)
+=== RUN   TestVerifyOTP/GetOTP_non-ErrNotFound:_returns_wrapped_error
+2026/11/29 23:46:37 INFO auth.otp_failed phone_hash=8a59780bb8cd2ba022bfa5ba2ea3b6e07af17a7d8b30c1f9b3390e36f69019e4
+=== RUN   TestVerifyOTP/enforceSessionLimit_delete_failure:_returns_wrapped_error
+=== RUN   TestVerifyOTP/enforceSessionLimit_revoke_failure:_returns_wrapped_error
+--- PASS: TestVerifyOTP (1.57s)
+    --- PASS: TestVerifyOTP/new_user_success:_registration_transaction_+_tokens_minted (0.06s)
+    --- PASS: TestVerifyOTP/existing_user_success:_login_session_created_+_tokens_minted (0.07s)
+    --- PASS: TestVerifyOTP/invalid_OTP_code:_attempt_incremented_+_ErrInvalidOTP (0.07s)
+    --- PASS: TestVerifyOTP/expired_OTP:_returns_ErrInvalidOTP (0.11s)
+    --- PASS: TestVerifyOTP/max_attempts_reached:_lockout_set_+_ErrRateLimited (0.03s)
+    --- PASS: TestVerifyOTP/phone_sentinel_race:_the_spent_OTP_is_refused,_not_retried_as_a_login (0.03s)
+    --- PASS: TestVerifyOTP/session_limit_enforcement:_oldest_session_evicted (0.05s)
+    --- PASS: TestVerifyOTP/session_limit:_expired_sessions_occupy_no_budget (0.04s)
+    --- PASS: TestVerifyOTP/device_replacement:_existing_session_with_same_device_deleted (0.07s)
+    --- PASS: TestVerifyOTP/verify_rate_limit_exceeded:_returns_ErrRateLimited (0.04s)
+    --- PASS: TestVerifyOTP/lockout_active:_returns_ErrRateLimited (0.05s)
+    --- PASS: TestVerifyOTP/empty_device_ID:_returns_ErrInvalidInput (0.06s)
+    --- PASS: TestVerifyOTP/OTP_not_found:_returns_ErrInvalidOTP (0.01s)
+    --- PASS: TestVerifyOTP/already_verified_OTP:_returns_ErrInvalidOTP (0.02s)
+    --- PASS: TestVerifyOTP/FindByPhone_internal_error:_returns_wrapped_error (0.04s)
+    --- PASS: TestVerifyOTP/ListByUser_failure:_returns_wrapped_error (0.02s)
+    --- PASS: TestVerifyOTP/evict_session_delete_failure:_returns_wrapped_error (0.14s)
+    --- PASS: TestVerifyOTP/evict_session_revoke_failure:_returns_wrapped_error (0.06s)
+    --- PASS: TestVerifyOTP/login_transaction_failure:_returns_wrapped_error (0.09s)
+    --- PASS: TestVerifyOTP/registration_transaction_failure_(non-race):_returns_wrapped_error (0.07s)
+    --- PASS: TestVerifyOTP/invalid_phone_number:_returns_error (0.04s)
+    --- PASS: TestVerifyOTP/CheckAndIncrement_Redis_error:_returns_ErrUnavailable_(fail-closed_→_503) (0.06s)
+    --- PASS: TestVerifyOTP/CheckLockout_Redis_error:_returns_ErrUnavailable_(fail-closed_→_503) (0.13s)
+    --- PASS: TestVerifyOTP/GetOTP_non-ErrNotFound:_returns_wrapped_error (0.03s)
+    --- PASS: TestVerifyOTP/enforceSessionLimit_delete_failure:_returns_wrapped_error (0.02s)
+    --- PASS: TestVerifyOTP/enforceSessionLimit_revoke_failure:_returns_wrapped_error (0.18s)
+=== RUN   TestCreateGroupHandsTheKeyToTheStore
+--- PASS: TestCreateGroupHandsTheKeyToTheStore (0.00s)
+=== RUN   TestCreateGroupReplayIsReported
+--- PASS: TestCreateGroupReplayIsReported (0.00s)
+=== RUN   TestCreateGroupReplayAfterTheCallerLostAccessIsForbidden
+--- PASS: TestCreateGroupReplayAfterTheCallerLostAccessIsForbidden (0.00s)
+=== RUN   TestCreateDirectHandsTheKeyToTheStoreAndReportsAnExistingChatAsAReplay
+--- PASS: TestCreateDirectHandsTheKeyToTheStoreAndReportsAnExistingChatAsAReplay (0.00s)
+=== RUN   TestAddMemberHandsTheKeyToTheStoreAndReportsAReplay
+--- PASS: TestAddMemberHandsTheKeyToTheStoreAndReportsAReplay (0.00s)
+=== RUN   TestAddMemberRefusalIsNotAReplay
+--- PASS: TestAddMemberRefusalIsNotAReplay (0.00s)
+=== RUN   TestServiceUpdateChatPersistsTheNewName
+time=2026-11-29T23:46:38.370Z level=INFO msg=chat.create chat_id=id-27 chat_type=group caller_id=id-28 existing=false replayed=false
+--- PASS: TestServiceUpdateChatPersistsTheNewName (2.17s)
+=== RUN   TestServiceAddMemberAndRemoveMember
+time=2026-11-29T23:46:40.701Z level=INFO msg=chat.create chat_id=id-29 chat_type=group caller_id=id-30 existing=false replayed=false
+--- PASS: TestServiceAddMemberAndRemoveMember (3.51s)
+=== RUN   TestServiceUpdateMemberRolePersists
+time=2026-11-29T23:46:44.205Z level=INFO msg=chat.create chat_id=id-31 chat_type=group caller_id=id-32 existing=false replayed=false
+--- PASS: TestServiceUpdateMemberRolePersists (2.49s)
+=== RUN   TestServiceRemoveMemberChecksTheTargetsLiveRole
+time=2026-11-29T23:46:46.727Z level=INFO msg=chat.create chat_id=id-33 chat_type=group caller_id=id-34 existing=false replayed=false
+--- PASS: TestServiceRemoveMemberChecksTheTargetsLiveRole (2.80s)
+=== RUN   TestServiceLeaveChatRemovesTheCaller
+time=2026-11-29T23:46:49.543Z level=INFO msg=chat.create chat_id=id-35 chat_type=group caller_id=id-36 existing=false replayed=false
+--- PASS: TestServiceLeaveChatRemovesTheCaller (2.38s)
+=== RUN   TestServiceLeaveChatRefusesTheOwner
+time=2026-11-29T23:46:51.801Z level=INFO msg=chat.create chat_id=id-37 chat_type=group caller_id=id-38 existing=false replayed=false
+--- PASS: TestServiceLeaveChatRefusesTheOwner (1.63s)
+=== RUN   TestServiceMuteChatIndefinitelyRoundTripsTheSentinel
+time=2026-11-29T23:46:53.516Z level=INFO msg=chat.create chat_id=id-39 chat_type=group caller_id=id-40 existing=false replayed=false
+--- PASS: TestServiceMuteChatIndefinitelyRoundTripsTheSentinel (1.94s)
+=== RUN   TestServiceMuteChatWithADurationThenUnmute
+time=2026-11-29T23:46:55.496Z level=INFO msg=chat.create chat_id=id-41 chat_type=group caller_id=id-42 existing=false replayed=false
+--- PASS: TestServiceMuteChatWithADurationThenUnmute (3.19s)
+=== RUN   TestServiceListChatsMixedPage
+time=2026-11-29T23:46:59.234Z level=INFO msg=chat.create chat_id=id-43 chat_type=group caller_id=id-44 existing=false replayed=false
+time=2026-11-29T23:47:00.069Z level=INFO msg=chat.create chat_id=id-45 chat_type=direct caller_id=id-44 existing=false replayed=false
+time=2026-11-29T23:47:00.756Z level=INFO msg=chat.create chat_id=id-46 chat_type=direct caller_id=id-47 existing=false replayed=false
+--- PASS: TestServiceListChatsMixedPage (3.64s)
+=== RUN   TestStoreGetManySkipsMissingChats
+time=2026-11-29T23:47:02.305Z level=INFO msg=chat.create chat_id=id-48 chat_type=group caller_id=id-49 existing=false replayed=false
+--- PASS: TestStoreGetManySkipsMissingChats (1.52s)
+=== RUN   TestCreateChatValidation
+=== RUN   TestCreateChatValidation/a_direct_chat_needs_exactly_one_other_member
+=== RUN   TestCreateChatValidation/a_direct_chat_with_nobody_is_refused
+=== RUN   TestCreateChatValidation/the_caller_may_not_list_itself
+=== RUN   TestCreateChatValidation/a_group_needs_a_name
+=== RUN   TestCreateChatValidation/a_group_needs_at_least_one_other_member
+=== RUN   TestCreateChatValidation/a_group_may_not_exceed_the_maximum_once_the_owner_is_counted
+=== RUN   TestCreateChatValidation/an_unspecified_chat_type_is_refused_rather_than_defaulted
+=== RUN   TestCreateChatValidation/a_request_with_no_caller_is_unauthorized
+--- PASS: TestCreateChatValidation (0.00s)
+    --- PASS: TestCreateChatValidation/a_direct_chat_needs_exactly_one_other_member (0.00s)
+    --- PASS: TestCreateChatValidation/a_direct_chat_with_nobody_is_refused (0.00s)
+    --- PASS: TestCreateChatValidation/the_caller_may_not_list_itself (0.00s)
+    --- PASS: TestCreateChatValidation/a_group_needs_a_name (0.00s)
+    --- PASS: TestCreateChatValidation/a_group_needs_at_least_one_other_member (0.00s)
+    --- PASS: TestCreateChatValidation/a_group_may_not_exceed_the_maximum_once_the_owner_is_counted (0.00s)
+    --- PASS: TestCreateChatValidation/an_unspecified_chat_type_is_refused_rather_than_defaulted (0.00s)
+    --- PASS: TestCreateChatValidation/a_request_with_no_caller_is_unauthorized (0.00s)
+=== RUN   TestCreateDirectChatUsesTheCallerAsAParticipant
+--- PASS: TestCreateDirectChatUsesTheCallerAsAParticipant (0.00s)
+=== RUN   TestCreateDirectChatReportsAReplay
+--- PASS: TestCreateDirectChatReportsAReplay (0.00s)
+=== RUN   TestGetChatRefusesANonMember
+--- PASS: TestGetChatRefusesANonMember (0.00s)
+=== RUN   TestGetChatOnAMissingChatIsNotFound
+--- PASS: TestGetChatOnAMissingChatIsNotFound (0.00s)
+=== RUN   TestGetChatFillsDisplayNames
+--- PASS: TestGetChatFillsDisplayNames (0.00s)
+=== RUN   TestGetChatToleratesAMemberWithNoUser
+--- PASS: TestGetChatToleratesAMemberWithNoUser (0.00s)
+=== RUN   TestUpdateChatAuthorization
+=== RUN   TestUpdateChatAuthorization/owner_may_rename
+=== RUN   TestUpdateChatAuthorization/admin_may_rename
+=== RUN   TestUpdateChatAuthorization/a_member_may_not_rename
+--- PASS: TestUpdateChatAuthorization (0.00s)
+    --- PASS: TestUpdateChatAuthorization/owner_may_rename (0.00s)
+    --- PASS: TestUpdateChatAuthorization/admin_may_rename (0.00s)
+    --- PASS: TestUpdateChatAuthorization/a_member_may_not_rename (0.00s)
+=== RUN   TestUpdateChatRefusesAnInvalidName
+--- PASS: TestUpdateChatRefusesAnInvalidName (0.00s)
+=== RUN   TestAddMemberAuthorization
+=== RUN   TestAddMemberAuthorization/owner_may_add_a_plain_member
+=== RUN   TestAddMemberAuthorization/owner_may_add_an_admin
+=== RUN   TestAddMemberAuthorization/admin_may_add_a_plain_member
+=== RUN   TestAddMemberAuthorization/an_admin_may_not_grant_admin_—_a_second,_weaker_path_to_a_privilege_UpdateMemberRole_restricts_to_the_owner
+=== RUN   TestAddMemberAuthorization/a_member_may_not_add_anyone
+--- PASS: TestAddMemberAuthorization (0.00s)
+    --- PASS: TestAddMemberAuthorization/owner_may_add_a_plain_member (0.00s)
+    --- PASS: TestAddMemberAuthorization/owner_may_add_an_admin (0.00s)
+    --- PASS: TestAddMemberAuthorization/admin_may_add_a_plain_member (0.00s)
+    --- PASS: TestAddMemberAuthorization/an_admin_may_not_grant_admin_—_a_second,_weaker_path_to_a_privilege_UpdateMemberRole_restricts_to_the_owner (0.00s)
+    --- PASS: TestAddMemberAuthorization/a_member_may_not_add_anyone (0.00s)
+=== RUN   TestAddMemberDefaultsAnUnspecifiedRoleToMember
+--- PASS: TestAddMemberDefaultsAnUnspecifiedRoleToMember (0.00s)
+=== RUN   TestAddMemberRefusesGrantingOwner
+--- PASS: TestAddMemberRefusesGrantingOwner (0.00s)
+=== RUN   TestRemoveMemberAuthorization
+=== RUN   TestRemoveMemberAuthorization/owner_may_remove_a_plain_member
+=== RUN   TestRemoveMemberAuthorization/owner_may_remove_an_admin
+=== RUN   TestRemoveMemberAuthorization/admin_may_remove_a_plain_member
+=== RUN   TestRemoveMemberAuthorization/an_admin_may_not_remove_another_admin
+=== RUN   TestRemoveMemberAuthorization/an_admin_may_not_remove_the_owner
+=== RUN   TestRemoveMemberAuthorization/a_member_may_not_remove_anyone
+--- PASS: TestRemoveMemberAuthorization (0.00s)
+    --- PASS: TestRemoveMemberAuthorization/owner_may_remove_a_plain_member (0.00s)
+    --- PASS: TestRemoveMemberAuthorization/owner_may_remove_an_admin (0.00s)
+    --- PASS: TestRemoveMemberAuthorization/admin_may_remove_a_plain_member (0.00s)
+    --- PASS: TestRemoveMemberAuthorization/an_admin_may_not_remove_another_admin (0.00s)
+    --- PASS: TestRemoveMemberAuthorization/an_admin_may_not_remove_the_owner (0.00s)
+    --- PASS: TestRemoveMemberAuthorization/a_member_may_not_remove_anyone (0.00s)
+=== RUN   TestRemoveMemberRefusesSelfRemoval
+--- PASS: TestRemoveMemberRefusesSelfRemoval (0.00s)
+=== RUN   TestUpdateMemberRoleAuthorization
+--- PASS: TestUpdateMemberRoleAuthorization (0.00s)
+=== RUN   TestUpdateMemberRoleAllowsTheOwner
+--- PASS: TestUpdateMemberRoleAllowsTheOwner (0.00s)
+=== RUN   TestUpdateMemberRoleRefusesChangingOwnRole
+--- PASS: TestUpdateMemberRoleRefusesChangingOwnRole (0.00s)
+=== RUN   TestUpdateMemberRoleRefusesAssigningOwner
+--- PASS: TestUpdateMemberRoleRefusesAssigningOwner (0.00s)
+=== RUN   TestLeaveChatRequiresMembership
+--- PASS: TestLeaveChatRequiresMembership (0.00s)
+=== RUN   TestLeaveChatAllowsAnyMember
+--- PASS: TestLeaveChatAllowsAnyMember (0.00s)
+=== RUN   TestMuteChatWithADuration
+--- PASS: TestMuteChatWithADuration (0.00s)
+=== RUN   TestMuteChatIndefinitely
+--- PASS: TestMuteChatIndefinitely (0.00s)
+=== RUN   TestMuteChatRejectsADurationBeyondTheCeiling
+--- PASS: TestMuteChatRejectsADurationBeyondTheCeiling (0.00s)
+=== RUN   TestUnmuteChatClearsTheMute
+--- PASS: TestUnmuteChatClearsTheMute (0.00s)
+=== RUN   TestListChatsSkipsMembershipsWhoseChatIsGone
+--- PASS: TestListChatsSkipsMembershipsWhoseChatIsGone (0.00s)
+=== RUN   TestListChatsMixedPageCarriesMembershipAndOtherMember
+--- PASS: TestListChatsMixedPageCarriesMembershipAndOtherMember (0.00s)
+=== RUN   TestListChatsReadsInBatchesNotPerChat
+--- PASS: TestListChatsReadsInBatchesNotPerChat (0.00s)
+=== RUN   TestListChatsWithoutDirectChatsMakesNoUserRead
+--- PASS: TestListChatsWithoutDirectChatsMakesNoUserRead (0.00s)
+=== RUN   TestListChatsKeepsAnOtherMemberWhoseUserIsGone
+--- PASS: TestListChatsKeepsAnOtherMemberWhoseUserIsGone (0.00s)
+=== RUN   TestListChatsDoesNotGuessAnOtherMemberFromBadParticipants
+=== RUN   TestListChatsDoesNotGuessAnOtherMemberFromBadParticipants/missing
+=== RUN   TestListChatsDoesNotGuessAnOtherMemberFromBadParticipants/one_participant
+=== RUN   TestListChatsDoesNotGuessAnOtherMemberFromBadParticipants/caller_not_named
+=== RUN   TestListChatsDoesNotGuessAnOtherMemberFromBadParticipants/caller_twice
+--- PASS: TestListChatsDoesNotGuessAnOtherMemberFromBadParticipants (0.00s)
+    --- PASS: TestListChatsDoesNotGuessAnOtherMemberFromBadParticipants/missing (0.00s)
+    --- PASS: TestListChatsDoesNotGuessAnOtherMemberFromBadParticipants/one_participant (0.00s)
+    --- PASS: TestListChatsDoesNotGuessAnOtherMemberFromBadParticipants/caller_not_named (0.00s)
+    --- PASS: TestListChatsDoesNotGuessAnOtherMemberFromBadParticipants/caller_twice (0.00s)
+PASS
+ok  	github.com/aelexs/realtime-messaging-platform/internal/chatmgmt/app	29.568s
+=== RUN   TestAuthHandler_RequestOTP
+=== RUN   TestAuthHandler_RequestOTP/success_-_maps_result_to_proto_response
+=== RUN   TestAuthHandler_RequestOTP/rate_limited_-_returns_ResourceExhausted
+=== RUN   TestAuthHandler_RequestOTP/invalid_phone_-_returns_InvalidArgument
+--- PASS: TestAuthHandler_RequestOTP (0.00s)
+    --- PASS: TestAuthHandler_RequestOTP/success_-_maps_result_to_proto_response (0.00s)
+    --- PASS: TestAuthHandler_RequestOTP/rate_limited_-_returns_ResourceExhausted (0.00s)
+    --- PASS: TestAuthHandler_RequestOTP/invalid_phone_-_returns_InvalidArgument (0.00s)
+=== RUN   TestAuthHandler_VerifyOTP
+=== RUN   TestAuthHandler_VerifyOTP/success_-_maps_all_fields_to_proto_response
+=== RUN   TestAuthHandler_VerifyOTP/invalid_OTP_-_returns_Unauthenticated
+--- PASS: TestAuthHandler_VerifyOTP (0.00s)
+    --- PASS: TestAuthHandler_VerifyOTP/success_-_maps_all_fields_to_proto_response (0.00s)
+    --- PASS: TestAuthHandler_VerifyOTP/invalid_OTP_-_returns_Unauthenticated (0.00s)
+=== RUN   TestAuthHandler_RefreshTokens
+=== RUN   TestAuthHandler_RefreshTokens/success_-_extracts_bearer_and_device-id_from_metadata
+=== RUN   TestAuthHandler_RefreshTokens/token_reuse_-_returns_Unauthenticated
+--- PASS: TestAuthHandler_RefreshTokens (0.00s)
+    --- PASS: TestAuthHandler_RefreshTokens/success_-_extracts_bearer_and_device-id_from_metadata (0.00s)
+    --- PASS: TestAuthHandler_RefreshTokens/token_reuse_-_returns_Unauthenticated (0.00s)
+=== RUN   TestAuthHandler_Logout
+=== RUN   TestAuthHandler_Logout/success_-_extracts_bearer_token_and_returns_empty_response
+=== RUN   TestAuthHandler_Logout/unauthorized_-_returns_Unauthenticated
+--- PASS: TestAuthHandler_Logout (0.00s)
+    --- PASS: TestAuthHandler_Logout/success_-_extracts_bearer_token_and_returns_empty_response (0.00s)
+    --- PASS: TestAuthHandler_Logout/unauthorized_-_returns_Unauthenticated (0.00s)
+=== RUN   TestExtractBearerToken
+=== RUN   TestExtractBearerToken/strips_Bearer_prefix
+=== RUN   TestExtractBearerToken/returns_raw_value_without_prefix
+=== RUN   TestExtractBearerToken/returns_empty_for_missing_metadata
+=== RUN   TestExtractBearerToken/returns_empty_for_missing_authorization_header
+--- PASS: TestExtractBearerToken (0.00s)
+    --- PASS: TestExtractBearerToken/strips_Bearer_prefix (0.00s)
+    --- PASS: TestExtractBearerToken/returns_raw_value_without_prefix (0.00s)
+    --- PASS: TestExtractBearerToken/returns_empty_for_missing_metadata (0.00s)
+    --- PASS: TestExtractBearerToken/returns_empty_for_missing_authorization_header (0.00s)
+=== RUN   TestExtractDeviceID
+=== RUN   TestExtractDeviceID/returns_device_ID_from_metadata
+=== RUN   TestExtractDeviceID/returns_empty_for_missing_metadata
+--- PASS: TestExtractDeviceID (0.00s)
+    --- PASS: TestExtractDeviceID/returns_device_ID_from_metadata (0.00s)
+    --- PASS: TestExtractDeviceID/returns_empty_for_missing_metadata (0.00s)
+=== RUN   TestExtractClientIP
+=== RUN   TestExtractClientIP/uses_x-forwarded-for_when_present
+=== RUN   TestExtractClientIP/takes_first_IP_from_comma-separated_list
+=== RUN   TestExtractClientIP/falls_back_to_peer_address
+=== RUN   TestExtractClientIP/returns_empty_when_no_metadata_or_peer
+--- PASS: TestExtractClientIP (0.00s)
+    --- PASS: TestExtractClientIP/uses_x-forwarded-for_when_present (0.00s)
+    --- PASS: TestExtractClientIP/takes_first_IP_from_comma-separated_list (0.00s)
+    --- PASS: TestExtractClientIP/falls_back_to_peer_address (0.00s)
+    --- PASS: TestExtractClientIP/returns_empty_when_no_metadata_or_peer (0.00s)
+=== RUN   TestTimeToProtoTimestamp
+--- PASS: TestTimeToProtoTimestamp (0.00s)
+=== RUN   TestChatListItemCoversChat
+--- PASS: TestChatListItemCoversChat (0.00s)
+=== RUN   TestChatListItemToProto
+=== RUN   TestChatListItemToProto/direct_chat_carries_membership_and_other_member
+=== RUN   TestChatListItemToProto/group_chat_has_no_other_member_and_an_unmuted_membership
+=== RUN   TestChatListItemToProto/indefinite_mute_renders_as_absent,_as_everywhere_else
+--- PASS: TestChatListItemToProto (0.00s)
+    --- PASS: TestChatListItemToProto/direct_chat_carries_membership_and_other_member (0.00s)
+    --- PASS: TestChatListItemToProto/group_chat_has_no_other_member_and_an_unmuted_membership (0.00s)
+    --- PASS: TestChatListItemToProto/indefinite_mute_renders_as_absent,_as_everywhere_else (0.00s)
+=== RUN   TestListChatsItemJSONShape
+--- PASS: TestListChatsItemJSONShape (0.00s)
+=== RUN   TestIncomingHeaderMatcherForwardsWhatAuthReads
+=== RUN   TestIncomingHeaderMatcherForwardsWhatAuthReads/bearer_token
+=== RUN   TestIncomingHeaderMatcherForwardsWhatAuthReads/device_binding
+=== RUN   TestIncomingHeaderMatcherForwardsWhatAuthReads/client_IP
+=== RUN   TestIncomingHeaderMatcherForwardsWhatAuthReads/already_lowercase
+--- PASS: TestIncomingHeaderMatcherForwardsWhatAuthReads (0.00s)
+    --- PASS: TestIncomingHeaderMatcherForwardsWhatAuthReads/bearer_token (0.00s)
+    --- PASS: TestIncomingHeaderMatcherForwardsWhatAuthReads/device_binding (0.00s)
+    --- PASS: TestIncomingHeaderMatcherForwardsWhatAuthReads/client_IP (0.00s)
+    --- PASS: TestIncomingHeaderMatcherForwardsWhatAuthReads/already_lowercase (0.00s)
+=== RUN   TestIncomingHeaderMatcherDiffersFromTheDefault
+=== RUN   TestIncomingHeaderMatcherDiffersFromTheDefault/default_renames_Authorization
+=== RUN   TestIncomingHeaderMatcherDiffersFromTheDefault/default_drops_the_custom_headers
+--- PASS: TestIncomingHeaderMatcherDiffersFromTheDefault (0.00s)
+    --- PASS: TestIncomingHeaderMatcherDiffersFromTheDefault/default_renames_Authorization (0.00s)
+    --- PASS: TestIncomingHeaderMatcherDiffersFromTheDefault/default_drops_the_custom_headers (0.00s)
+=== RUN   TestIncomingHeaderMatcherDelegatesEverythingElse
+=== RUN   TestIncomingHeaderMatcherDelegatesEverythingElse/Grpc-Metadata-_prefixed_headers_still_pass_through
+=== RUN   TestIncomingHeaderMatcherDelegatesEverythingElse/unrelated_headers_are_still_dropped
+--- PASS: TestIncomingHeaderMatcherDelegatesEverythingElse (0.00s)
+    --- PASS: TestIncomingHeaderMatcherDelegatesEverythingElse/Grpc-Metadata-_prefixed_headers_still_pass_through (0.00s)
+    --- PASS: TestIncomingHeaderMatcherDelegatesEverythingElse/unrelated_headers_are_still_dropped (0.00s)
+=== RUN   TestIncomingHeaderMatcherForwardsIdempotencyKey
+--- PASS: TestIncomingHeaderMatcherForwardsIdempotencyKey (0.00s)
+=== RUN   TestRequestHash
+=== RUN   TestRequestHash/same_message,_same_hash
+=== RUN   TestRequestHash/a_different_body,_a_different_hash
+=== RUN   TestRequestHash/member_ids_order_is_part_of_the_body_(hashed_as_sent)
+=== RUN   TestRequestHash/unknown_fields_are_excluded,_and_the_caller's_message_is_untouched
+--- PASS: TestRequestHash (0.00s)
+    --- PASS: TestRequestHash/same_message,_same_hash (0.00s)
+    --- PASS: TestRequestHash/a_different_body,_a_different_hash (0.00s)
+    --- PASS: TestRequestHash/member_ids_order_is_part_of_the_body_(hashed_as_sent) (0.00s)
+    --- PASS: TestRequestHash/unknown_fields_are_excluded,_and_the_caller's_message_is_untouched (0.00s)
+=== RUN   TestIdempotencyKeyFrom
+=== RUN   TestIdempotencyKeyFrom/no_header:_no_key,_and_the_request_runs_unprotected
+=== RUN   TestIdempotencyKeyFrom/a_valid_UUIDv4_is_carried_with_the_method_and_the_request_hash
+=== RUN   TestIdempotencyKeyFrom/anything_but_a_UUIDv4_is_a_400
+--- PASS: TestIdempotencyKeyFrom (0.00s)
+    --- PASS: TestIdempotencyKeyFrom/no_header:_no_key,_and_the_request_runs_unprotected (0.00s)
+    --- PASS: TestIdempotencyKeyFrom/a_valid_UUIDv4_is_carried_with_the_method_and_the_request_hash (0.00s)
+    --- PASS: TestIdempotencyKeyFrom/anything_but_a_UUIDv4_is_a_400 (0.00s)
+=== RUN   TestCreateChatAnnouncesAReplay
+=== RUN   TestCreateChatAnnouncesAReplay/replay:_x-idempotent-replay_is_set_and_the_key_reached_the_service
+=== RUN   TestCreateChatAnnouncesAReplay/first_creation:_no_replay_metadata
+=== RUN   TestCreateChatAnnouncesAReplay/an_invalid_key_is_refused_before_the_service_runs
+--- PASS: TestCreateChatAnnouncesAReplay (0.00s)
+    --- PASS: TestCreateChatAnnouncesAReplay/replay:_x-idempotent-replay_is_set_and_the_key_reached_the_service (0.00s)
+    --- PASS: TestCreateChatAnnouncesAReplay/first_creation:_no_replay_metadata (0.00s)
+    --- PASS: TestCreateChatAnnouncesAReplay/an_invalid_key_is_refused_before_the_service_runs (0.00s)
+=== RUN   TestAddMemberAnnouncesAReplay
+=== RUN   TestAddMemberAnnouncesAReplay/replay_of_an_existing_membership
+=== RUN   TestAddMemberAnnouncesAReplay/replay_of_a_since-removed_member:_404,_still_a_replay
+--- PASS: TestAddMemberAnnouncesAReplay (0.00s)
+    --- PASS: TestAddMemberAnnouncesAReplay/replay_of_an_existing_membership (0.00s)
+    --- PASS: TestAddMemberAnnouncesAReplay/replay_of_a_since-removed_member:_404,_still_a_replay (0.00s)
+=== RUN   TestFirstCreationAnswers201
+=== RUN   TestFirstCreationAnswers201/CreateChat
+=== RUN   TestFirstCreationAnswers201/AddMember
+--- PASS: TestFirstCreationAnswers201 (0.00s)
+    --- PASS: TestFirstCreationAnswers201/CreateChat (0.00s)
+    --- PASS: TestFirstCreationAnswers201/AddMember (0.00s)
+=== RUN   TestReplayAnswers200WithHeader
+=== RUN   TestReplayAnswers200WithHeader/CreateChat
+=== RUN   TestReplayAnswers200WithHeader/AddMember
+--- PASS: TestReplayAnswers200WithHeader (0.00s)
+    --- PASS: TestReplayAnswers200WithHeader/CreateChat (0.00s)
+    --- PASS: TestReplayAnswers200WithHeader/AddMember (0.00s)
+=== RUN   TestReplayOfAGoneResourceIs404WithHeader
+--- PASS: TestReplayOfAGoneResourceIs404WithHeader (0.00s)
+=== RUN   TestOtherReadsKeep200
+--- PASS: TestOtherReadsKeep200 (0.00s)
+=== RUN   TestFalseBoolsAreEmitted
+--- PASS: TestFalseBoolsAreEmitted (0.00s)
+=== RUN   TestUnknownRequestFieldsAreIgnored
+--- PASS: TestUnknownRequestFieldsAreIgnored (0.00s)
+=== RUN   TestServeMuxOptionsIncludesTheHeaderMatcher
+--- PASS: TestServeMuxOptionsIncludesTheHeaderMatcher (0.00s)
+=== RUN   TestRESTRequestsCarryTheRPCName
+--- PASS: TestRESTRequestsCarryTheRPCName (0.00s)
+=== RUN   TestAuthenticatedChatServerAcceptsAValidToken
+--- PASS: TestAuthenticatedChatServerAcceptsAValidToken (0.04s)
+=== RUN   TestAuthenticatedChatServerRefusals
+=== RUN   TestAuthenticatedChatServerRefusals/no_metadata_at_all
+=== RUN   TestAuthenticatedChatServerRefusals/a_token_that_is_not_a_token
+=== RUN   TestAuthenticatedChatServerRefusals/a_revoked_token
+=== RUN   TestAuthenticatedChatServerRefusals/the_revocation_store_is_unreachable
+--- PASS: TestAuthenticatedChatServerRefusals (0.32s)
+    --- PASS: TestAuthenticatedChatServerRefusals/no_metadata_at_all (0.04s)
+    --- PASS: TestAuthenticatedChatServerRefusals/a_token_that_is_not_a_token (0.06s)
+    --- PASS: TestAuthenticatedChatServerRefusals/a_revoked_token (0.20s)
+    --- PASS: TestAuthenticatedChatServerRefusals/the_revocation_store_is_unreachable (0.02s)
+=== RUN   TestAuthenticatedChatServerCoversEveryImplementedRPC
+=== RUN   TestAuthenticatedChatServerCoversEveryImplementedRPC/ListChats
+=== RUN   TestAuthenticatedChatServerCoversEveryImplementedRPC/AddMember
+=== RUN   TestAuthenticatedChatServerCoversEveryImplementedRPC/UpdateMemberRole
+=== RUN   TestAuthenticatedChatServerCoversEveryImplementedRPC/UnmuteChat
+=== RUN   TestAuthenticatedChatServerCoversEveryImplementedRPC/CreateChat
+=== RUN   TestAuthenticatedChatServerCoversEveryImplementedRPC/GetChat
+=== RUN   TestAuthenticatedChatServerCoversEveryImplementedRPC/UpdateChat
+=== RUN   TestAuthenticatedChatServerCoversEveryImplementedRPC/RemoveMember
+=== RUN   TestAuthenticatedChatServerCoversEveryImplementedRPC/LeaveChat
+=== RUN   TestAuthenticatedChatServerCoversEveryImplementedRPC/MuteChat
+--- PASS: TestAuthenticatedChatServerCoversEveryImplementedRPC (0.03s)
+    --- PASS: TestAuthenticatedChatServerCoversEveryImplementedRPC/ListChats (0.00s)
+    --- PASS: TestAuthenticatedChatServerCoversEveryImplementedRPC/AddMember (0.00s)
+    --- PASS: TestAuthenticatedChatServerCoversEveryImplementedRPC/UpdateMemberRole (0.00s)
+    --- PASS: TestAuthenticatedChatServerCoversEveryImplementedRPC/UnmuteChat (0.00s)
+    --- PASS: TestAuthenticatedChatServerCoversEveryImplementedRPC/CreateChat (0.00s)
+    --- PASS: TestAuthenticatedChatServerCoversEveryImplementedRPC/GetChat (0.00s)
+    --- PASS: TestAuthenticatedChatServerCoversEveryImplementedRPC/UpdateChat (0.00s)
+    --- PASS: TestAuthenticatedChatServerCoversEveryImplementedRPC/RemoveMember (0.00s)
+    --- PASS: TestAuthenticatedChatServerCoversEveryImplementedRPC/LeaveChat (0.00s)
+    --- PASS: TestAuthenticatedChatServerCoversEveryImplementedRPC/MuteChat (0.00s)
+=== RUN   TestCallerFromReportsAbsence
+--- PASS: TestCallerFromReportsAbsence (0.00s)
+PASS
+ok  	github.com/aelexs/realtime-messaging-platform/internal/chatmgmt/port	1.420s
+# exit: 0  finished: 2026-11-29T23:47:31Z

@@ -1,0 +1,24 @@
+# viewer-check: captured live-check output (Deploy Train 1)
+# captured:  2026-11-29T23:57:50Z
+# commit:    a8cb86153b1b7b975bbe210730508836e6ceeb4f (main; images built from it)
+# command:   docker compose run --rm -T -e PROJECT_ID=PROJECT_ID -e VIEWER=factory-readonly@PROJECT_ID.iam.gserviceaccount.com -e DOC=viewer_check_docs/id-01 -e CLOUDSDK_AUTH_IMPERSONATE_SERVICE_ACCOUNT=factory-readonly@PROJECT_ID.iam.gserviceaccount.com toolbox bash scripts/viewer-check.sh
+# project:   redacted; IDs replaced by per-log labels (id-NN); phones, IPs, tokens removed
+
+time="2026-11-29T17:57:50-06:00" level=warning msg="a network with name messaging-network exists but was not created for project \"rmp-main\".\nSet `external: true` to use an existing network"
+ Container rmp-main-toolbox-run-1e5c6d449213 Creating 
+ Container rmp-main-toolbox-run-1e5c6d449213 Created 
+==> 1. whose token is it?
+   tokeninfo.email = factory-readonly@<project>.iam.gserviceaccount.com
+   ✅ the token belongs to the viewer account
+==> 2. impersonated read of the check's document
+   GET documents/<collection>/<id> -> 200; fields: ["purpose"]
+   ✅ read succeeds
+==> 3. write with the same token
+   PATCH documents/viewer_check_writes/<new id> -> 403 PERMISSION_DENIED
+   ✅ write refused: 403 PERMISSION_DENIED
+==> 4. testIamPermissions as the viewer
+   asked:   ["datastore.entities.get","datastore.entities.list","datastore.entities.create","datastore.entities.update","datastore.entities.delete","monitoring.timeSeries.list","monitoring.timeSeries.create","monitoring.dashboards.create","logging.logEntries.list","logging.logEntries.create","cloudtrace.traces.get","cloudtrace.traces.list","cloudtrace.traces.patch"]
+   granted: ["cloudtrace.traces.get","cloudtrace.traces.list","datastore.entities.get","datastore.entities.list","logging.logEntries.list","monitoring.timeSeries.list"]
+   note: ai-software-factory#36 (custom read-only Trace role) is not done; roles/cloudtrace.user is still bound, broader than intended
+✅ viewer checks finished
+# exit: 0  finished: 2026-11-29T23:57:53Z

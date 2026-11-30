@@ -1,0 +1,35 @@
+# m60-dashboard: captured live-check output (Deploy Train 1)
+# captured:  2026-11-30T01:28:55Z
+# commit:    a8cb86153b1b7b975bbe210730508836e6ceeb4f (main; images built from it)
+# command:   docker compose run --rm -T -e P=PROJECT_ID -e CLOUDSDK_AUTH_IMPERSONATE_SERVICE_ACCOUNT=factory-readonly@PROJECT_ID.iam.gserviceaccount.com -v /private/tmp/claude-501/-Users-aelexs-ae-aelexs-constellational-atelier/id-01/scratchpad/verify-tiles.sh:/verify-tiles.sh:ro toolbox bash /verify-tiles.sh
+# project:   redacted; IDs replaced by per-log labels (id-NN); phones, IPs, tokens removed
+
+time="2026-11-29T19:28:55-06:00" level=warning msg="a network with name messaging-network exists but was not created for project \"rmp-main\".\nSet `external: true` to use an existing network"
+ Container rmp-main-toolbox-run-c62bf4ec43de Creating 
+ Container rmp-main-toolbox-run-c62bf4ec43de Created 
+== deployed dashboards (Monitoring API, as the viewer)
+messaging-dev chatmgmt golden signals: tiles=9 datasets=16 non_promql=0
+== every tile's query, as deployed, instant query at 2026-11-30T01:28:57Z
+Traffic: requests per second, per RPC (REST, gRPC) | dataset first | status=success series=10 | [{"k":"AuthService/RequestOTP","v":0.0067},{"k":"AuthService/VerifyOTP","v":0.0067},{"k":"ChatMgmtService/AddMember","v":0},{"k":"ChatMgmtService/CreateChat","v":0.2733},{"k":"ChatMgmtService/GetChat","v":0.2633},{"k":"ChatMgmtService/ListChats","v":0.27}]
+Traffic: requests per second, per RPC (REST, gRPC) | dataset second | status=success series=3 | [{"k":"ChatMgmtService/CreateChat","v":0.3933},{"k":"ChatMgmtService/GetChat","v":0.39},{"k":"ChatMgmtService/ListChats","v":0.3744}]
+Errors: server-fault ratio, per RPC (REST 5xx; gRPC UNKNOWN, DEADLINE_EXCEEDED, UNIMPLEMENTED, INTERNAL, UNAVAILABLE, DATA_LOSS) | dataset first | status=success series=10 | [{"k":"unlabelled","v":null},{"k":"AuthService/RequestOTP","v":0},{"k":"AuthService/VerifyOTP","v":0},{"k":"ChatMgmtService/AddMember","v":null},{"k":"ChatMgmtService/CreateChat","v":0},{"k":"ChatMgmtService/GetChat","v":0}]
+Errors: server-fault ratio, per RPC (REST 5xx; gRPC UNKNOWN, DEADLINE_EXCEEDED, UNIMPLEMENTED, INTERNAL, UNAVAILABLE, DATA_LOSS) | dataset second | status=success series=3 | [{"k":"ChatMgmtService/CreateChat","v":0.0508},{"k":"ChatMgmtService/GetChat","v":0.0427},{"k":"ChatMgmtService/ListChats","v":0.0029}]
+Client errors: ratio, per RPC (REST 4xx; gRPC other non-OK) | dataset first | status=success series=10 | [{"k":"AuthService/RequestOTP","v":0},{"k":"ChatMgmtService/AddMember","v":null},{"k":"ChatMgmtService/CreateChat","v":0},{"k":"ChatMgmtService/ListChats","v":0},{"k":"unlabelled","v":null},{"k":"AuthService/VerifyOTP","v":0}]
+Client errors: ratio, per RPC (REST 4xx; gRPC other non-OK) | dataset second | status=success series=3 | [{"k":"ChatMgmtService/CreateChat","v":0},{"k":"ChatMgmtService/GetChat","v":0},{"k":"ChatMgmtService/ListChats","v":0}]
+Latency p50, successful requests, per RPC | dataset first | status=success series=5 | [{"k":"AuthService/RequestOTP","v":0.25},{"k":"AuthService/VerifyOTP","v":0.175},{"k":"ChatMgmtService/CreateChat","v":0.0688},{"k":"ChatMgmtService/GetChat","v":0.046},{"k":"ChatMgmtService/ListChats","v":0.0393}]
+Latency p50, successful requests, per RPC | dataset second | status=success series=3 | [{"k":"ChatMgmtService/CreateChat","v":0.0691},{"k":"ChatMgmtService/GetChat","v":0.0472},{"k":"ChatMgmtService/ListChats","v":0.0409}]
+Latency p95, successful requests, per RPC | dataset first | status=success series=5 | [{"k":"AuthService/RequestOTP","v":0.475},{"k":"AuthService/VerifyOTP","v":0.2425},{"k":"ChatMgmtService/CreateChat","v":0.2158},{"k":"ChatMgmtService/GetChat","v":0.1907},{"k":"ChatMgmtService/ListChats","v":0.1948}]
+Latency p95, successful requests, per RPC | dataset second | status=success series=3 | [{"k":"ChatMgmtService/CreateChat","v":0.2189},{"k":"ChatMgmtService/GetChat","v":0.1975},{"k":"ChatMgmtService/ListChats","v":0.145}]
+Latency p99, successful requests, per RPC | dataset first | status=success series=5 | [{"k":"AuthService/RequestOTP","v":0.495},{"k":"AuthService/VerifyOTP","v":0.2485},{"k":"ChatMgmtService/CreateChat","v":0.2432},{"k":"ChatMgmtService/GetChat","v":0.2381},{"k":"ChatMgmtService/ListChats","v":0.239}]
+Latency p99, successful requests, per RPC | dataset second | status=success series=3 | [{"k":"ChatMgmtService/CreateChat","v":0.2438},{"k":"ChatMgmtService/GetChat","v":0.2395},{"k":"ChatMgmtService/ListChats","v":0.229}]
+Latency p95, failed requests, per RPC (REST non-2xx; gRPC non-OK) | dataset first | status=success series=0 | []
+Latency p95, failed requests, per RPC (REST non-2xx; gRPC non-OK) | dataset second | status=success series=2 | [{"k":"ChatMgmtService/CreateChat","v":0.0243},{"k":"ChatMgmtService/GetChat","v":0.0243}]
+Saturation: CPU used / CPU requested, per container | dataset first | status=success series=4 | [{"k":"chatmgmt","v":0.0835},{"k":"fanout","v":0.001},{"k":"gateway","v":0.002},{"k":"ingest","v":0.001}]
+Saturation: memory used (non-evictable) / memory requested, per container | dataset first | status=success series=4 | [{"k":"chatmgmt","v":0.0672},{"k":"fanout","v":0.0148},{"k":"gateway","v":0.0154},{"k":"ingest","v":0.0148}]
+# exit: 0  finished: 2026-11-30T01:29:01Z
+
+# ---- correction (operator): the "commit:" header above names the worktree the
+# capture ran from (a8cb861). The dashboard read here was applied from main @
+# a9de929 (PR #66), `terraform apply -target=module.dashboards`, at about 01:27Z;
+# a second plan showed 1 to change (xPos/yPos = 0 dropped, name/etag added:
+# a perpetual diff, filed as #67 N7).

@@ -1,0 +1,1857 @@
+# m1.4-teardown: captured teardown output (Deploy Train 1)
+# captured:  2026-11-30T01:36Z-01:52:27Z
+# commit:    a9de9299fe627c2e9bfb2c85981272ce0eaf6f9c (main, after PR #66)
+# command:   make teardown (PROJECT_ID, BILLING_ACCOUNT_ID from gcloud)
+# project:   redacted; project numbers removed
+
+./scripts/teardown.sh
+==> deleting namespace messaging (releases the external load balancer)
+namespace "messaging" deleted
+==> deleting schema registry messaging_dev
+Deleted schema_registry [messaging_dev].
+==> terraform destroy
+Initializing the backend...
+
+Successfully configured the backend "gcs"! Terraform will automatically
+use this backend unless the backend configuration changes.
+
+Initializing modules...
+
+Initializing provider plugins...
+- Reusing previous version of hashicorp/google from the dependency lock file
+- Reusing previous version of hashicorp/google-beta from the dependency lock file
+- Using previously-installed hashicorp/google-beta v8.3.0
+- Using previously-installed hashicorp/google v6.50.0
+
+
+Terraform has been successfully initialized!
+
+You may now begin working with Terraform. Try running "terraform plan" to see
+any changes that are required for your infrastructure. All Terraform commands
+should now work.
+
+If you ever set or change modules or backend configuration for Terraform,
+rerun this command to reinitialize your working directory. If you forget, other
+commands will detect it and remind you to do so if necessary.
+==> terraform state rm module.firestore.google_firestore_field.sessions_ttl
+Removed module.firestore.google_firestore_field.sessions_ttl
+Successfully removed 1 resource instance(s).
+==> terraform state rm module.firestore.google_firestore_field.otp_requests_ttl
+Removed module.firestore.google_firestore_field.otp_requests_ttl
+Successfully removed 1 resource instance(s).
+==> terraform state rm module.firestore.google_firestore_field.rest_idempotency_keys_ttl
+Removed module.firestore.google_firestore_field.rest_idempotency_keys_ttl
+Successfully removed 1 resource instance(s).
+module.project_services.google_project_service.this["managedkafka.googleapis.com"]: Refreshing state... [id=PROJECT_ID/managedkafka.googleapis.com]
+module.project_services.google_project_service.this["secretmanager.googleapis.com"]: Refreshing state... [id=PROJECT_ID/secretmanager.googleapis.com]
+module.project_services.google_project_service.this["servicenetworking.googleapis.com"]: Refreshing state... [id=PROJECT_ID/servicenetworking.googleapis.com]
+module.project_services.google_project_service.this["compute.googleapis.com"]: Refreshing state... [id=PROJECT_ID/compute.googleapis.com]
+module.project_services.google_project_service.this["container.googleapis.com"]: Refreshing state... [id=PROJECT_ID/container.googleapis.com]
+module.project_services.google_project_service.this["monitoring.googleapis.com"]: Refreshing state... [id=PROJECT_ID/monitoring.googleapis.com]
+module.project_services.google_project_service.this["cloudresourcemanager.googleapis.com"]: Refreshing state... [id=PROJECT_ID/cloudresourcemanager.googleapis.com]
+module.project_services.google_project_service.this["redis.googleapis.com"]: Refreshing state... [id=PROJECT_ID/redis.googleapis.com]
+module.project_services.google_project_service.this["artifactregistry.googleapis.com"]: Refreshing state... [id=PROJECT_ID/artifactregistry.googleapis.com]
+module.project_services.google_project_service.this["iam.googleapis.com"]: Refreshing state... [id=PROJECT_ID/iam.googleapis.com]
+module.project_services.google_project_service.this["logging.googleapis.com"]: Refreshing state... [id=PROJECT_ID/logging.googleapis.com]
+module.project_services.google_project_service.this["billingbudgets.googleapis.com"]: Refreshing state... [id=PROJECT_ID/billingbudgets.googleapis.com]
+module.project_services.google_project_service.this["firestore.googleapis.com"]: Refreshing state... [id=PROJECT_ID/firestore.googleapis.com]
+data.google_project.this: Reading...
+data.google_project.this: Read complete after 0s [id=projects/PROJECT_ID]
+module.dashboards.google_monitoring_dashboard.golden_signals: Refreshing state... [id=projects/PROJECT_NUMBER/dashboards/id-01]
+module.secrets.google_secret_manager_secret.auth["current_key_id"]: Refreshing state... [id=projects/PROJECT_ID/secrets/jwt-current-key-id]
+module.firestore.google_firestore_database.main: Refreshing state... [id=projects/PROJECT_ID/databases/messaging-dev]
+module.budget.google_billing_budget.main: Refreshing state... [id=billingAccounts/01236E-6687B9-615919/budgets/id-02]
+module.networking.google_compute_network.main: Refreshing state... [id=projects/PROJECT_ID/global/networks/messaging-dev-vpc]
+module.service_accounts.google_service_account.chatmgmt: Refreshing state... [id=projects/PROJECT_ID/serviceAccounts/messaging-dev-chatmgmt@PROJECT_ID.iam.gserviceaccount.com]
+module.secrets.google_secret_manager_secret.auth["otp_pepper"]: Refreshing state... [id=projects/PROJECT_ID/secrets/otp-pepper]
+module.secrets.google_secret_manager_secret.auth["signing_key"]: Refreshing state... [id=projects/PROJECT_ID/secrets/jwt-signing-key-primary]
+module.secrets.google_secret_manager_secret.auth["public_key"]: Refreshing state... [id=projects/PROJECT_ID/secrets/jwt-public-key-primary]
+module.artifact_registry.google_artifact_registry_repository.main: Refreshing state... [id=projects/PROJECT_ID/locations/us-central1/repositories/messaging]
+module.networking.google_compute_router.main: Refreshing state... [id=projects/PROJECT_ID/regions/us-central1/routers/messaging-dev-router]
+module.networking.google_compute_global_address.private_service_access: Refreshing state... [id=projects/PROJECT_ID/global/addresses/messaging-dev-psa]
+module.networking.google_compute_subnetwork.main: Refreshing state... [id=projects/PROJECT_ID/regions/us-central1/subnetworks/messaging-dev-subnet]
+module.artifact_registry.google_artifact_registry_repository_iam_member.readers["serviceAccount:<email>"]: Refreshing state... [id=projects/PROJECT_ID/locations/us-central1/repositories/messaging/roles/artifactregistry.reader/serviceAccount:<email>]
+module.service_accounts.google_project_iam_member.chatmgmt_firestore: Refreshing state... [id=PROJECT_ID/roles/datastore.user/serviceAccount:messaging-dev-chatmgmt@PROJECT_ID.iam.gserviceaccount.com]
+module.service_accounts.google_service_account_iam_member.chatmgmt_workload_identity: Refreshing state... [id=projects/PROJECT_ID/serviceAccounts/messaging-dev-chatmgmt@PROJECT_ID.iam.gserviceaccount.com/roles/iam.workloadIdentityUser/serviceAccount:PROJECT_ID.svc.id.goog[messaging/chatmgmt]]
+module.secrets.google_secret_manager_secret_iam_member.accessors["public_key:serviceAccount:messaging-dev-chatmgmt@PROJECT_ID.iam.gserviceaccount.com"]: Refreshing state... [id=projects/PROJECT_ID/secrets/jwt-public-key-primary/roles/secretmanager.secretAccessor/serviceAccount:messaging-dev-chatmgmt@PROJECT_ID.iam.gserviceaccount.com]
+module.secrets.google_secret_manager_secret_iam_member.accessors["otp_pepper:serviceAccount:messaging-dev-chatmgmt@PROJECT_ID.iam.gserviceaccount.com"]: Refreshing state... [id=projects/PROJECT_ID/secrets/otp-pepper/roles/secretmanager.secretAccessor/serviceAccount:messaging-dev-chatmgmt@PROJECT_ID.iam.gserviceaccount.com]
+module.secrets.google_secret_manager_secret_iam_member.accessors["signing_key:serviceAccount:messaging-dev-chatmgmt@PROJECT_ID.iam.gserviceaccount.com"]: Refreshing state... [id=projects/PROJECT_ID/secrets/jwt-signing-key-primary/roles/secretmanager.secretAccessor/serviceAccount:messaging-dev-chatmgmt@PROJECT_ID.iam.gserviceaccount.com]
+module.secrets.google_secret_manager_secret_iam_member.accessors["current_key_id:serviceAccount:messaging-dev-chatmgmt@PROJECT_ID.iam.gserviceaccount.com"]: Refreshing state... [id=projects/PROJECT_ID/secrets/jwt-current-key-id/roles/secretmanager.secretAccessor/serviceAccount:messaging-dev-chatmgmt@PROJECT_ID.iam.gserviceaccount.com]
+module.networking.google_compute_router_nat.main: Refreshing state... [id=PROJECT_ID/us-central1/messaging-dev-router/messaging-dev-nat]
+module.kafka.google_managed_kafka_cluster.main: Refreshing state... [id=projects/PROJECT_ID/locations/us-central1/clusters/messaging-dev-kafka]
+module.gke.google_container_cluster.main: Refreshing state... [id=projects/PROJECT_ID/locations/us-central1/clusters/messaging-dev-gke]
+module.networking.google_service_networking_connection.private_service_access: Refreshing state... [id=projects%2FPROJECT_ID%2Fglobal%2Fnetworks%2Fmessaging-dev-vpc:servicenetworking.googleapis.com]
+module.memorystore.google_redis_instance.main: Refreshing state... [id=projects/PROJECT_ID/locations/us-central1/instances/messaging-dev-redis]
+
+Terraform used the selected providers to generate the following execution
+plan. Resource actions are indicated with the following symbols:
+  - destroy
+
+Terraform will perform the following actions:
+
+  # module.artifact_registry.google_artifact_registry_repository.main will be destroyed
+  - resource "google_artifact_registry_repository" "main" {
+      - cleanup_policy_dry_run = false -> null
+      - create_time            = "2026-11-29T23:40:28.294505Z" -> null
+      - description            = "Container images for the realtime messaging platform services." -> null
+      - effective_labels       = {
+          - "environment"                = "dev"
+          - "goog-terraform-provisioned" = "true"
+          - "managed-by"                 = "terraform"
+          - "project"                    = "messaging-platform"
+        } -> null
+      - format                 = "DOCKER" -> null
+      - id                     = "projects/PROJECT_ID/locations/us-central1/repositories/messaging" -> null
+      - labels                 = {} -> null
+      - location               = "us-central1" -> null
+      - mode                   = "STANDARD_REPOSITORY" -> null
+      - name                   = "messaging" -> null
+      - project                = "PROJECT_ID" -> null
+      - repository_id          = "messaging" -> null
+      - terraform_labels       = {
+          - "environment"                = "dev"
+          - "goog-terraform-provisioned" = "true"
+          - "managed-by"                 = "terraform"
+          - "project"                    = "messaging-platform"
+        } -> null
+      - update_time            = "2026-11-29T23:53:28.562827Z" -> null
+        # (1 unchanged attribute hidden)
+
+      - vulnerability_scanning_config {
+          - enablement_state        = "SCANNING_DISABLED" -> null
+          - enablement_state_reason = "API containerscanning.googleapis.com is not enabled." -> null
+            # (1 unchanged attribute hidden)
+        }
+    }
+
+  # module.artifact_registry.google_artifact_registry_repository_iam_member.readers["serviceAccount:<email>"] will be destroyed
+  - resource "google_artifact_registry_repository_iam_member" "readers" {
+      - etag       = "BwZhctIPfik=" -> null
+      - id         = "projects/PROJECT_ID/locations/us-central1/repositories/messaging/roles/artifactregistry.reader/serviceAccount:<email>" -> null
+      - location   = "us-central1" -> null
+      - member     = "serviceAccount:<email>" -> null
+      - project    = "PROJECT_ID" -> null
+      - repository = "projects/PROJECT_ID/locations/us-central1/repositories/messaging" -> null
+      - role       = "roles/artifactregistry.reader" -> null
+    }
+
+  # module.budget.google_billing_budget.main will be destroyed
+  - resource "google_billing_budget" "main" {
+      - billing_account = "01236E-6687B9-615919" -> null
+      - display_name    = "messaging-dev-budget" -> null
+      - id              = "billingAccounts/01236E-6687B9-615919/budgets/id-02" -> null
+      - name            = "id-02" -> null
+        # (1 unchanged attribute hidden)
+
+      - amount {
+          - last_period_amount = false -> null
+
+          - specified_amount {
+              - currency_code = "MXN" -> null
+              - nanos         = 0 -> null
+              - units         = "5000" -> null
+            }
+        }
+
+      - budget_filter {
+          - calendar_period        = "MONTH" -> null
+          - credit_types           = [] -> null
+          - credit_types_treatment = "INCLUDE_ALL_CREDITS" -> null
+          - labels                 = {} -> null
+          - projects               = [
+              - "projects/PROJECT_NUMBER",
+            ] -> null
+          - resource_ancestors     = [] -> null
+          - services               = [] -> null
+          - subaccounts            = [] -> null
+        }
+
+      - threshold_rules {
+          - spend_basis       = "CURRENT_SPEND" -> null
+          - threshold_percent = 0.5 -> null
+        }
+      - threshold_rules {
+          - spend_basis       = "CURRENT_SPEND" -> null
+          - threshold_percent = 0.9 -> null
+        }
+      - threshold_rules {
+          - spend_basis       = "CURRENT_SPEND" -> null
+          - threshold_percent = 1 -> null
+        }
+    }
+
+  # module.dashboards.google_monitoring_dashboard.golden_signals will be destroyed
+  - resource "google_monitoring_dashboard" "golden_signals" {
+      - dashboard_json = jsonencode(
+            {
+              - displayName  = "messaging-dev chatmgmt golden signals"
+              - etag         = "<hex-id>"
+              - mosaicLayout = {
+                  - columns = 48
+                  - tiles   = [
+                      - {
+                          - height = 16
+                          - widget = {
+                              - title   = "Traffic: requests per second, per RPC (REST, gRPC)"
+                              - xyChart = {
+                                  - dataSets = [
+                                      - {
+                                          - plotType        = "LINE"
+                                          - targetAxis      = "Y1"
+                                          - timeSeriesQuery = {
+                                              - prometheusQuery = "sum by (\"rpc.method\") (rate({__name__=\"http.server.request.duration_count\", job=\"chatmgmt\"}[5m]))"
+                                            }
+                                        },
+                                      - {
+                                          - plotType        = "LINE"
+                                          - targetAxis      = "Y1"
+                                          - timeSeriesQuery = {
+                                              - prometheusQuery = "sum by (\"rpc.method\") (rate({__name__=\"rpc.server.call.duration_count\", job=\"chatmgmt\"}[5m]))"
+                                            }
+                                        },
+                                    ]
+                                  - yAxis    = {
+                                      - label = "req/s"
+                                      - scale = "LINEAR"
+                                    }
+                                }
+                            }
+                          - width  = 24
+                        },
+                      - {
+                          - height = 16
+                          - widget = {
+                              - title   = "Errors: server-fault ratio, per RPC (REST 5xx; gRPC UNKNOWN, DEADLINE_EXCEEDED, UNIMPLEMENTED, INTERNAL, UNAVAILABLE, DATA_LOSS)"
+                              - xyChart = {
+                                  - dataSets = [
+                                      - {
+                                          - plotType        = "LINE"
+                                          - targetAxis      = "Y1"
+                                          - timeSeriesQuery = {
+                                              - prometheusQuery = "(sum by (\"rpc.method\") (rate({__name__=\"http.server.request.duration_count\", job=\"chatmgmt\", \"http.response.status_code\"=~\"5..\"}[5m])) or sum by (\"rpc.method\") (rate({__name__=\"http.server.request.duration_count\", job=\"chatmgmt\"}[5m])) * 0) / sum by (\"rpc.method\") (rate({__name__=\"http.server.request.duration_count\", job=\"chatmgmt\"}[5m]))"
+                                            }
+                                        },
+                                      - {
+                                          - plotType        = "LINE"
+                                          - targetAxis      = "Y1"
+                                          - timeSeriesQuery = {
+                                              - prometheusQuery = "(sum by (\"rpc.method\") (rate({__name__=\"rpc.server.call.duration_count\", job=\"chatmgmt\", \"rpc.response.status_code\"=~\"UNKNOWN|DEADLINE_EXCEEDED|UNIMPLEMENTED|INTERNAL|UNAVAILABLE|DATA_LOSS\"}[5m])) or sum by (\"rpc.method\") (rate({__name__=\"rpc.server.call.duration_count\", job=\"chatmgmt\"}[5m])) * 0) / sum by (\"rpc.method\") (rate({__name__=\"rpc.server.call.duration_count\", job=\"chatmgmt\"}[5m]))"
+                                            }
+                                        },
+                                    ]
+                                  - yAxis    = {
+                                      - label = "ratio"
+                                      - scale = "LINEAR"
+                                    }
+                                }
+                            }
+                          - width  = 24
+                          - xPos   = 24
+                        },
+                      - {
+                          - height = 16
+                          - widget = {
+                              - title   = "Client errors: ratio, per RPC (REST 4xx; gRPC other non-OK)"
+                              - xyChart = {
+                                  - dataSets = [
+                                      - {
+                                          - plotType        = "LINE"
+                                          - targetAxis      = "Y1"
+                                          - timeSeriesQuery = {
+                                              - prometheusQuery = "(sum by (\"rpc.method\") (rate({__name__=\"http.server.request.duration_count\", job=\"chatmgmt\", \"http.response.status_code\"=~\"4..\"}[5m])) or sum by (\"rpc.method\") (rate({__name__=\"http.server.request.duration_count\", job=\"chatmgmt\"}[5m])) * 0) / sum by (\"rpc.method\") (rate({__name__=\"http.server.request.duration_count\", job=\"chatmgmt\"}[5m]))"
+                                            }
+                                        },
+                                      - {
+                                          - plotType        = "LINE"
+                                          - targetAxis      = "Y1"
+                                          - timeSeriesQuery = {
+                                              - prometheusQuery = "(sum by (\"rpc.method\") (rate({__name__=\"rpc.server.call.duration_count\", job=\"chatmgmt\", \"rpc.response.status_code\"!~\"OK|UNKNOWN|DEADLINE_EXCEEDED|UNIMPLEMENTED|INTERNAL|UNAVAILABLE|DATA_LOSS\"}[5m])) or sum by (\"rpc.method\") (rate({__name__=\"rpc.server.call.duration_count\", job=\"chatmgmt\"}[5m])) * 0) / sum by (\"rpc.method\") (rate({__name__=\"rpc.server.call.duration_count\", job=\"chatmgmt\"}[5m]))"
+                                            }
+                                        },
+                                    ]
+                                  - yAxis    = {
+                                      - label = "ratio"
+                                      - scale = "LINEAR"
+                                    }
+                                }
+                            }
+                          - width  = 24
+                          - yPos   = 16
+                        },
+                      - {
+                          - height = 16
+                          - widget = {
+                              - title   = "Latency p50, successful requests, per RPC"
+                              - xyChart = {
+                                  - dataSets = [
+                                      - {
+                                          - plotType        = "LINE"
+                                          - targetAxis      = "Y1"
+                                          - timeSeriesQuery = {
+                                              - prometheusQuery = "histogram_quantile(0.5, sum by (\"rpc.method\", le) (rate({__name__=\"http.server.request.duration_bucket\", job=\"chatmgmt\", \"http.response.status_code\"=~\"2..\"}[5m])))"
+                                              - unitOverride    = "s"
+                                            }
+                                        },
+                                      - {
+                                          - plotType        = "LINE"
+                                          - targetAxis      = "Y1"
+                                          - timeSeriesQuery = {
+                                              - prometheusQuery = "histogram_quantile(0.5, sum by (\"rpc.method\", le) (rate({__name__=\"rpc.server.call.duration_bucket\", job=\"chatmgmt\", \"rpc.response.status_code\"=\"OK\"}[5m])))"
+                                              - unitOverride    = "s"
+                                            }
+                                        },
+                                    ]
+                                  - yAxis    = {
+                                      - label = "seconds"
+                                      - scale = "LINEAR"
+                                    }
+                                }
+                            }
+                          - width  = 24
+                          - xPos   = 24
+                          - yPos   = 16
+                        },
+                      - {
+                          - height = 16
+                          - widget = {
+                              - title   = "Latency p95, successful requests, per RPC"
+                              - xyChart = {
+                                  - dataSets = [
+                                      - {
+                                          - plotType        = "LINE"
+                                          - targetAxis      = "Y1"
+                                          - timeSeriesQuery = {
+                                              - prometheusQuery = "histogram_quantile(0.95, sum by (\"rpc.method\", le) (rate({__name__=\"http.server.request.duration_bucket\", job=\"chatmgmt\", \"http.response.status_code\"=~\"2..\"}[5m])))"
+                                              - unitOverride    = "s"
+                                            }
+                                        },
+                                      - {
+                                          - plotType        = "LINE"
+                                          - targetAxis      = "Y1"
+                                          - timeSeriesQuery = {
+                                              - prometheusQuery = "histogram_quantile(0.95, sum by (\"rpc.method\", le) (rate({__name__=\"rpc.server.call.duration_bucket\", job=\"chatmgmt\", \"rpc.response.status_code\"=\"OK\"}[5m])))"
+                                              - unitOverride    = "s"
+                                            }
+                                        },
+                                    ]
+                                  - yAxis    = {
+                                      - label = "seconds"
+                                      - scale = "LINEAR"
+                                    }
+                                }
+                            }
+                          - width  = 24
+                          - yPos   = 32
+                        },
+                      - {
+                          - height = 16
+                          - widget = {
+                              - title   = "Latency p99, successful requests, per RPC"
+                              - xyChart = {
+                                  - dataSets = [
+                                      - {
+                                          - plotType        = "LINE"
+                                          - targetAxis      = "Y1"
+                                          - timeSeriesQuery = {
+                                              - prometheusQuery = "histogram_quantile(0.99, sum by (\"rpc.method\", le) (rate({__name__=\"http.server.request.duration_bucket\", job=\"chatmgmt\", \"http.response.status_code\"=~\"2..\"}[5m])))"
+                                              - unitOverride    = "s"
+                                            }
+                                        },
+                                      - {
+                                          - plotType        = "LINE"
+                                          - targetAxis      = "Y1"
+                                          - timeSeriesQuery = {
+                                              - prometheusQuery = "histogram_quantile(0.99, sum by (\"rpc.method\", le) (rate({__name__=\"rpc.server.call.duration_bucket\", job=\"chatmgmt\", \"rpc.response.status_code\"=\"OK\"}[5m])))"
+                                              - unitOverride    = "s"
+                                            }
+                                        },
+                                    ]
+                                  - yAxis    = {
+                                      - label = "seconds"
+                                      - scale = "LINEAR"
+                                    }
+                                }
+                            }
+                          - width  = 24
+                          - xPos   = 24
+                          - yPos   = 32
+                        },
+                      - {
+                          - height = 16
+                          - widget = {
+                              - title   = "Latency p95, failed requests, per RPC (REST non-2xx; gRPC non-OK)"
+                              - xyChart = {
+                                  - dataSets = [
+                                      - {
+                                          - plotType        = "LINE"
+                                          - targetAxis      = "Y1"
+                                          - timeSeriesQuery = {
+                                              - prometheusQuery = "histogram_quantile(0.95, sum by (\"rpc.method\", le) (rate({__name__=\"http.server.request.duration_bucket\", job=\"chatmgmt\", \"http.response.status_code\"!~\"2..\"}[5m])))"
+                                              - unitOverride    = "s"
+                                            }
+                                        },
+                                      - {
+                                          - plotType        = "LINE"
+                                          - targetAxis      = "Y1"
+                                          - timeSeriesQuery = {
+                                              - prometheusQuery = "histogram_quantile(0.95, sum by (\"rpc.method\", le) (rate({__name__=\"rpc.server.call.duration_bucket\", job=\"chatmgmt\", \"rpc.response.status_code\"!=\"OK\"}[5m])))"
+                                              - unitOverride    = "s"
+                                            }
+                                        },
+                                    ]
+                                  - yAxis    = {
+                                      - label = "seconds"
+                                      - scale = "LINEAR"
+                                    }
+                                }
+                            }
+                          - width  = 24
+                          - yPos   = 48
+                        },
+                      - {
+                          - height = 16
+                          - widget = {
+                              - title   = "Saturation: CPU used / CPU requested, per container"
+                              - xyChart = {
+                                  - dataSets = [
+                                      - {
+                                          - plotType        = "LINE"
+                                          - targetAxis      = "Y1"
+                                          - timeSeriesQuery = {
+                                              - prometheusQuery = "sum by (container_name) (rate(kubernetes_io:container_cpu_core_usage_time{namespace_name=\"messaging\"}[5m])) / max by (container_name) (kubernetes_io:container_cpu_request_cores{namespace_name=\"messaging\"})"
+                                            }
+                                        },
+                                    ]
+                                  - yAxis    = {
+                                      - label = "ratio"
+                                      - scale = "LINEAR"
+                                    }
+                                }
+                            }
+                          - width  = 24
+                          - xPos   = 24
+                          - yPos   = 48
+                        },
+                      - {
+                          - height = 16
+                          - widget = {
+                              - title   = "Saturation: memory used (non-evictable) / memory requested, per container"
+                              - xyChart = {
+                                  - dataSets = [
+                                      - {
+                                          - plotType        = "LINE"
+                                          - targetAxis      = "Y1"
+                                          - timeSeriesQuery = {
+                                              - prometheusQuery = "max by (container_name) (kubernetes_io:container_memory_used_bytes{namespace_name=\"messaging\", memory_type=\"non-evictable\"}) / max by (container_name) (kubernetes_io:container_memory_request_bytes{namespace_name=\"messaging\"})"
+                                            }
+                                        },
+                                    ]
+                                  - yAxis    = {
+                                      - label = "ratio"
+                                      - scale = "LINEAR"
+                                    }
+                                }
+                            }
+                          - width  = 24
+                          - yPos   = 64
+                        },
+                    ]
+                }
+              - name         = "projects/PROJECT_NUMBER/dashboards/id-01"
+            }
+        ) -> null
+      - id             = "projects/PROJECT_NUMBER/dashboards/id-01" -> null
+      - project        = "PROJECT_ID" -> null
+    }
+
+  # module.firestore.google_firestore_database.main will be destroyed
+  - resource "google_firestore_database" "main" {
+      - app_engine_integration_mode       = "DISABLED" -> null
+      - concurrency_mode                  = "PESSIMISTIC" -> null
+      - database_edition                  = "STANDARD" -> null
+      - delete_protection_state           = "DELETE_PROTECTION_DISABLED" -> null
+      - deletion_policy                   = "DELETE" -> null
+      - earliest_version_time             = "2026-11-30T00:40:02.926862Z" -> null
+      - etag                              = "IKyG1ujHrpgDMPbB642trpgD" -> null
+      - id                                = "projects/PROJECT_ID/databases/messaging-dev" -> null
+      - location_id                       = "us-central1" -> null
+      - name                              = "messaging-dev" -> null
+      - point_in_time_recovery_enablement = "POINT_IN_TIME_RECOVERY_DISABLED" -> null
+      - project                           = "PROJECT_ID" -> null
+      - type                              = "FIRESTORE_NATIVE" -> null
+      - uid                               = "id-03" -> null
+      - version_retention_period          = "3600s" -> null
+        # (3 unchanged attributes hidden)
+    }
+
+  # module.gke.google_container_cluster.main will be destroyed
+  - resource "google_container_cluster" "main" {
+      - autopilot_privileged_admission           = [] -> null
+      - cluster_ipv4_cidr                        = "<ip>/16" -> null
+      - datapath_provider                        = "ADVANCED_DATAPATH" -> null
+      - default_max_pods_per_node                = 110 -> null
+      - deletion_policy                          = "DELETE" -> null
+      - deletion_protection                      = false -> null
+      - disable_l4_lb_firewall_reconciliation    = false -> null
+      - effective_labels                         = {
+          - "environment"                = "dev"
+          - "goog-terraform-provisioned" = "true"
+          - "managed-by"                 = "terraform"
+          - "project"                    = "messaging-platform"
+        } -> null
+      - enable_autopilot                         = true -> null
+      - enable_cilium_clusterwide_network_policy = false -> null
+      - enable_fqdn_network_policy               = false -> null
+      - enable_intranode_visibility              = true -> null
+      - enable_kubernetes_alpha                  = false -> null
+      - enable_l4_ilb_subsetting                 = false -> null
+      - enable_legacy_abac                       = false -> null
+      - enable_multi_networking                  = false -> null
+      - enable_shielded_nodes                    = true -> null
+      - enable_tpu                               = false -> null
+      - endpoint                                 = "<ip>" -> null
+      - id                                       = "projects/PROJECT_ID/locations/us-central1/clusters/messaging-dev-gke" -> null
+      - initial_node_count                       = 0 -> null
+      - label_fingerprint                        = "b6db42e8" -> null
+      - location                                 = "us-central1" -> null
+      - logging_service                          = "logging.googleapis.com/kubernetes" -> null
+      - master_version                           = "1.36.4-gke.2377000" -> null
+      - monitoring_service                       = "monitoring.googleapis.com/kubernetes" -> null
+      - name                                     = "messaging-dev-gke" -> null
+      - network                                  = "projects/PROJECT_ID/global/networks/messaging-dev-vpc" -> null
+      - networking_mode                          = "VPC_NATIVE" -> null
+      - node_locations                           = [
+          - "us-central1-a",
+          - "us-central1-b",
+          - "us-central1-c",
+          - "us-central1-f",
+        ] -> null
+      - node_version                             = "1.36.4-gke.2377000" -> null
+      - project                                  = "PROJECT_ID" -> null
+      - resource_labels                          = {} -> null
+      - self_link                                = "https://container.googleapis.com/v1beta1/projects/PROJECT_ID/locations/us-central1/clusters/messaging-dev-gke" -> null
+      - services_ipv4_cidr                       = "<ip>/20" -> null
+      - subnetwork                               = "projects/PROJECT_ID/regions/us-central1/subnetworks/messaging-dev-subnet" -> null
+      - terraform_labels                         = {
+          - "environment"                = "dev"
+          - "goog-terraform-provisioned" = "true"
+          - "managed-by"                 = "terraform"
+          - "project"                    = "messaging-platform"
+        } -> null
+        # (5 unchanged attributes hidden)
+
+      - addons_config {
+          - dns_cache_config {
+              - enabled = true -> null
+            }
+          - gce_persistent_disk_csi_driver_config {
+              - enabled = true -> null
+            }
+          - gcp_filestore_csi_driver_config {
+              - enabled = true -> null
+            }
+          - gcs_fuse_csi_driver_config {
+              - enabled = true -> null
+            }
+          - network_policy_config {
+              - disabled = true -> null
+            }
+          - node_readiness_config {
+              - enabled = false -> null
+            }
+          - parallelstore_csi_driver_config {
+              - enabled = true -> null
+            }
+          - stateful_ha_config {
+              - enabled = true -> null
+            }
+        }
+
+      - anonymous_authentication_config {
+          - mode = "LIMITED" -> null
+        }
+
+      - binary_authorization {
+          - enabled         = false -> null
+            # (1 unchanged attribute hidden)
+        }
+
+      - cluster_autoscaling {
+          - auto_provisioning_locations   = [] -> null
+          - autoscaling_profile           = "OPTIMIZE_UTILIZATION" -> null
+          - default_compute_class_enabled = false -> null
+          - enabled                       = true -> null
+
+          - auto_provisioning_defaults {
+              - disk_size         = 0 -> null
+              - image_type        = "COS_CONTAINERD" -> null
+              - oauth_scopes      = [
+                  - "https://www.googleapis.com/auth/devstorage.read_only",
+                  - "https://www.googleapis.com/auth/logging.write",
+                  - "https://www.googleapis.com/auth/monitoring",
+                  - "https://www.googleapis.com/auth/service.management.readonly",
+                  - "https://www.googleapis.com/auth/servicecontrol",
+                  - "https://www.googleapis.com/auth/trace.append",
+                ] -> null
+              - service_account   = "default" -> null
+                # (3 unchanged attributes hidden)
+
+              - management {
+                  - auto_repair     = true -> null
+                  - auto_upgrade    = true -> null
+                  - upgrade_options = [] -> null
+                }
+
+              - upgrade_settings {
+                  - max_surge       = 1 -> null
+                  - max_unavailable = 0 -> null
+                  - strategy        = "SURGE" -> null
+                }
+            }
+
+          - resource_limits {
+              - maximum       = 1000000000 -> null
+              - minimum       = 0 -> null
+              - resource_type = "cpu" -> null
+            }
+          - resource_limits {
+              - maximum       = 1000000000 -> null
+              - minimum       = 0 -> null
+              - resource_type = "memory" -> null
+            }
+          - resource_limits {
+              - maximum       = 1000000000 -> null
+              - minimum       = 0 -> null
+              - resource_type = "nvidia-tesla-t4" -> null
+            }
+          - resource_limits {
+              - maximum       = 1000000000 -> null
+              - minimum       = 0 -> null
+              - resource_type = "nvidia-tesla-a100" -> null
+            }
+        }
+
+      - cluster_telemetry {
+          - type = "ENABLED" -> null
+        }
+
+      - control_plane_endpoints_config {
+          - dns_endpoint_config {
+              - allow_external_traffic    = false -> null
+              - enable_k8s_certs_via_dns  = false -> null
+              - enable_k8s_tokens_via_dns = false -> null
+              - endpoint                  = "gke-00b2cf42441f4928abc8cf9bbe4cff731a37-PROJECT_NUMBER.us-central1.gke.goog" -> null
+            }
+          - ip_endpoints_config {
+              - enabled = true -> null
+            }
+        }
+
+      - database_encryption {
+          - state    = "DECRYPTED" -> null
+            # (1 unchanged attribute hidden)
+        }
+
+      - default_snat_status {
+          - disabled = false -> null
+        }
+
+      - dns_config {
+          - cluster_dns                   = "CLOUD_DNS" -> null
+          - cluster_dns_domain            = "cluster.local" -> null
+          - cluster_dns_scope             = "CLUSTER_SCOPE" -> null
+            # (1 unchanged attribute hidden)
+        }
+
+      - enterprise_config {
+          - cluster_tier = "STANDARD" -> null
+            # (1 unchanged attribute hidden)
+        }
+
+      - gateway_api_config {
+          - channel = "CHANNEL_STANDARD" -> null
+        }
+
+      - ip_allocation_policy {
+          - cluster_ipv4_cidr_block       = "<ip>/16" -> null
+          - cluster_secondary_range_name  = "pods" -> null
+          - services_ipv4_cidr_block      = "<ip>/20" -> null
+          - services_secondary_range_name = "services" -> null
+          - stack_type                    = "IPV4" -> null
+
+          - network_tier_config {
+              - network_tier = "NETWORK_TIER_DEFAULT" -> null
+            }
+
+          - pod_cidr_overprovision_config {
+              - disabled = false -> null
+            }
+        }
+
+      - logging_config {
+          - enable_components = [
+              - "SYSTEM_COMPONENTS",
+              - "WORKLOADS",
+            ] -> null
+        }
+
+      - managed_opentelemetry_config {
+          - scope = "COLLECTION_AND_INSTRUMENTATION_COMPONENTS" -> null
+        }
+
+      - master_auth {
+          - cluster_ca_certificate = "LS0tLS1CRUdJTiBDRVJUSUZJQ0FURS0tLS0tCk1JSUVMRENDQXBTZ0F3SUJBZ0lRRjVhWWl1U3QwUDdWaHo3RkxBUjBhREFOQmdrcWhraUc5dzBCQVFzRkFEQXYKTVMwd0t3WURWUVFERXlRM01XSXlNamM0WlMwMFltTmxMVFJpTVdFdE9ETTVPQzB6TjJVd1pUQTBNMlpsWVdNdwpJQmNOTWpZeE1USTVNakkwTVRBeVdoZ1BNakExTmpFeE1qRXlNelF4TURKYU1DOHhMVEFyQmdOVkJBTVRKRGN4CllqSXlOemhsTFRSaVkyVXROR0l4WVMwNE16azRMVE0zWlRCbE1EUXpabVZoWXpDQ0FhSXdEUVlKS29aSWh2Y04KQVFFQkJRQURnZ0dQQURDQ0FZb0NnZ0dCQUtINWlWUnBlQjZXWG9raTVtdVpJaTRScjJRU2NSd2xGMVpyUUgvNAp0SFV4dDVvNW5MVmdkUXRvbUh3YTFEVjdyK1FUcjdjVU9kV3VkQ0RaNG5jT3dCakVxVFZkbXBOUHBwcTdnUjR6CnhqV3ludlhPUG5mVFB3aWVXSXhLRjNRVjFjMzRncnpOcG5EVk1xTkcwektWQ0Myd2dsckFTNHpEaWhHVjJGQzcKeko2c0RnUTdXbG5MdU5VZnp0V0xjWkVXbExrQStUV1RhSW9SbnI2MXJtd1RXWUV4cjlKQkVTRzJVckloWVZpUApoOTQxSVd4Tm5oNnh2eE1MUitDVmMzQUIvNzNTRW1tc3dyQ1diTHZub3RmNFQ2aE56UjFFN1U5Q3RMVGRJOUdwClZVK3Z2MDJlQXhaLzQwOFVLRnhsdWFTODNXWER3eTdxMktsNXdHK0JkZlUxc0k0QmFXaUJDTHU4Sno1NFJBSmUKelIvQWt6MVpFejA4VC9vT0kweWk1ckxtNGY1bUFpVjRsL0VSNS9Ld0NHUnkwa3V6RnJPZ2R0QmVGMVdnWS9pZAo5dVJpNVg5TGZvRnVpS1IyaVEyUkN4TmtCT2NtQ3ZMWHUxUnMwNDQwSXZ5NWJ2VU51bHpHVGx5VjRHU3B0eVFCCk5IaXhCUFBPTEozTDlZdHdqS1JWNCs3QUN3SURBUUFCbzBJd1FEQU9CZ05WSFE4QkFmOEVCQU1DQWdRd0R3WUQKVlIwVEFRSC9CQVV3QXdFQi96QWRCZ05WSFE0RUZnUVVjdDZBb0h6SUc0bXVlQnlMZ2k5MmlBVjk4aWN3RFFZSgpLb1pJaHZjTkFRRUxCUUFEZ2dHQkFKQXlXSzY3YmFMdGc2RVpTUUh6VForWk9pMGNmdkxKZVorQlBmOEVjdDZwCklWb2hNUHpBU3dsRFJqUCsvREcrcTF3bjE4U2d2YzMrVTVjZE5mVGk1RHVqQ250ZG9nWmFXOGRqMmpjWXRzZWkKOFMvOGVTdDFCOXNXakVKU3E5eTFtT1FOa3dRMTJFeHJMQmpRWGFCem5YNTBhY2V1SFU4bjhSWXJWaVBYQzhvWQpKcHJsV3pBOGU2SkVncHErTHZhenVwTFRHMVo2TzZBelpJWWhWK3dpNUpKeCtleGFvZ0s5T01Mc1ZhUTZ6dis4CldLNkxNVTlFOFZ0bTNISkxDUGYzRjJhc21WTUtLMlRmdmxFQjh1YW85MExraVIyL0RqdGplUTI4MzlLTDYwT1MKcWJDNGtxSEZoU1A3VmIzaEMwVTVFR09TZTR0dkhOY3g2ZTVLcEcyVFZ5UmFTTkhkRmYvOTM3cXZMaXYvR1RSMAo4cWhPSjh6UXdCQkVwbGc1WGkvdXNiYkltL0p3OVBHVHNvSTdpZG4yZENib3N2dlVSa2dsVG43TVZQcjBIcVpEClExWkVnaHpXeFpudm1OZitmWGptTXFuZHBuYU1aR2ZGSk8rT0ZlcStqcE1QcXY5dUFpdng2b2pScEhWc2F6SFEKYnR2TTI5cmlaZjY4VXl2K0ZCRDhzdz09Ci0tLS0tRU5EIENFUlRJRklDQVRFLS0tLS0K" -> null
+            # (2 unchanged attributes hidden)
+
+          - client_certificate_config {
+              - issue_client_certificate = false -> null
+            }
+        }
+
+      - master_authorized_networks_config {
+          - gcp_public_cidrs_access_enabled      = true -> null
+          - private_endpoint_enforcement_enabled = false -> null
+
+          - cidr_blocks {
+              - cidr_block   = "<ip>/32" -> null
+              - display_name = "operator" -> null
+            }
+        }
+
+      - monitoring_config {
+          - enable_components = [
+              - "CADVISOR",
+              - "DAEMONSET",
+              - "DCGM",
+              - "DEPLOYMENT",
+              - "HPA",
+              - "JOBSET",
+              - "KUBELET",
+              - "POD",
+              - "STATEFULSET",
+              - "STORAGE",
+              - "SYSTEM_COMPONENTS",
+            ] -> null
+
+          - advanced_datapath_observability_config {
+              - enable_metrics = true -> null
+              - enable_relay   = false -> null
+            }
+
+          - managed_prometheus {
+              - enabled = true -> null
+            }
+        }
+
+      - network_policy {
+          - enabled  = false -> null
+          - provider = "PROVIDER_UNSPECIFIED" -> null
+        }
+
+      - node_config {
+          - disk_size_gb                = 100 -> null
+          - disk_type                   = "pd-balanced" -> null
+          - effective_taints            = [] -> null
+          - enable_confidential_storage = false -> null
+          - flex_start                  = false -> null
+          - image_type                  = "COS_CONTAINERD" -> null
+          - labels                      = {} -> null
+          - local_ssd_count             = 0 -> null
+          - logging_variant             = "DEFAULT" -> null
+          - machine_type                = "ek-standard-8" -> null
+          - metadata                    = {
+              - "disable-legacy-endpoints" = "true"
+            } -> null
+          - oauth_scopes                = [
+              - "https://www.googleapis.com/auth/devstorage.read_only",
+              - "https://www.googleapis.com/auth/logging.write",
+              - "https://www.googleapis.com/auth/monitoring",
+              - "https://www.googleapis.com/auth/service.management.readonly",
+              - "https://www.googleapis.com/auth/servicecontrol",
+              - "https://www.googleapis.com/auth/trace.append",
+            ] -> null
+          - preemptible                 = false -> null
+          - resource_labels             = {
+              - "goog-gke-node-pool-provisioning-model" = "on-demand"
+            } -> null
+          - resource_manager_tags       = {} -> null
+          - service_account             = "default" -> null
+          - spot                        = false -> null
+          - storage_pools               = [] -> null
+          - tags                        = [] -> null
+            # (6 unchanged attributes hidden)
+
+          - boot_disk {
+              - disk_type              = "pd-balanced" -> null
+              - provisioned_iops       = 0 -> null
+              - provisioned_throughput = 0 -> null
+              - size_gb                = 100 -> null
+            }
+
+          - gcfs_config {
+              - enabled = true -> null
+            }
+
+          - gvnic {
+              - enabled = true -> null
+            }
+
+          - kubelet_config {
+              - allowed_unsafe_sysctls                      = [] -> null
+              - container_log_max_files                     = 0 -> null
+              - cpu_cfs_quota                               = false -> null
+              - eviction_max_pod_grace_period_seconds       = 0 -> null
+              - image_gc_high_threshold_percent             = 0 -> null
+              - image_gc_low_threshold_percent              = 0 -> null
+              - insecure_kubelet_readonly_port_enabled      = "FALSE" -> null
+              - max_parallel_image_pulls                    = 2 -> null
+              - pod_pids_limit                              = 0 -> null
+              - shutdown_grace_period_critical_pods_seconds = 0 -> null
+              - shutdown_grace_period_seconds               = 0 -> null
+              - single_process_oom_kill                     = false -> null
+                # (5 unchanged attributes hidden)
+            }
+
+          - node_image_config {
+              - image         = "gke-1364-gke2377000-cos-129-19506-505-8-c-pre" -> null
+              - image_project = "gke-node-images" -> null
+            }
+
+          - reservation_affinity {
+              - consume_reservation_type = "NO_RESERVATION" -> null
+              - values                   = [] -> null
+                # (1 unchanged attribute hidden)
+            }
+
+          - shielded_instance_config {
+              - enable_integrity_monitoring = true -> null
+              - enable_secure_boot          = true -> null
+            }
+
+          - windows_node_config {
+                # (1 unchanged attribute hidden)
+            }
+
+          - workload_metadata_config {
+              - mode = "GKE_METADATA" -> null
+            }
+        }
+
+      - node_creation_config {
+          - node_creation_mode = "VIA_KUBELET" -> null
+        }
+
+      - node_pool {
+          - ignore_node_count_changes   = false -> null
+          - initial_node_count          = 0 -> null
+          - instance_group_urls         = [] -> null
+          - managed_instance_group_urls = [] -> null
+          - max_pods_per_node           = 64 -> null
+          - name                        = "nap-s92jfbwy" -> null
+          - node_count                  = 0 -> null
+          - node_locations              = [
+              - "us-central1-a",
+              - "us-central1-b",
+              - "us-central1-c",
+              - "us-central1-f",
+            ] -> null
+          - version                     = "1.36.4-gke.2377000" -> null
+            # (1 unchanged attribute hidden)
+
+          - autoscaling {
+              - location_policy      = "BALANCED" -> null
+              - max_node_count       = 1000 -> null
+              - min_node_count       = 0 -> null
+              - total_max_node_count = 0 -> null
+              - total_min_node_count = 0 -> null
+            }
+
+          - management {
+              - auto_repair  = true -> null
+              - auto_upgrade = true -> null
+            }
+
+          - network_config {
+              - create_pod_range            = false -> null
+              - enable_private_nodes        = false -> null
+              - pod_ipv4_cidr_block         = "<ip>/16" -> null
+              - pod_range                   = "pods" -> null
+              - subnetwork                  = "projects/PROJECT_ID/regions/us-central1/subnetworks/messaging-dev-subnet" -> null
+                # (1 unchanged attribute hidden)
+            }
+
+          - node_config {
+              - disk_size_gb                = 100 -> null
+              - disk_type                   = "pd-balanced" -> null
+              - effective_taints            = [] -> null
+              - enable_confidential_storage = false -> null
+              - flex_start                  = false -> null
+              - image_type                  = "COS_CONTAINERD" -> null
+              - labels                      = {} -> null
+              - local_ssd_count             = 0 -> null
+              - logging_variant             = "DEFAULT" -> null
+              - machine_type                = "ek-standard-8" -> null
+              - metadata                    = {
+                  - "disable-legacy-endpoints" = "true"
+                } -> null
+              - oauth_scopes                = [
+                  - "https://www.googleapis.com/auth/devstorage.read_only",
+                  - "https://www.googleapis.com/auth/logging.write",
+                  - "https://www.googleapis.com/auth/monitoring",
+                  - "https://www.googleapis.com/auth/service.management.readonly",
+                  - "https://www.googleapis.com/auth/servicecontrol",
+                  - "https://www.googleapis.com/auth/trace.append",
+                ] -> null
+              - preemptible                 = false -> null
+              - resource_labels             = {
+                  - "goog-gke-node-pool-provisioning-model" = "on-demand"
+                } -> null
+              - resource_manager_tags       = {} -> null
+              - service_account             = "default" -> null
+              - spot                        = false -> null
+              - storage_pools               = [] -> null
+              - tags                        = [] -> null
+                # (6 unchanged attributes hidden)
+
+              - boot_disk {
+                  - disk_type              = "pd-balanced" -> null
+                  - provisioned_iops       = 0 -> null
+                  - provisioned_throughput = 0 -> null
+                  - size_gb                = 100 -> null
+                }
+
+              - gcfs_config {
+                  - enabled = true -> null
+                }
+
+              - gvnic {
+                  - enabled = true -> null
+                }
+
+              - kubelet_config {
+                  - allowed_unsafe_sysctls                      = [] -> null
+                  - container_log_max_files                     = 0 -> null
+                  - cpu_cfs_quota                               = false -> null
+                  - eviction_max_pod_grace_period_seconds       = 0 -> null
+                  - image_gc_high_threshold_percent             = 0 -> null
+                  - image_gc_low_threshold_percent              = 0 -> null
+                  - insecure_kubelet_readonly_port_enabled      = "FALSE" -> null
+                  - max_parallel_image_pulls                    = 2 -> null
+                  - pod_pids_limit                              = 0 -> null
+                  - shutdown_grace_period_critical_pods_seconds = 0 -> null
+                  - shutdown_grace_period_seconds               = 0 -> null
+                  - single_process_oom_kill                     = false -> null
+                    # (5 unchanged attributes hidden)
+                }
+
+              - node_image_config {
+                  - image         = "gke-1364-gke2377000-cos-129-19506-505-8-c-pre" -> null
+                  - image_project = "gke-node-images" -> null
+                }
+
+              - reservation_affinity {
+                  - consume_reservation_type = "NO_RESERVATION" -> null
+                  - values                   = [] -> null
+                    # (1 unchanged attribute hidden)
+                }
+
+              - shielded_instance_config {
+                  - enable_integrity_monitoring = true -> null
+                  - enable_secure_boot          = true -> null
+                }
+
+              - windows_node_config {
+                    # (1 unchanged attribute hidden)
+                }
+
+              - workload_metadata_config {
+                  - mode = "GKE_METADATA" -> null
+                }
+            }
+
+          - placement_policy {
+                # (3 unchanged attributes hidden)
+            }
+
+          - upgrade_settings {
+              - max_surge       = 1 -> null
+              - max_unavailable = 0 -> null
+              - strategy        = "SURGE" -> null
+            }
+        }
+
+      - node_pool_auto_config {
+          - resource_manager_tags = {} -> null
+
+          - node_kubelet_config {
+              - insecure_kubelet_readonly_port_enabled = "FALSE" -> null
+            }
+        }
+
+      - node_pool_defaults {
+          - node_config_defaults {
+              - insecure_kubelet_readonly_port_enabled = "FALSE" -> null
+              - logging_variant                        = "DEFAULT" -> null
+
+              - gcfs_config {
+                  - enabled = true -> null
+                }
+            }
+        }
+
+      - notification_config {
+          - pubsub {
+              - enabled = false -> null
+                # (1 unchanged attribute hidden)
+            }
+        }
+
+      - pod_autoscaling {
+          - hpa_profile = "PERFORMANCE" -> null
+        }
+
+      - pod_security_policy_config {
+          - enabled = false -> null
+        }
+
+      - private_cluster_config {
+          - enable_private_endpoint     = false -> null
+          - enable_private_nodes        = false -> null
+          - private_endpoint            = "<ip>" -> null
+          - public_endpoint             = "<ip>" -> null
+            # (3 unchanged attributes hidden)
+
+          - master_global_access_config {
+              - enabled = false -> null
+            }
+        }
+
+      - protect_config {
+          - workload_vulnerability_mode = "WORKLOAD_VULNERABILITY_MODE_UNSPECIFIED" -> null
+
+          - workload_config {
+              - audit_mode = "BASIC" -> null
+            }
+        }
+
+      - rbac_binding_config {
+          - enable_insecure_binding_system_authenticated   = false -> null
+          - enable_insecure_binding_system_unauthenticated = false -> null
+        }
+
+      - release_channel {
+          - channel = "REGULAR" -> null
+        }
+
+      - secret_manager_config {
+          - enabled = false -> null
+        }
+
+      - secret_sync_config {
+          - enabled = false -> null
+        }
+
+      - security_posture_config {
+          - mode               = "BASIC" -> null
+          - vulnerability_mode = "VULNERABILITY_MODE_UNSPECIFIED" -> null
+        }
+
+      - service_external_ips_config {
+          - enabled = false -> null
+        }
+
+      - vertical_pod_autoscaling {
+          - enabled = true -> null
+        }
+
+      - workload_identity_config {
+          - workload_pool = "PROJECT_ID.svc.id.goog" -> null
+        }
+    }
+
+  # module.kafka.google_managed_kafka_cluster.main will be destroyed
+  - resource "google_managed_kafka_cluster" "main" {
+      - cluster_id       = "messaging-dev-kafka" -> null
+      - create_time      = "2026-11-29T23:41:00.825734035Z" -> null
+      - effective_labels = {
+          - "environment"                = "dev"
+          - "goog-terraform-provisioned" = "true"
+          - "managed-by"                 = "terraform"
+          - "project"                    = "messaging-platform"
+        } -> null
+      - id               = "projects/PROJECT_ID/locations/us-central1/clusters/messaging-dev-kafka" -> null
+      - labels           = {} -> null
+      - location         = "us-central1" -> null
+      - name             = "projects/PROJECT_ID/locations/us-central1/clusters/messaging-dev-kafka" -> null
+      - project          = "PROJECT_ID" -> null
+      - state            = "ACTIVE" -> null
+      - terraform_labels = {
+          - "environment"                = "dev"
+          - "goog-terraform-provisioned" = "true"
+          - "managed-by"                 = "terraform"
+          - "project"                    = "messaging-platform"
+        } -> null
+      - update_time      = "2026-11-30T01:11:47.875820795Z" -> null
+
+      - capacity_config {
+          - memory_bytes = "3221225472" -> null
+          - vcpu_count   = "3" -> null
+        }
+
+      - gcp_config {
+            # (1 unchanged attribute hidden)
+
+          - access_config {
+              - network_configs {
+                  - subnet = "projects/PROJECT_ID/regions/us-central1/subnetworks/messaging-dev-subnet" -> null
+                }
+            }
+        }
+
+      - rebalance_config {
+          - mode = "NO_REBALANCE" -> null
+        }
+
+      - tls_config {
+            # (1 unchanged attribute hidden)
+
+          - trust_config {
+            }
+        }
+    }
+
+  # module.memorystore.google_redis_instance.main will be destroyed
+  - resource "google_redis_instance" "main" {
+      - auth_enabled                = true -> null
+      - auth_string                 = (sensitive value) -> null
+      - authorized_network          = "projects/PROJECT_ID/global/networks/messaging-dev-vpc" -> null
+      - connect_mode                = "PRIVATE_SERVICE_ACCESS" -> null
+      - create_time                 = "2026-11-29T23:41:44.106565704Z" -> null
+      - current_location_id         = "us-central1-f" -> null
+      - effective_labels            = {
+          - "environment"                = "dev"
+          - "goog-terraform-provisioned" = "true"
+          - "managed-by"                 = "terraform"
+          - "project"                    = "messaging-platform"
+        } -> null
+      - effective_reserved_ip_range = "<ip>/29" -> null
+      - host                        = "<ip>" -> null
+      - id                          = "projects/PROJECT_ID/locations/us-central1/instances/messaging-dev-redis" -> null
+      - labels                      = {} -> null
+      - location_id                 = "us-central1-f" -> null
+      - maintenance_schedule        = [] -> null
+      - maintenance_version         = "20261105_00_00" -> null
+      - memory_size_gb              = 1 -> null
+      - name                        = "messaging-dev-redis" -> null
+      - nodes                       = [
+          - {
+              - id   = "node-0"
+              - zone = "us-central1-f"
+            },
+        ] -> null
+      - persistence_iam_identity    = "serviceAccount:<email>" -> null
+      - port                        = 6379 -> null
+      - project                     = "PROJECT_ID" -> null
+      - read_endpoint_port          = 0 -> null
+      - read_replicas_mode          = "READ_REPLICAS_DISABLED" -> null
+      - redis_configs               = {} -> null
+      - redis_version               = "REDIS_7_0" -> null
+      - region                      = "us-central1" -> null
+      - replica_count               = 0 -> null
+      - reserved_ip_range           = "messaging-dev-psa" -> null
+      - server_ca_certs             = [] -> null
+      - terraform_labels            = {
+          - "environment"                = "dev"
+          - "goog-terraform-provisioned" = "true"
+          - "managed-by"                 = "terraform"
+          - "project"                    = "messaging-platform"
+        } -> null
+      - tier                        = "BASIC" -> null
+      - transit_encryption_mode     = "DISABLED" -> null
+        # (5 unchanged attributes hidden)
+
+      - persistence_config {
+          - persistence_mode        = "DISABLED" -> null
+            # (3 unchanged attributes hidden)
+        }
+    }
+
+  # module.networking.google_compute_global_address.private_service_access will be destroyed
+  - resource "google_compute_global_address" "private_service_access" {
+      - address            = "<ip>" -> null
+      - address_type       = "INTERNAL" -> null
+      - creation_timestamp = "2026-11-29T15:40:39.158-08:00" -> null
+      - effective_labels   = {
+          - "environment"                = "dev"
+          - "goog-terraform-provisioned" = "true"
+          - "managed-by"                 = "terraform"
+          - "project"                    = "messaging-platform"
+        } -> null
+      - id                 = "projects/PROJECT_ID/global/addresses/messaging-dev-psa" -> null
+      - label_fingerprint  = "Jks1xAQ44hY=" -> null
+      - labels             = {} -> null
+      - name               = "messaging-dev-psa" -> null
+      - network            = "https://www.googleapis.com/compute/v1/projects/PROJECT_ID/global/networks/messaging-dev-vpc" -> null
+      - prefix_length      = 16 -> null
+      - project            = "PROJECT_ID" -> null
+      - purpose            = "VPC_PEERING" -> null
+      - self_link          = "https://www.googleapis.com/compute/v1/projects/PROJECT_ID/global/addresses/messaging-dev-psa" -> null
+      - terraform_labels   = {
+          - "environment"                = "dev"
+          - "goog-terraform-provisioned" = "true"
+          - "managed-by"                 = "terraform"
+          - "project"                    = "messaging-platform"
+        } -> null
+        # (2 unchanged attributes hidden)
+    }
+
+  # module.networking.google_compute_network.main will be destroyed
+  - resource "google_compute_network" "main" {
+      - auto_create_subnetworks                   = false -> null
+      - bgp_always_compare_med                    = false -> null
+      - bgp_best_path_selection_mode              = "LEGACY" -> null
+      - delete_default_routes_on_create           = false -> null
+      - enable_ula_internal_ipv6                  = false -> null
+      - id                                        = "projects/PROJECT_ID/global/networks/messaging-dev-vpc" -> null
+      - mtu                                       = 0 -> null
+      - name                                      = "messaging-dev-vpc" -> null
+      - network_firewall_policy_enforcement_order = "AFTER_CLASSIC_FIREWALL" -> null
+      - network_id                                = "1058074069819263236" -> null
+      - numeric_id                                = "1058074069819263236" -> null
+      - project                                   = "PROJECT_ID" -> null
+      - routing_mode                              = "REGIONAL" -> null
+      - self_link                                 = "https://www.googleapis.com/compute/v1/projects/PROJECT_ID/global/networks/messaging-dev-vpc" -> null
+        # (5 unchanged attributes hidden)
+    }
+
+  # module.networking.google_compute_router.main will be destroyed
+  - resource "google_compute_router" "main" {
+      - creation_timestamp            = "2026-11-29T15:40:39.167-08:00" -> null
+      - encrypted_interconnect_router = false -> null
+      - id                            = "projects/PROJECT_ID/regions/us-central1/routers/messaging-dev-router" -> null
+      - name                          = "messaging-dev-router" -> null
+      - network                       = "https://www.googleapis.com/compute/v1/projects/PROJECT_ID/global/networks/messaging-dev-vpc" -> null
+      - project                       = "PROJECT_ID" -> null
+      - region                        = "us-central1" -> null
+      - self_link                     = "https://www.googleapis.com/compute/v1/projects/PROJECT_ID/regions/us-central1/routers/messaging-dev-router" -> null
+        # (1 unchanged attribute hidden)
+    }
+
+  # module.networking.google_compute_router_nat.main will be destroyed
+  - resource "google_compute_router_nat" "main" {
+      - drain_nat_ips                        = [] -> null
+      - enable_dynamic_port_allocation       = false -> null
+      - enable_endpoint_independent_mapping  = false -> null
+      - endpoint_types                       = [
+          - "ENDPOINT_TYPE_VM",
+        ] -> null
+      - icmp_idle_timeout_sec                = 30 -> null
+      - id                                   = "PROJECT_ID/us-central1/messaging-dev-router/messaging-dev-nat" -> null
+      - max_ports_per_vm                     = 0 -> null
+      - min_ports_per_vm                     = 0 -> null
+      - name                                 = "messaging-dev-nat" -> null
+      - nat_ip_allocate_option               = "AUTO_ONLY" -> null
+      - nat_ips                              = [] -> null
+      - project                              = "PROJECT_ID" -> null
+      - region                               = "us-central1" -> null
+      - router                               = "messaging-dev-router" -> null
+      - source_subnetwork_ip_ranges_to_nat   = "ALL_SUBNETWORKS_ALL_IP_RANGES" -> null
+      - tcp_established_idle_timeout_sec     = 1200 -> null
+      - tcp_time_wait_timeout_sec            = 120 -> null
+      - tcp_transitory_idle_timeout_sec      = 30 -> null
+      - type                                 = "PUBLIC" -> null
+      - udp_idle_timeout_sec                 = 30 -> null
+        # (1 unchanged attribute hidden)
+
+      - log_config {
+          - enable = false -> null
+          - filter = "ERRORS_ONLY" -> null
+        }
+    }
+
+  # module.networking.google_compute_subnetwork.main will be destroyed
+  - resource "google_compute_subnetwork" "main" {
+      - creation_timestamp         = "2026-11-29T15:40:39.306-08:00" -> null
+      - enable_flow_logs           = false -> null
+      - gateway_address            = "<ip>" -> null
+      - id                         = "projects/PROJECT_ID/regions/us-central1/subnetworks/messaging-dev-subnet" -> null
+      - ip_cidr_range              = "<ip>/20" -> null
+      - name                       = "messaging-dev-subnet" -> null
+      - network                    = "https://www.googleapis.com/compute/v1/projects/PROJECT_ID/global/networks/messaging-dev-vpc" -> null
+      - private_ip_google_access   = true -> null
+      - private_ipv6_google_access = "DISABLE_GOOGLE_ACCESS" -> null
+      - project                    = "PROJECT_ID" -> null
+      - purpose                    = "PRIVATE" -> null
+      - region                     = "us-central1" -> null
+      - self_link                  = "https://www.googleapis.com/compute/v1/projects/PROJECT_ID/regions/us-central1/subnetworks/messaging-dev-subnet" -> null
+      - stack_type                 = "IPV4_ONLY" -> null
+      - subnetwork_id              = 7041283243397679384 -> null
+        # (9 unchanged attributes hidden)
+
+      - secondary_ip_range {
+          - ip_cidr_range           = "<ip>/16" -> null
+          - range_name              = "pods" -> null
+            # (1 unchanged attribute hidden)
+        }
+      - secondary_ip_range {
+          - ip_cidr_range           = "<ip>/20" -> null
+          - range_name              = "services" -> null
+            # (1 unchanged attribute hidden)
+        }
+    }
+
+  # module.networking.google_service_networking_connection.private_service_access will be destroyed
+  - resource "google_service_networking_connection" "private_service_access" {
+      - id                      = "projects%2FPROJECT_ID%2Fglobal%2Fnetworks%2Fmessaging-dev-vpc:servicenetworking.googleapis.com" -> null
+      - network                 = "projects/PROJECT_ID/global/networks/messaging-dev-vpc" -> null
+      - peering                 = "servicenetworking-googleapis-com" -> null
+      - reserved_peering_ranges = [
+          - "messaging-dev-psa",
+        ] -> null
+      - service                 = "servicenetworking.googleapis.com" -> null
+    }
+
+  # module.project_services.google_project_service.this["artifactregistry.googleapis.com"] will be destroyed
+  - resource "google_project_service" "this" {
+      - disable_on_destroy = false -> null
+      - id                 = "PROJECT_ID/artifactregistry.googleapis.com" -> null
+      - project            = "PROJECT_ID" -> null
+      - service            = "artifactregistry.googleapis.com" -> null
+    }
+
+  # module.project_services.google_project_service.this["billingbudgets.googleapis.com"] will be destroyed
+  - resource "google_project_service" "this" {
+      - disable_on_destroy = false -> null
+      - id                 = "PROJECT_ID/billingbudgets.googleapis.com" -> null
+      - project            = "PROJECT_ID" -> null
+      - service            = "billingbudgets.googleapis.com" -> null
+    }
+
+  # module.project_services.google_project_service.this["cloudresourcemanager.googleapis.com"] will be destroyed
+  - resource "google_project_service" "this" {
+      - disable_on_destroy = false -> null
+      - id                 = "PROJECT_ID/cloudresourcemanager.googleapis.com" -> null
+      - project            = "PROJECT_ID" -> null
+      - service            = "cloudresourcemanager.googleapis.com" -> null
+    }
+
+  # module.project_services.google_project_service.this["compute.googleapis.com"] will be destroyed
+  - resource "google_project_service" "this" {
+      - disable_on_destroy = false -> null
+      - id                 = "PROJECT_ID/compute.googleapis.com" -> null
+      - project            = "PROJECT_ID" -> null
+      - service            = "compute.googleapis.com" -> null
+    }
+
+  # module.project_services.google_project_service.this["container.googleapis.com"] will be destroyed
+  - resource "google_project_service" "this" {
+      - disable_on_destroy = false -> null
+      - id                 = "PROJECT_ID/container.googleapis.com" -> null
+      - project            = "PROJECT_ID" -> null
+      - service            = "container.googleapis.com" -> null
+    }
+
+  # module.project_services.google_project_service.this["firestore.googleapis.com"] will be destroyed
+  - resource "google_project_service" "this" {
+      - disable_on_destroy = false -> null
+      - id                 = "PROJECT_ID/firestore.googleapis.com" -> null
+      - project            = "PROJECT_ID" -> null
+      - service            = "firestore.googleapis.com" -> null
+    }
+
+  # module.project_services.google_project_service.this["iam.googleapis.com"] will be destroyed
+  - resource "google_project_service" "this" {
+      - disable_on_destroy = false -> null
+      - id                 = "PROJECT_ID/iam.googleapis.com" -> null
+      - project            = "PROJECT_ID" -> null
+      - service            = "iam.googleapis.com" -> null
+    }
+
+  # module.project_services.google_project_service.this["logging.googleapis.com"] will be destroyed
+  - resource "google_project_service" "this" {
+      - disable_on_destroy = false -> null
+      - id                 = "PROJECT_ID/logging.googleapis.com" -> null
+      - project            = "PROJECT_ID" -> null
+      - service            = "logging.googleapis.com" -> null
+    }
+
+  # module.project_services.google_project_service.this["managedkafka.googleapis.com"] will be destroyed
+  - resource "google_project_service" "this" {
+      - disable_on_destroy = false -> null
+      - id                 = "PROJECT_ID/managedkafka.googleapis.com" -> null
+      - project            = "PROJECT_ID" -> null
+      - service            = "managedkafka.googleapis.com" -> null
+    }
+
+  # module.project_services.google_project_service.this["monitoring.googleapis.com"] will be destroyed
+  - resource "google_project_service" "this" {
+      - disable_on_destroy = false -> null
+      - id                 = "PROJECT_ID/monitoring.googleapis.com" -> null
+      - project            = "PROJECT_ID" -> null
+      - service            = "monitoring.googleapis.com" -> null
+    }
+
+  # module.project_services.google_project_service.this["redis.googleapis.com"] will be destroyed
+  - resource "google_project_service" "this" {
+      - disable_on_destroy = false -> null
+      - id                 = "PROJECT_ID/redis.googleapis.com" -> null
+      - project            = "PROJECT_ID" -> null
+      - service            = "redis.googleapis.com" -> null
+    }
+
+  # module.project_services.google_project_service.this["secretmanager.googleapis.com"] will be destroyed
+  - resource "google_project_service" "this" {
+      - disable_on_destroy = false -> null
+      - id                 = "PROJECT_ID/secretmanager.googleapis.com" -> null
+      - project            = "PROJECT_ID" -> null
+      - service            = "secretmanager.googleapis.com" -> null
+    }
+
+  # module.project_services.google_project_service.this["servicenetworking.googleapis.com"] will be destroyed
+  - resource "google_project_service" "this" {
+      - disable_on_destroy = false -> null
+      - id                 = "PROJECT_ID/servicenetworking.googleapis.com" -> null
+      - project            = "PROJECT_ID" -> null
+      - service            = "servicenetworking.googleapis.com" -> null
+    }
+
+  # module.secrets.google_secret_manager_secret.auth["current_key_id"] will be destroyed
+  - resource "google_secret_manager_secret" "auth" {
+      - annotations           = {} -> null
+      - create_time           = "2026-11-29T23:40:27.823694Z" -> null
+      - deletion_protection   = false -> null
+      - effective_annotations = {} -> null
+      - effective_labels      = {
+          - "environment"                = "dev"
+          - "goog-terraform-provisioned" = "true"
+          - "managed-by"                 = "terraform"
+          - "project"                    = "messaging-platform"
+        } -> null
+      - id                    = "projects/PROJECT_ID/secrets/jwt-current-key-id" -> null
+      - labels                = {} -> null
+      - name                  = "projects/PROJECT_NUMBER/secrets/jwt-current-key-id" -> null
+      - project               = "PROJECT_ID" -> null
+      - secret_id             = "jwt-current-key-id" -> null
+      - terraform_labels      = {
+          - "environment"                = "dev"
+          - "goog-terraform-provisioned" = "true"
+          - "managed-by"                 = "terraform"
+          - "project"                    = "messaging-platform"
+        } -> null
+      - version_aliases       = {} -> null
+        # (2 unchanged attributes hidden)
+
+      - replication {
+          - auto {
+            }
+        }
+    }
+
+  # module.secrets.google_secret_manager_secret.auth["otp_pepper"] will be destroyed
+  - resource "google_secret_manager_secret" "auth" {
+      - annotations           = {} -> null
+      - create_time           = "2026-11-29T23:40:27.822910Z" -> null
+      - deletion_protection   = false -> null
+      - effective_annotations = {} -> null
+      - effective_labels      = {
+          - "environment"                = "dev"
+          - "goog-terraform-provisioned" = "true"
+          - "managed-by"                 = "terraform"
+          - "project"                    = "messaging-platform"
+        } -> null
+      - id                    = "projects/PROJECT_ID/secrets/otp-pepper" -> null
+      - labels                = {} -> null
+      - name                  = "projects/PROJECT_NUMBER/secrets/otp-pepper" -> null
+      - project               = "PROJECT_ID" -> null
+      - secret_id             = "otp-pepper" -> null
+      - terraform_labels      = {
+          - "environment"                = "dev"
+          - "goog-terraform-provisioned" = "true"
+          - "managed-by"                 = "terraform"
+          - "project"                    = "messaging-platform"
+        } -> null
+      - version_aliases       = {} -> null
+        # (2 unchanged attributes hidden)
+
+      - replication {
+          - auto {
+            }
+        }
+    }
+
+  # module.secrets.google_secret_manager_secret.auth["public_key"] will be destroyed
+  - resource "google_secret_manager_secret" "auth" {
+      - annotations           = {} -> null
+      - create_time           = "2026-11-29T23:40:27.820637Z" -> null
+      - deletion_protection   = false -> null
+      - effective_annotations = {} -> null
+      - effective_labels      = {
+          - "environment"                = "dev"
+          - "goog-terraform-provisioned" = "true"
+          - "managed-by"                 = "terraform"
+          - "project"                    = "messaging-platform"
+        } -> null
+      - id                    = "projects/PROJECT_ID/secrets/jwt-public-key-primary" -> null
+      - labels                = {} -> null
+      - name                  = "projects/PROJECT_NUMBER/secrets/jwt-public-key-primary" -> null
+      - project               = "PROJECT_ID" -> null
+      - secret_id             = "jwt-public-key-primary" -> null
+      - terraform_labels      = {
+          - "environment"                = "dev"
+          - "goog-terraform-provisioned" = "true"
+          - "managed-by"                 = "terraform"
+          - "project"                    = "messaging-platform"
+        } -> null
+      - version_aliases       = {} -> null
+        # (2 unchanged attributes hidden)
+
+      - replication {
+          - auto {
+            }
+        }
+    }
+
+  # module.secrets.google_secret_manager_secret.auth["signing_key"] will be destroyed
+  - resource "google_secret_manager_secret" "auth" {
+      - annotations           = {} -> null
+      - create_time           = "2026-11-29T23:40:27.816463Z" -> null
+      - deletion_protection   = false -> null
+      - effective_annotations = {} -> null
+      - effective_labels      = {
+          - "environment"                = "dev"
+          - "goog-terraform-provisioned" = "true"
+          - "managed-by"                 = "terraform"
+          - "project"                    = "messaging-platform"
+        } -> null
+      - id                    = "projects/PROJECT_ID/secrets/jwt-signing-key-primary" -> null
+      - labels                = {} -> null
+      - name                  = "projects/PROJECT_NUMBER/secrets/jwt-signing-key-primary" -> null
+      - project               = "PROJECT_ID" -> null
+      - secret_id             = "jwt-signing-key-primary" -> null
+      - terraform_labels      = {
+          - "environment"                = "dev"
+          - "goog-terraform-provisioned" = "true"
+          - "managed-by"                 = "terraform"
+          - "project"                    = "messaging-platform"
+        } -> null
+      - version_aliases       = {} -> null
+        # (2 unchanged attributes hidden)
+
+      - replication {
+          - auto {
+            }
+        }
+    }
+
+  # module.secrets.google_secret_manager_secret_iam_member.accessors["current_key_id:serviceAccount:messaging-dev-chatmgmt@PROJECT_ID.iam.gserviceaccount.com"] will be destroyed
+  - resource "google_secret_manager_secret_iam_member" "accessors" {
+      - etag      = "BwZhctIqQPs=" -> null
+      - id        = "projects/PROJECT_ID/secrets/jwt-current-key-id/roles/secretmanager.secretAccessor/serviceAccount:messaging-dev-chatmgmt@PROJECT_ID.iam.gserviceaccount.com" -> null
+      - member    = "serviceAccount:messaging-dev-chatmgmt@PROJECT_ID.iam.gserviceaccount.com" -> null
+      - project   = "PROJECT_ID" -> null
+      - role      = "roles/secretmanager.secretAccessor" -> null
+      - secret_id = "projects/PROJECT_ID/secrets/jwt-current-key-id" -> null
+    }
+
+  # module.secrets.google_secret_manager_secret_iam_member.accessors["otp_pepper:serviceAccount:messaging-dev-chatmgmt@PROJECT_ID.iam.gserviceaccount.com"] will be destroyed
+  - resource "google_secret_manager_secret_iam_member" "accessors" {
+      - etag      = "BwZhctJxxvg=" -> null
+      - id        = "projects/PROJECT_ID/secrets/otp-pepper/roles/secretmanager.secretAccessor/serviceAccount:messaging-dev-chatmgmt@PROJECT_ID.iam.gserviceaccount.com" -> null
+      - member    = "serviceAccount:messaging-dev-chatmgmt@PROJECT_ID.iam.gserviceaccount.com" -> null
+      - project   = "PROJECT_ID" -> null
+      - role      = "roles/secretmanager.secretAccessor" -> null
+      - secret_id = "projects/PROJECT_ID/secrets/otp-pepper" -> null
+    }
+
+  # module.secrets.google_secret_manager_secret_iam_member.accessors["public_key:serviceAccount:messaging-dev-chatmgmt@PROJECT_ID.iam.gserviceaccount.com"] will be destroyed
+  - resource "google_secret_manager_secret_iam_member" "accessors" {
+      - etag      = "BwZhctJxvhs=" -> null
+      - id        = "projects/PROJECT_ID/secrets/jwt-public-key-primary/roles/secretmanager.secretAccessor/serviceAccount:messaging-dev-chatmgmt@PROJECT_ID.iam.gserviceaccount.com" -> null
+      - member    = "serviceAccount:messaging-dev-chatmgmt@PROJECT_ID.iam.gserviceaccount.com" -> null
+      - project   = "PROJECT_ID" -> null
+      - role      = "roles/secretmanager.secretAccessor" -> null
+      - secret_id = "projects/PROJECT_ID/secrets/jwt-public-key-primary" -> null
+    }
+
+  # module.secrets.google_secret_manager_secret_iam_member.accessors["signing_key:serviceAccount:messaging-dev-chatmgmt@PROJECT_ID.iam.gserviceaccount.com"] will be destroyed
+  - resource "google_secret_manager_secret_iam_member" "accessors" {
+      - etag      = "BwZhctJRvM4=" -> null
+      - id        = "projects/PROJECT_ID/secrets/jwt-signing-key-primary/roles/secretmanager.secretAccessor/serviceAccount:messaging-dev-chatmgmt@PROJECT_ID.iam.gserviceaccount.com" -> null
+      - member    = "serviceAccount:messaging-dev-chatmgmt@PROJECT_ID.iam.gserviceaccount.com" -> null
+      - project   = "PROJECT_ID" -> null
+      - role      = "roles/secretmanager.secretAccessor" -> null
+      - secret_id = "projects/PROJECT_ID/secrets/jwt-signing-key-primary" -> null
+    }
+
+  # module.service_accounts.google_project_iam_member.chatmgmt_firestore will be destroyed
+  - resource "google_project_iam_member" "chatmgmt_firestore" {
+      - etag    = "BwZhctJemCA=" -> null
+      - id      = "PROJECT_ID/roles/datastore.user/serviceAccount:messaging-dev-chatmgmt@PROJECT_ID.iam.gserviceaccount.com" -> null
+      - member  = "serviceAccount:messaging-dev-chatmgmt@PROJECT_ID.iam.gserviceaccount.com" -> null
+      - project = "PROJECT_ID" -> null
+      - role    = "roles/datastore.user" -> null
+    }
+
+  # module.service_accounts.google_service_account.chatmgmt will be destroyed
+  - resource "google_service_account" "chatmgmt" {
+      - account_id   = "messaging-dev-chatmgmt" -> null
+      - description  = "Workload Identity target for the chatmgmt deployment; reads Firestore and the auth secrets." -> null
+      - disabled     = false -> null
+      - display_name = "Chat Management service (auth, chats, memberships)" -> null
+      - email        = "messaging-dev-chatmgmt@PROJECT_ID.iam.gserviceaccount.com" -> null
+      - id           = "projects/PROJECT_ID/serviceAccounts/messaging-dev-chatmgmt@PROJECT_ID.iam.gserviceaccount.com" -> null
+      - member       = "serviceAccount:messaging-dev-chatmgmt@PROJECT_ID.iam.gserviceaccount.com" -> null
+      - name         = "projects/PROJECT_ID/serviceAccounts/messaging-dev-chatmgmt@PROJECT_ID.iam.gserviceaccount.com" -> null
+      - project      = "PROJECT_ID" -> null
+      - unique_id    = "105556903930201631898" -> null
+    }
+
+  # module.service_accounts.google_service_account_iam_member.chatmgmt_workload_identity will be destroyed
+  - resource "google_service_account_iam_member" "chatmgmt_workload_identity" {
+      - etag               = "BwZhctIrYQw=" -> null
+      - id                 = "projects/PROJECT_ID/serviceAccounts/messaging-dev-chatmgmt@PROJECT_ID.iam.gserviceaccount.com/roles/iam.workloadIdentityUser/serviceAccount:PROJECT_ID.svc.id.goog[messaging/chatmgmt]" -> null
+      - member             = "serviceAccount:PROJECT_ID.svc.id.goog[messaging/chatmgmt]" -> null
+      - role               = "roles/iam.workloadIdentityUser" -> null
+      - service_account_id = "projects/PROJECT_ID/serviceAccounts/messaging-dev-chatmgmt@PROJECT_ID.iam.gserviceaccount.com" -> null
+    }
+
+Plan: 0 to add, 0 to change, 38 to destroy.
+
+Changes to Outputs:
+  - artifact_registry_url    = "us-central1-docker.pkg.dev/PROJECT_ID/messaging" -> null
+  - budget_name              = "messaging-dev-budget" -> null
+  - chatmgmt_service_account = "messaging-dev-chatmgmt@PROJECT_ID.iam.gserviceaccount.com" -> null
+  - cluster_name             = "messaging-dev-gke" -> null
+  - firestore_database_id    = "messaging-dev" -> null
+  - get_credentials_command  = "gcloud container clusters get-credentials messaging-dev-gke --region us-central1 --project PROJECT_ID" -> null
+  - jwt_signing_key_id       = "primary" -> null
+  - kafka_cluster_id         = "messaging-dev-kafka" -> null
+  - network_name             = "messaging-dev-vpc" -> null
+  - redis_address            = "<ip>:6379" -> null
+  - redis_auth_string        = (sensitive value) -> null
+  - region                   = "us-central1" -> null
+module.artifact_registry.google_artifact_registry_repository_iam_member.readers["serviceAccount:<email>"]: Destroying... [id=projects/PROJECT_ID/locations/us-central1/repositories/messaging/roles/artifactregistry.reader/serviceAccount:<email>]
+module.secrets.google_secret_manager_secret_iam_member.accessors["otp_pepper:serviceAccount:messaging-dev-chatmgmt@PROJECT_ID.iam.gserviceaccount.com"]: Destroying... [id=projects/PROJECT_ID/secrets/otp-pepper/roles/secretmanager.secretAccessor/serviceAccount:messaging-dev-chatmgmt@PROJECT_ID.iam.gserviceaccount.com]
+module.service_accounts.google_project_iam_member.chatmgmt_firestore: Destroying... [id=PROJECT_ID/roles/datastore.user/serviceAccount:messaging-dev-chatmgmt@PROJECT_ID.iam.gserviceaccount.com]
+module.dashboards.google_monitoring_dashboard.golden_signals: Destroying... [id=projects/PROJECT_NUMBER/dashboards/id-01]
+module.service_accounts.google_service_account_iam_member.chatmgmt_workload_identity: Destroying... [id=projects/PROJECT_ID/serviceAccounts/messaging-dev-chatmgmt@PROJECT_ID.iam.gserviceaccount.com/roles/iam.workloadIdentityUser/serviceAccount:PROJECT_ID.svc.id.goog[messaging/chatmgmt]]
+module.memorystore.google_redis_instance.main: Destroying... [id=projects/PROJECT_ID/locations/us-central1/instances/messaging-dev-redis]
+module.firestore.google_firestore_database.main: Destroying... [id=projects/PROJECT_ID/databases/messaging-dev]
+module.kafka.google_managed_kafka_cluster.main: Destroying... [id=projects/PROJECT_ID/locations/us-central1/clusters/messaging-dev-kafka]
+module.budget.google_billing_budget.main: Destroying... [id=billingAccounts/01236E-6687B9-615919/budgets/id-02]
+module.secrets.google_secret_manager_secret_iam_member.accessors["signing_key:serviceAccount:messaging-dev-chatmgmt@PROJECT_ID.iam.gserviceaccount.com"]: Destroying... [id=projects/PROJECT_ID/secrets/jwt-signing-key-primary/roles/secretmanager.secretAccessor/serviceAccount:messaging-dev-chatmgmt@PROJECT_ID.iam.gserviceaccount.com]
+module.dashboards.google_monitoring_dashboard.golden_signals: Destruction complete after 1s
+module.secrets.google_secret_manager_secret_iam_member.accessors["current_key_id:serviceAccount:messaging-dev-chatmgmt@PROJECT_ID.iam.gserviceaccount.com"]: Destroying... [id=projects/PROJECT_ID/secrets/jwt-current-key-id/roles/secretmanager.secretAccessor/serviceAccount:messaging-dev-chatmgmt@PROJECT_ID.iam.gserviceaccount.com]
+module.budget.google_billing_budget.main: Destruction complete after 1s
+module.secrets.google_secret_manager_secret_iam_member.accessors["public_key:serviceAccount:messaging-dev-chatmgmt@PROJECT_ID.iam.gserviceaccount.com"]: Destroying... [id=projects/PROJECT_ID/secrets/jwt-public-key-primary/roles/secretmanager.secretAccessor/serviceAccount:messaging-dev-chatmgmt@PROJECT_ID.iam.gserviceaccount.com]
+module.firestore.google_firestore_database.main: Destruction complete after 1s
+module.gke.google_container_cluster.main: Destroying... [id=projects/PROJECT_ID/locations/us-central1/clusters/messaging-dev-gke]
+module.artifact_registry.google_artifact_registry_repository_iam_member.readers["serviceAccount:<email>"]: Destruction complete after 5s
+module.artifact_registry.google_artifact_registry_repository.main: Destroying... [id=projects/PROJECT_ID/locations/us-central1/repositories/messaging]
+module.service_accounts.google_service_account_iam_member.chatmgmt_workload_identity: Destruction complete after 5s
+module.secrets.google_secret_manager_secret_iam_member.accessors["otp_pepper:serviceAccount:messaging-dev-chatmgmt@PROJECT_ID.iam.gserviceaccount.com"]: Destruction complete after 5s
+module.secrets.google_secret_manager_secret_iam_member.accessors["current_key_id:serviceAccount:messaging-dev-chatmgmt@PROJECT_ID.iam.gserviceaccount.com"]: Destruction complete after 4s
+module.secrets.google_secret_manager_secret_iam_member.accessors["signing_key:serviceAccount:messaging-dev-chatmgmt@PROJECT_ID.iam.gserviceaccount.com"]: Destruction complete after 5s
+module.artifact_registry.google_artifact_registry_repository.main: Destruction complete after 0s
+module.secrets.google_secret_manager_secret_iam_member.accessors["public_key:serviceAccount:messaging-dev-chatmgmt@PROJECT_ID.iam.gserviceaccount.com"]: Destruction complete after 4s
+module.secrets.google_secret_manager_secret.auth["signing_key"]: Destroying... [id=projects/PROJECT_ID/secrets/jwt-signing-key-primary]
+module.secrets.google_secret_manager_secret.auth["otp_pepper"]: Destroying... [id=projects/PROJECT_ID/secrets/otp-pepper]
+module.secrets.google_secret_manager_secret.auth["public_key"]: Destroying... [id=projects/PROJECT_ID/secrets/jwt-public-key-primary]
+module.secrets.google_secret_manager_secret.auth["current_key_id"]: Destroying... [id=projects/PROJECT_ID/secrets/jwt-current-key-id]
+module.secrets.google_secret_manager_secret.auth["current_key_id"]: Destruction complete after 1s
+module.secrets.google_secret_manager_secret.auth["signing_key"]: Destruction complete after 1s
+module.secrets.google_secret_manager_secret.auth["public_key"]: Destruction complete after 1s
+module.secrets.google_secret_manager_secret.auth["otp_pepper"]: Destruction complete after 1s
+module.service_accounts.google_project_iam_member.chatmgmt_firestore: Destruction complete after 8s
+module.service_accounts.google_service_account.chatmgmt: Destroying... [id=projects/PROJECT_ID/serviceAccounts/messaging-dev-chatmgmt@PROJECT_ID.iam.gserviceaccount.com]
+module.service_accounts.google_service_account.chatmgmt: Destruction complete after 0s
+module.kafka.google_managed_kafka_cluster.main: Still destroying... [id=projects/PROJECT_ID/locations/us-central1/clusters/messaging-dev-kafka, 00m10s elapsed]
+module.memorystore.google_redis_instance.main: Still destroying... [id=projects/PROJECT_ID/locations/us-central1/instances/messaging-dev-redis, 00m10s elapsed]
+module.gke.google_container_cluster.main: Still destroying... [id=projects/PROJECT_ID/locations/us-central1/clusters/messaging-dev-gke, 00m10s elapsed]
+module.kafka.google_managed_kafka_cluster.main: Still destroying... [id=projects/PROJECT_ID/locations/us-central1/clusters/messaging-dev-kafka, 00m20s elapsed]
+module.memorystore.google_redis_instance.main: Still destroying... [id=projects/PROJECT_ID/locations/us-central1/instances/messaging-dev-redis, 00m20s elapsed]
+module.gke.google_container_cluster.main: Still destroying... [id=projects/PROJECT_ID/locations/us-central1/clusters/messaging-dev-gke, 00m20s elapsed]
+module.kafka.google_managed_kafka_cluster.main: Still destroying... [id=projects/PROJECT_ID/locations/us-central1/clusters/messaging-dev-kafka, 00m30s elapsed]
+module.memorystore.google_redis_instance.main: Still destroying... [id=projects/PROJECT_ID/locations/us-central1/instances/messaging-dev-redis, 00m30s elapsed]
+module.gke.google_container_cluster.main: Still destroying... [id=projects/PROJECT_ID/locations/us-central1/clusters/messaging-dev-gke, 00m30s elapsed]
+module.kafka.google_managed_kafka_cluster.main: Still destroying... [id=projects/PROJECT_ID/locations/us-central1/clusters/messaging-dev-kafka, 00m40s elapsed]
+module.memorystore.google_redis_instance.main: Still destroying... [id=projects/PROJECT_ID/locations/us-central1/instances/messaging-dev-redis, 00m40s elapsed]
+module.gke.google_container_cluster.main: Still destroying... [id=projects/PROJECT_ID/locations/us-central1/clusters/messaging-dev-gke, 00m40s elapsed]
+module.memorystore.google_redis_instance.main: Still destroying... [id=projects/PROJECT_ID/locations/us-central1/instances/messaging-dev-redis, 00m50s elapsed]
+module.kafka.google_managed_kafka_cluster.main: Still destroying... [id=projects/PROJECT_ID/locations/us-central1/clusters/messaging-dev-kafka, 00m50s elapsed]
+module.gke.google_container_cluster.main: Still destroying... [id=projects/PROJECT_ID/locations/us-central1/clusters/messaging-dev-gke, 00m50s elapsed]
+module.memorystore.google_redis_instance.main: Still destroying... [id=projects/PROJECT_ID/locations/us-central1/instances/messaging-dev-redis, 01m00s elapsed]
+module.kafka.google_managed_kafka_cluster.main: Still destroying... [id=projects/PROJECT_ID/locations/us-central1/clusters/messaging-dev-kafka, 01m00s elapsed]
+module.gke.google_container_cluster.main: Still destroying... [id=projects/PROJECT_ID/locations/us-central1/clusters/messaging-dev-gke, 01m00s elapsed]
+module.memorystore.google_redis_instance.main: Still destroying... [id=projects/PROJECT_ID/locations/us-central1/instances/messaging-dev-redis, 01m10s elapsed]
+module.kafka.google_managed_kafka_cluster.main: Still destroying... [id=projects/PROJECT_ID/locations/us-central1/clusters/messaging-dev-kafka, 01m10s elapsed]
+module.gke.google_container_cluster.main: Still destroying... [id=projects/PROJECT_ID/locations/us-central1/clusters/messaging-dev-gke, 01m10s elapsed]
+module.kafka.google_managed_kafka_cluster.main: Still destroying... [id=projects/PROJECT_ID/locations/us-central1/clusters/messaging-dev-kafka, 01m20s elapsed]
+module.memorystore.google_redis_instance.main: Still destroying... [id=projects/PROJECT_ID/locations/us-central1/instances/messaging-dev-redis, 01m20s elapsed]
+module.gke.google_container_cluster.main: Still destroying... [id=projects/PROJECT_ID/locations/us-central1/clusters/messaging-dev-gke, 01m20s elapsed]
+module.memorystore.google_redis_instance.main: Still destroying... [id=projects/PROJECT_ID/locations/us-central1/instances/messaging-dev-redis, 01m30s elapsed]
+module.kafka.google_managed_kafka_cluster.main: Still destroying... [id=projects/PROJECT_ID/locations/us-central1/clusters/messaging-dev-kafka, 01m30s elapsed]
+module.gke.google_container_cluster.main: Still destroying... [id=projects/PROJECT_ID/locations/us-central1/clusters/messaging-dev-gke, 01m30s elapsed]
+module.kafka.google_managed_kafka_cluster.main: Still destroying... [id=projects/PROJECT_ID/locations/us-central1/clusters/messaging-dev-kafka, 01m40s elapsed]
+module.memorystore.google_redis_instance.main: Still destroying... [id=projects/PROJECT_ID/locations/us-central1/instances/messaging-dev-redis, 01m40s elapsed]
+module.gke.google_container_cluster.main: Still destroying... [id=projects/PROJECT_ID/locations/us-central1/clusters/messaging-dev-gke, 01m40s elapsed]
+module.kafka.google_managed_kafka_cluster.main: Still destroying... [id=projects/PROJECT_ID/locations/us-central1/clusters/messaging-dev-kafka, 01m50s elapsed]
+module.memorystore.google_redis_instance.main: Still destroying... [id=projects/PROJECT_ID/locations/us-central1/instances/messaging-dev-redis, 01m50s elapsed]
+module.gke.google_container_cluster.main: Still destroying... [id=projects/PROJECT_ID/locations/us-central1/clusters/messaging-dev-gke, 01m50s elapsed]
+module.memorystore.google_redis_instance.main: Still destroying... [id=projects/PROJECT_ID/locations/us-central1/instances/messaging-dev-redis, 02m00s elapsed]
+module.kafka.google_managed_kafka_cluster.main: Still destroying... [id=projects/PROJECT_ID/locations/us-central1/clusters/messaging-dev-kafka, 02m00s elapsed]
+module.gke.google_container_cluster.main: Still destroying... [id=projects/PROJECT_ID/locations/us-central1/clusters/messaging-dev-gke, 02m00s elapsed]
+module.kafka.google_managed_kafka_cluster.main: Still destroying... [id=projects/PROJECT_ID/locations/us-central1/clusters/messaging-dev-kafka, 02m10s elapsed]
+module.memorystore.google_redis_instance.main: Still destroying... [id=projects/PROJECT_ID/locations/us-central1/instances/messaging-dev-redis, 02m10s elapsed]
+module.gke.google_container_cluster.main: Still destroying... [id=projects/PROJECT_ID/locations/us-central1/clusters/messaging-dev-gke, 02m10s elapsed]
+module.kafka.google_managed_kafka_cluster.main: Still destroying... [id=projects/PROJECT_ID/locations/us-central1/clusters/messaging-dev-kafka, 02m20s elapsed]
+module.memorystore.google_redis_instance.main: Still destroying... [id=projects/PROJECT_ID/locations/us-central1/instances/messaging-dev-redis, 02m20s elapsed]
+module.gke.google_container_cluster.main: Still destroying... [id=projects/PROJECT_ID/locations/us-central1/clusters/messaging-dev-gke, 02m20s elapsed]
+module.memorystore.google_redis_instance.main: Still destroying... [id=projects/PROJECT_ID/locations/us-central1/instances/messaging-dev-redis, 02m30s elapsed]
+module.kafka.google_managed_kafka_cluster.main: Still destroying... [id=projects/PROJECT_ID/locations/us-central1/clusters/messaging-dev-kafka, 02m30s elapsed]
+module.gke.google_container_cluster.main: Still destroying... [id=projects/PROJECT_ID/locations/us-central1/clusters/messaging-dev-gke, 02m30s elapsed]
+module.kafka.google_managed_kafka_cluster.main: Still destroying... [id=projects/PROJECT_ID/locations/us-central1/clusters/messaging-dev-kafka, 02m40s elapsed]
+module.memorystore.google_redis_instance.main: Still destroying... [id=projects/PROJECT_ID/locations/us-central1/instances/messaging-dev-redis, 02m40s elapsed]
+module.gke.google_container_cluster.main: Still destroying... [id=projects/PROJECT_ID/locations/us-central1/clusters/messaging-dev-gke, 02m40s elapsed]
+module.memorystore.google_redis_instance.main: Destruction complete after 2m43s
+module.networking.google_service_networking_connection.private_service_access: Destroying... [id=projects%2FPROJECT_ID%2Fglobal%2Fnetworks%2Fmessaging-dev-vpc:servicenetworking.googleapis.com]
+module.networking.google_compute_router_nat.main: Destroying... [id=PROJECT_ID/us-central1/messaging-dev-router/messaging-dev-nat]
+module.kafka.google_managed_kafka_cluster.main: Still destroying... [id=projects/PROJECT_ID/locations/us-central1/clusters/messaging-dev-kafka, 02m50s elapsed]
+module.gke.google_container_cluster.main: Still destroying... [id=projects/PROJECT_ID/locations/us-central1/clusters/messaging-dev-gke, 02m50s elapsed]
+module.networking.google_compute_router_nat.main: Still destroying... [id=PROJECT_ID/us-central1/messaging-dev-router/messaging-dev-nat, 00m10s elapsed]
+module.networking.google_service_networking_connection.private_service_access: Still destroying... [id=projects%2FPROJECT_ID%2Fglobal%2Fnetwor...v-vpc:servicenetworking.googleapis.com, 00m10s elapsed]
+module.networking.google_compute_router_nat.main: Destruction complete after 11s
+module.networking.google_compute_router.main: Destroying... [id=projects/PROJECT_ID/regions/us-central1/routers/messaging-dev-router]
+module.kafka.google_managed_kafka_cluster.main: Still destroying... [id=projects/PROJECT_ID/locations/us-central1/clusters/messaging-dev-kafka, 03m00s elapsed]
+module.gke.google_container_cluster.main: Still destroying... [id=projects/PROJECT_ID/locations/us-central1/clusters/messaging-dev-gke, 03m00s elapsed]
+module.networking.google_service_networking_connection.private_service_access: Still destroying... [id=projects%2FPROJECT_ID%2Fglobal%2Fnetwor...v-vpc:servicenetworking.googleapis.com, 00m20s elapsed]
+module.networking.google_compute_router.main: Still destroying... [id=projects/PROJECT_ID/regions/us-central1/routers/messaging-dev-router, 00m10s elapsed]
+module.networking.google_compute_router.main: Destruction complete after 11s
+module.kafka.google_managed_kafka_cluster.main: Still destroying... [id=projects/PROJECT_ID/locations/us-central1/clusters/messaging-dev-kafka, 03m10s elapsed]
+module.gke.google_container_cluster.main: Still destroying... [id=projects/PROJECT_ID/locations/us-central1/clusters/messaging-dev-gke, 03m10s elapsed]
+module.networking.google_service_networking_connection.private_service_access: Still destroying... [id=projects%2FPROJECT_ID%2Fglobal%2Fnetwor...v-vpc:servicenetworking.googleapis.com, 00m30s elapsed]
+module.kafka.google_managed_kafka_cluster.main: Still destroying... [id=projects/PROJECT_ID/locations/us-central1/clusters/messaging-dev-kafka, 03m20s elapsed]
+module.gke.google_container_cluster.main: Still destroying... [id=projects/PROJECT_ID/locations/us-central1/clusters/messaging-dev-gke, 03m20s elapsed]
+module.networking.google_service_networking_connection.private_service_access: Still destroying... [id=projects%2FPROJECT_ID%2Fglobal%2Fnetwor...v-vpc:servicenetworking.googleapis.com, 00m40s elapsed]
+module.networking.google_service_networking_connection.private_service_access: Destruction complete after 42s
+module.networking.google_compute_global_address.private_service_access: Destroying... [id=projects/PROJECT_ID/global/addresses/messaging-dev-psa]
+module.kafka.google_managed_kafka_cluster.main: Still destroying... [id=projects/PROJECT_ID/locations/us-central1/clusters/messaging-dev-kafka, 03m30s elapsed]
+module.gke.google_container_cluster.main: Still destroying... [id=projects/PROJECT_ID/locations/us-central1/clusters/messaging-dev-gke, 03m30s elapsed]
+module.networking.google_compute_global_address.private_service_access: Still destroying... [id=projects/PROJECT_ID/global/addresses/messaging-dev-psa, 00m10s elapsed]
+module.networking.google_compute_global_address.private_service_access: Destruction complete after 11s
+module.kafka.google_managed_kafka_cluster.main: Still destroying... [id=projects/PROJECT_ID/locations/us-central1/clusters/messaging-dev-kafka, 03m40s elapsed]
+module.gke.google_container_cluster.main: Still destroying... [id=projects/PROJECT_ID/locations/us-central1/clusters/messaging-dev-gke, 03m40s elapsed]
+module.kafka.google_managed_kafka_cluster.main: Still destroying... [id=projects/PROJECT_ID/locations/us-central1/clusters/messaging-dev-kafka, 03m50s elapsed]
+module.gke.google_container_cluster.main: Still destroying... [id=projects/PROJECT_ID/locations/us-central1/clusters/messaging-dev-gke, 03m50s elapsed]
+module.kafka.google_managed_kafka_cluster.main: Still destroying... [id=projects/PROJECT_ID/locations/us-central1/clusters/messaging-dev-kafka, 04m00s elapsed]
+module.gke.google_container_cluster.main: Still destroying... [id=projects/PROJECT_ID/locations/us-central1/clusters/messaging-dev-gke, 04m00s elapsed]
+module.kafka.google_managed_kafka_cluster.main: Still destroying... [id=projects/PROJECT_ID/locations/us-central1/clusters/messaging-dev-kafka, 04m10s elapsed]
+module.gke.google_container_cluster.main: Still destroying... [id=projects/PROJECT_ID/locations/us-central1/clusters/messaging-dev-gke, 04m10s elapsed]
+module.kafka.google_managed_kafka_cluster.main: Still destroying... [id=projects/PROJECT_ID/locations/us-central1/clusters/messaging-dev-kafka, 04m20s elapsed]
+module.gke.google_container_cluster.main: Still destroying... [id=projects/PROJECT_ID/locations/us-central1/clusters/messaging-dev-gke, 04m20s elapsed]
+module.kafka.google_managed_kafka_cluster.main: Still destroying... [id=projects/PROJECT_ID/locations/us-central1/clusters/messaging-dev-kafka, 04m30s elapsed]
+module.gke.google_container_cluster.main: Still destroying... [id=projects/PROJECT_ID/locations/us-central1/clusters/messaging-dev-gke, 04m30s elapsed]
+module.kafka.google_managed_kafka_cluster.main: Still destroying... [id=projects/PROJECT_ID/locations/us-central1/clusters/messaging-dev-kafka, 04m40s elapsed]
+module.gke.google_container_cluster.main: Still destroying... [id=projects/PROJECT_ID/locations/us-central1/clusters/messaging-dev-gke, 04m40s elapsed]
+module.kafka.google_managed_kafka_cluster.main: Still destroying... [id=projects/PROJECT_ID/locations/us-central1/clusters/messaging-dev-kafka, 04m50s elapsed]
+module.gke.google_container_cluster.main: Still destroying... [id=projects/PROJECT_ID/locations/us-central1/clusters/messaging-dev-gke, 04m50s elapsed]
+module.kafka.google_managed_kafka_cluster.main: Still destroying... [id=projects/PROJECT_ID/locations/us-central1/clusters/messaging-dev-kafka, 05m00s elapsed]
+module.gke.google_container_cluster.main: Still destroying... [id=projects/PROJECT_ID/locations/us-central1/clusters/messaging-dev-gke, 05m00s elapsed]
+module.gke.google_container_cluster.main: Destruction complete after 5m5s
+module.kafka.google_managed_kafka_cluster.main: Still destroying... [id=projects/PROJECT_ID/locations/us-central1/clusters/messaging-dev-kafka, 05m10s elapsed]
+module.kafka.google_managed_kafka_cluster.main: Still destroying... [id=projects/PROJECT_ID/locations/us-central1/clusters/messaging-dev-kafka, 05m20s elapsed]
+module.kafka.google_managed_kafka_cluster.main: Still destroying... [id=projects/PROJECT_ID/locations/us-central1/clusters/messaging-dev-kafka, 05m30s elapsed]
+module.kafka.google_managed_kafka_cluster.main: Still destroying... [id=projects/PROJECT_ID/locations/us-central1/clusters/messaging-dev-kafka, 05m40s elapsed]
+module.kafka.google_managed_kafka_cluster.main: Still destroying... [id=projects/PROJECT_ID/locations/us-central1/clusters/messaging-dev-kafka, 05m50s elapsed]
+module.kafka.google_managed_kafka_cluster.main: Still destroying... [id=projects/PROJECT_ID/locations/us-central1/clusters/messaging-dev-kafka, 06m00s elapsed]
+module.kafka.google_managed_kafka_cluster.main: Still destroying... [id=projects/PROJECT_ID/locations/us-central1/clusters/messaging-dev-kafka, 06m10s elapsed]
+module.kafka.google_managed_kafka_cluster.main: Still destroying... [id=projects/PROJECT_ID/locations/us-central1/clusters/messaging-dev-kafka, 06m20s elapsed]
+module.kafka.google_managed_kafka_cluster.main: Still destroying... [id=projects/PROJECT_ID/locations/us-central1/clusters/messaging-dev-kafka, 06m30s elapsed]
+module.kafka.google_managed_kafka_cluster.main: Still destroying... [id=projects/PROJECT_ID/locations/us-central1/clusters/messaging-dev-kafka, 06m40s elapsed]
+module.kafka.google_managed_kafka_cluster.main: Still destroying... [id=projects/PROJECT_ID/locations/us-central1/clusters/messaging-dev-kafka, 06m50s elapsed]
+module.kafka.google_managed_kafka_cluster.main: Still destroying... [id=projects/PROJECT_ID/locations/us-central1/clusters/messaging-dev-kafka, 07m00s elapsed]
+module.kafka.google_managed_kafka_cluster.main: Still destroying... [id=projects/PROJECT_ID/locations/us-central1/clusters/messaging-dev-kafka, 07m10s elapsed]
+module.kafka.google_managed_kafka_cluster.main: Still destroying... [id=projects/PROJECT_ID/locations/us-central1/clusters/messaging-dev-kafka, 07m20s elapsed]
+module.kafka.google_managed_kafka_cluster.main: Still destroying... [id=projects/PROJECT_ID/locations/us-central1/clusters/messaging-dev-kafka, 07m30s elapsed]
+module.kafka.google_managed_kafka_cluster.main: Still destroying... [id=projects/PROJECT_ID/locations/us-central1/clusters/messaging-dev-kafka, 07m40s elapsed]
+module.kafka.google_managed_kafka_cluster.main: Still destroying... [id=projects/PROJECT_ID/locations/us-central1/clusters/messaging-dev-kafka, 07m50s elapsed]
+module.kafka.google_managed_kafka_cluster.main: Still destroying... [id=projects/PROJECT_ID/locations/us-central1/clusters/messaging-dev-kafka, 08m00s elapsed]
+module.kafka.google_managed_kafka_cluster.main: Still destroying... [id=projects/PROJECT_ID/locations/us-central1/clusters/messaging-dev-kafka, 08m10s elapsed]
+module.kafka.google_managed_kafka_cluster.main: Still destroying... [id=projects/PROJECT_ID/locations/us-central1/clusters/messaging-dev-kafka, 08m20s elapsed]
+module.kafka.google_managed_kafka_cluster.main: Still destroying... [id=projects/PROJECT_ID/locations/us-central1/clusters/messaging-dev-kafka, 08m30s elapsed]
+module.kafka.google_managed_kafka_cluster.main: Still destroying... [id=projects/PROJECT_ID/locations/us-central1/clusters/messaging-dev-kafka, 08m40s elapsed]
+module.kafka.google_managed_kafka_cluster.main: Still destroying... [id=projects/PROJECT_ID/locations/us-central1/clusters/messaging-dev-kafka, 08m50s elapsed]
+module.kafka.google_managed_kafka_cluster.main: Still destroying... [id=projects/PROJECT_ID/locations/us-central1/clusters/messaging-dev-kafka, 09m00s elapsed]
+module.kafka.google_managed_kafka_cluster.main: Still destroying... [id=projects/PROJECT_ID/locations/us-central1/clusters/messaging-dev-kafka, 09m10s elapsed]
+module.kafka.google_managed_kafka_cluster.main: Still destroying... [id=projects/PROJECT_ID/locations/us-central1/clusters/messaging-dev-kafka, 09m20s elapsed]
+module.kafka.google_managed_kafka_cluster.main: Still destroying... [id=projects/PROJECT_ID/locations/us-central1/clusters/messaging-dev-kafka, 09m30s elapsed]
+module.kafka.google_managed_kafka_cluster.main: Still destroying... [id=projects/PROJECT_ID/locations/us-central1/clusters/messaging-dev-kafka, 09m40s elapsed]
+module.kafka.google_managed_kafka_cluster.main: Still destroying... [id=projects/PROJECT_ID/locations/us-central1/clusters/messaging-dev-kafka, 09m50s elapsed]
+module.kafka.google_managed_kafka_cluster.main: Still destroying... [id=projects/PROJECT_ID/locations/us-central1/clusters/messaging-dev-kafka, 10m00s elapsed]
+module.kafka.google_managed_kafka_cluster.main: Still destroying... [id=projects/PROJECT_ID/locations/us-central1/clusters/messaging-dev-kafka, 10m10s elapsed]
+module.kafka.google_managed_kafka_cluster.main: Still destroying... [id=projects/PROJECT_ID/locations/us-central1/clusters/messaging-dev-kafka, 10m20s elapsed]
+module.kafka.google_managed_kafka_cluster.main: Still destroying... [id=projects/PROJECT_ID/locations/us-central1/clusters/messaging-dev-kafka, 10m30s elapsed]
+module.kafka.google_managed_kafka_cluster.main: Still destroying... [id=projects/PROJECT_ID/locations/us-central1/clusters/messaging-dev-kafka, 10m40s elapsed]
+module.kafka.google_managed_kafka_cluster.main: Still destroying... [id=projects/PROJECT_ID/locations/us-central1/clusters/messaging-dev-kafka, 10m50s elapsed]
+module.kafka.google_managed_kafka_cluster.main: Still destroying... [id=projects/PROJECT_ID/locations/us-central1/clusters/messaging-dev-kafka, 11m00s elapsed]
+module.kafka.google_managed_kafka_cluster.main: Still destroying... [id=projects/PROJECT_ID/locations/us-central1/clusters/messaging-dev-kafka, 11m10s elapsed]
+module.kafka.google_managed_kafka_cluster.main: Still destroying... [id=projects/PROJECT_ID/locations/us-central1/clusters/messaging-dev-kafka, 11m20s elapsed]
+module.kafka.google_managed_kafka_cluster.main: Destruction complete after 11m27s
+module.networking.google_compute_subnetwork.main: Destroying... [id=projects/PROJECT_ID/regions/us-central1/subnetworks/messaging-dev-subnet]
+module.networking.google_compute_subnetwork.main: Still destroying... [id=projects/PROJECT_ID/regions/us-central1/subnetworks/messaging-dev-subnet, 00m10s elapsed]
+module.networking.google_compute_subnetwork.main: Still destroying... [id=projects/PROJECT_ID/regions/us-central1/subnetworks/messaging-dev-subnet, 00m20s elapsed]
+module.networking.google_compute_subnetwork.main: Destruction complete after 22s
+module.networking.google_compute_network.main: Destroying... [id=projects/PROJECT_ID/global/networks/messaging-dev-vpc]
+module.networking.google_compute_network.main: Still destroying... [id=projects/PROJECT_ID/global/networks/messaging-dev-vpc, 00m10s elapsed]
+module.networking.google_compute_network.main: Still destroying... [id=projects/PROJECT_ID/global/networks/messaging-dev-vpc, 00m20s elapsed]
+module.networking.google_compute_network.main: Still destroying... [id=projects/PROJECT_ID/global/networks/messaging-dev-vpc, 00m30s elapsed]
+module.networking.google_compute_network.main: Destruction complete after 32s
+module.project_services.google_project_service.this["container.googleapis.com"]: Destroying... [id=PROJECT_ID/container.googleapis.com]
+module.project_services.google_project_service.this["firestore.googleapis.com"]: Destroying... [id=PROJECT_ID/firestore.googleapis.com]
+module.project_services.google_project_service.this["servicenetworking.googleapis.com"]: Destroying... [id=PROJECT_ID/servicenetworking.googleapis.com]
+module.project_services.google_project_service.this["compute.googleapis.com"]: Destroying... [id=PROJECT_ID/compute.googleapis.com]
+module.project_services.google_project_service.this["redis.googleapis.com"]: Destroying... [id=PROJECT_ID/redis.googleapis.com]
+module.project_services.google_project_service.this["cloudresourcemanager.googleapis.com"]: Destroying... [id=PROJECT_ID/cloudresourcemanager.googleapis.com]
+module.project_services.google_project_service.this["monitoring.googleapis.com"]: Destroying... [id=PROJECT_ID/monitoring.googleapis.com]
+module.project_services.google_project_service.this["logging.googleapis.com"]: Destroying... [id=PROJECT_ID/logging.googleapis.com]
+module.project_services.google_project_service.this["artifactregistry.googleapis.com"]: Destroying... [id=PROJECT_ID/artifactregistry.googleapis.com]
+module.project_services.google_project_service.this["managedkafka.googleapis.com"]: Destroying... [id=PROJECT_ID/managedkafka.googleapis.com]
+module.project_services.google_project_service.this["firestore.googleapis.com"]: Destruction complete after 0s
+module.project_services.google_project_service.this["container.googleapis.com"]: Destruction complete after 0s
+module.project_services.google_project_service.this["artifactregistry.googleapis.com"]: Destruction complete after 0s
+module.project_services.google_project_service.this["managedkafka.googleapis.com"]: Destruction complete after 0s
+module.project_services.google_project_service.this["logging.googleapis.com"]: Destruction complete after 0s
+module.project_services.google_project_service.this["monitoring.googleapis.com"]: Destruction complete after 0s
+module.project_services.google_project_service.this["redis.googleapis.com"]: Destruction complete after 0s
+module.project_services.google_project_service.this["cloudresourcemanager.googleapis.com"]: Destruction complete after 0s
+module.project_services.google_project_service.this["servicenetworking.googleapis.com"]: Destruction complete after 0s
+module.project_services.google_project_service.this["compute.googleapis.com"]: Destruction complete after 0s
+module.project_services.google_project_service.this["secretmanager.googleapis.com"]: Destroying... [id=PROJECT_ID/secretmanager.googleapis.com]
+module.project_services.google_project_service.this["iam.googleapis.com"]: Destroying... [id=PROJECT_ID/iam.googleapis.com]
+module.project_services.google_project_service.this["billingbudgets.googleapis.com"]: Destroying... [id=PROJECT_ID/billingbudgets.googleapis.com]
+module.project_services.google_project_service.this["secretmanager.googleapis.com"]: Destruction complete after 0s
+module.project_services.google_project_service.this["iam.googleapis.com"]: Destruction complete after 0s
+module.project_services.google_project_service.this["billingbudgets.googleapis.com"]: Destruction complete after 0s
+
+Destroy complete! Resources: 38 destroyed.
+==> Torn down. Verify zero billable resources in the GCP console.
+exit=0 wall=960s at 2026-11-30T01:52:27Z
+
+# ---- measurement 5 (#40): teardown wall time 960 s (baseline 1606 s with the TTL fields state-rm'd); the new rest_idempotency_keys_ttl field was state-rm'd too
+# ---- zero-resource check, 2026-11-30T01:53Z (operator, read-only listing)
+resource                           count (0 = none)
+terraform state (dev)              0
+GKE clusters                       0
+Managed Kafka clusters             0
+Memorystore Redis                  0
+Firestore databases                0
+Compute instances                  0
+Disks                              0
+Forwarding rules (LBs)             0
+Static addresses                   0
+Cloud Routers / NAT                0
+VPC networks (non-default)         0
+Artifact Registry repos            0  (the first count read gcloud's "Listing items" header line)
+Monitoring dashboards              0
+Schema registries                  0  (beta track; the GA command has no schema-registries)
+kept on purpose (out of band, near-zero cost): tf-state bucket, factory-readonly SA, 1,000 MXN budget

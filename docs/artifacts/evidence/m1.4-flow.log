@@ -1,0 +1,48 @@
+# m1.4-flow: captured live-check output (Deploy Train 1)
+# captured:  2026-11-30T00:42:02Z
+# commit:    a8cb86153b1b7b975bbe210730508836e6ceeb4f (main; images built from it)
+# command:   docker compose run --rm -T -e PHONE_A=<phone> -e PHONE_B=<phone> -e PHONE_C=<phone> -e PHONE_D=<phone> toolbox bash scripts/m1.4-flow.sh
+# project:   redacted; IDs replaced by per-log labels (id-NN); phones, IPs, tokens removed
+
+time="2026-11-29T18:42:02-06:00" level=warning msg="a network with name messaging-network exists but was not created for project \"rmp-main\".\nSet `external: true` to use an existing network"
+ Container rmp-main-toolbox-run-4cee1d5d59ac Creating 
+ Container rmp-main-toolbox-run-4cee1d5d59ac Created 
+==> port-forwarding svc/chatmgmt
+   ✅ port-forward up
+==> 0. register four users (A owner, B and D admins-to-be, C target)
+   ✅ four distinct users registered
+==> 1. first create with Idempotency-Key
+   status=201 x-idempotent-replay=
+   ✅ 201 Created, no replay header
+==> 2. replay: same key, same body
+   status=200 x-idempotent-replay=true
+   ✅ 200 OK, X-Idempotent-Replay: true, same chat
+==> 3. same key, different body
+   status=409 body={"code":6,"message":"firestore: idempotency key reused for /messaging.v1.ChatMgmtService/CreateChat with a different request: idempotency key reused with a different request"}
+   ⚠️  FINDING: 409 body does not carry the ADR-006 code IDEMPOTENCY_KEY_REUSED
+   chats before=1 after=1
+   ✅ 409, chat count unchanged (body code: see the line above)
+==> 4. 20 parallel creates with one key
+   racers=20 created=1 replayed=19 other=0 distinct_chat_ids=1 chats_before=1 chats_after=2
+   ✅ exactly one chat; 19 replays of it
+==> 5. replay after the caller lost membership (ADR-006 v1.3 §10.4)
+   admin B adds C: status=201 x-idempotent-replay=
+   B replays while still admin: status=200 x-idempotent-replay=true
+   B replays after removal: status=403 x-idempotent-replay= body={"code":7,"message":"user id-01 in chat id-02: user is not a member of this chat"}
+   ⚠️  FINDING: 403 body does not carry the ADR-006 code NOT_A_MEMBER
+   ✅ 403 not-a-member, nothing about the recorded outcome
+==> 6. replay after the caller lost the role (admin demoted to member)
+   admin D adds X: status=201
+   D replays after demotion: status=403 x-idempotent-replay= body={"code":7,"message":"user id-03 holds role \"member\", cannot add a member as \"member\": permission denied"}
+   ✅ 403, nothing about the recorded outcome
+✅ M1.4 flow gate passed: 201 then 200 + X-Idempotent-Replay; 409 IDEMPOTENCY_KEY_REUSED; 20-way race gives one chat; replays re-check current authorization
+# exit: 0  finished: 2026-11-30T00:42:23Z
+
+# ---- verdicts recorded by the operator (Deploy Train 1, 2026-11-30) ----
+# The summary line above overstates step 3: the 409 *status* is correct, but the
+# body is grpc-gateway's {"code":6,...} and does not carry IDEMPOTENCY_KEY_REUSED;
+# likewise step 5's 403 body does not carry NOT_A_MEMBER. Verdict for both:
+# status correct, error code deferred to #44 (error codes on the REST wire).
+# Steps 1, 2, 4 and 6 pass. Earlier attempts (m1.4-flow-attempt-1..6.log) failed
+# on the 409 assertion (1), on operator script errors (2-6: repeated phones,
+# pipefail, a port-forward exit, a bare `wait` on the watchdog), not on the service.

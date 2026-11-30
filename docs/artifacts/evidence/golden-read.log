@@ -1,0 +1,144 @@
+# golden-read: captured live-check output (Deploy Train 1)
+# captured:  2026-11-30T00:32:21Z
+# commit:    a8cb86153b1b7b975bbe210730508836e6ceeb4f (main; images built from it)
+# command:   docker compose run --rm -T -e P=PROJECT_ID -e END=1795998397 -e WINDOW=12m -e CLOUDSDK_AUTH_IMPERSONATE_SERVICE_ACCOUNT=factory-readonly@PROJECT_ID.iam.gserviceaccount.com toolbox bash tmp/golden-read.sh
+# project:   redacted; IDs replaced by per-log labels (id-NN); phones, IPs, tokens removed
+
+time="2026-11-29T18:32:21-06:00" level=warning msg="a network with name messaging-network exists but was not created for project \"rmp-main\".\nSet `external: true` to use an existing network"
+ Container rmp-main-toolbox-run-faab5df2bd79 Creating 
+ Container rmp-main-toolbox-run-faab5df2bd79 Created 
+== window: 12m ending 2026-11-30T00:26:37Z
+== 1. names and labels
+### count({__name__="rpc.server.call.duration_count"})
+{"metric":{},"value":"5"}
+### count(rpc_server_call_duration_count)
+### count(rpc_server_call_duration_seconds_count)
+### topk(1, {__name__="rpc.server.call.duration_count", job="chatmgmt"})
+{"metric":{"__name__":"rpc.server.call.duration_count","cluster":"messaging-dev-gke","instance":"chatmgmt-74bd85d59c-hcwr6","job":"chatmgmt","location":"us-central1","namespace":"messaging","otel_scope_name":"go.opentelemetry.io/contrib/instrumentation/google.golang.org/grpc/otelgrpc","otel_scope_version":"0.70.0","project_id":"PROJECT_ID","rpc.method":"messaging.v1.ChatMgmtService/ListChats","rpc.response.status_code":"OK","rpc.system.name":"grpc","top_level_controller_name":"chatmgmt","top_level_controller_type":"Deployment"},"value":"462"}
+### count by ("rpc.method", "rpc.service") ({__name__="rpc.server.call.duration_count", job="chatmgmt"})
+{"metric":{"rpc.method":"messaging.v1.ChatMgmtService/CreateChat"},"value":"2"}
+{"metric":{"rpc.method":"messaging.v1.ChatMgmtService/GetChat"},"value":"2"}
+{"metric":{"rpc.method":"messaging.v1.ChatMgmtService/ListChats"},"value":"1"}
+### count by ("rpc.method") ({__name__="http.server.request.duration_count", job="chatmgmt"})
+{"metric":{"rpc.method":"messaging.v1.AuthService/RequestOTP"},"value":"2"}
+{"metric":{"rpc.method":"messaging.v1.AuthService/VerifyOTP"},"value":"1"}
+{"metric":{"rpc.method":"messaging.v1.ChatMgmtService/CreateChat"},"value":"4"}
+{"metric":{"rpc.method":"messaging.v1.ChatMgmtService/GetChat"},"value":"1"}
+{"metric":{"rpc.method":"messaging.v1.ChatMgmtService/ListChats"},"value":"2"}
+{"metric":{},"value":"2"}
+== 2. traffic: requests per second, per RPC
+### sum by ("rpc.method") (rate({__name__="http.server.request.duration_count", job="chatmgmt"}[12m]))
+{"metric":{"rpc.method":"messaging.v1.AuthService/RequestOTP"},"value":"0.003979105809050195"}
+{"metric":{"rpc.method":"messaging.v1.AuthService/VerifyOTP"},"value":"0.003979105809050195"}
+{"metric":{"rpc.method":"messaging.v1.ChatMgmtService/CreateChat"},"value":"0.6376877159059616"}
+{"metric":{"rpc.method":"messaging.v1.ChatMgmtService/GetChat"},"value":"0.6191451693285263"}
+{"metric":{"rpc.method":"messaging.v1.ChatMgmtService/ListChats"},"value":"0.6370870583506731"}
+{"metric":{},"value":"0"}
+### sum by ("rpc.method") (rate({__name__="rpc.server.call.duration_count", job="chatmgmt"}[12m]))
+{"metric":{"rpc.method":"messaging.v1.ChatMgmtService/CreateChat"},"value":"0.6205341609884841"}
+{"metric":{"rpc.method":"messaging.v1.ChatMgmtService/GetChat"},"value":"0.6205341609884841"}
+{"metric":{"rpc.method":"messaging.v1.ChatMgmtService/ListChats"},"value":"0.621923049877373"}
+== 3. outcomes: requests per status, per RPC (counts over the window)
+### sum by ("rpc.method", "http.response.status_code") (increase({__name__="http.server.request.duration_count", job="chatmgmt"}[12m]))
+{"metric":{"http.response.status_code":"200","rpc.method":"messaging.v1.AuthService/RequestOTP"},"value":"2.8649561825161403"}
+{"metric":{"http.response.status_code":"200","rpc.method":"messaging.v1.AuthService/VerifyOTP"},"value":"2.8649561825161403"}
+{"metric":{"http.response.status_code":"200","rpc.method":"messaging.v1.ChatMgmtService/CreateChat"},"value":"0.43247343980771547"}
+{"metric":{"http.response.status_code":"200","rpc.method":"messaging.v1.ChatMgmtService/GetChat"},"value":"445.7845219165389"}
+{"metric":{"http.response.status_code":"200","rpc.method":"messaging.v1.ChatMgmtService/ListChats"},"value":"458.7026820124846"}
+{"metric":{"http.response.status_code":"201","rpc.method":"messaging.v1.ChatMgmtService/CreateChat"},"value":"458.7026820124846"}
+{"metric":{"http.response.status_code":"400","rpc.method":"messaging.v1.ChatMgmtService/CreateChat"},"value":"0"}
+{"metric":{"http.response.status_code":"401","rpc.method":"messaging.v1.ChatMgmtService/ListChats"},"value":"0"}
+{"metric":{"http.response.status_code":"404"},"value":"0"}
+{"metric":{"http.response.status_code":"409","rpc.method":"messaging.v1.ChatMgmtService/CreateChat"},"value":"0"}
+{"metric":{"http.response.status_code":"429","rpc.method":"messaging.v1.AuthService/RequestOTP"},"value":"0"}
+{"metric":{"http.response.status_code":"501"},"value":"0"}
+### sum by ("rpc.method", "rpc.grpc.status_code") (increase({__name__="rpc.server.call.duration_count", job="chatmgmt"}[12m]))
+{"metric":{"rpc.method":"messaging.v1.ChatMgmtService/CreateChat"},"value":"446.78459591170855"}
+{"metric":{"rpc.method":"messaging.v1.ChatMgmtService/GetChat"},"value":"446.78459591170855"}
+{"metric":{"rpc.method":"messaging.v1.ChatMgmtService/ListChats"},"value":"447.78459591170855"}
+== 4. latency, seconds, per RPC (histogram_quantile over the window)
+### histogram_quantile(0.5, sum by ("rpc.method", le) (rate({__name__="http.server.request.duration_bucket", job="chatmgmt"}[12m])))
+{"metric":{"rpc.method":"messaging.v1.AuthService/RequestOTP"},"value":"0.0625"}
+{"metric":{"rpc.method":"messaging.v1.AuthService/VerifyOTP"},"value":"0.1375"}
+{"metric":{"rpc.method":"messaging.v1.ChatMgmtService/CreateChat"},"value":"0.055372340425531914"}
+{"metric":{"rpc.method":"messaging.v1.ChatMgmtService/GetChat"},"value":"0.03925831202046036"}
+{"metric":{"rpc.method":"messaging.v1.ChatMgmtService/ListChats"},"value":"0.08623417721518987"}
+### histogram_quantile(0.5, sum by ("rpc.method", le) (rate({__name__="rpc.server.call.duration_bucket", job="chatmgmt"}[12m])))
+{"metric":{"rpc.method":"messaging.v1.ChatMgmtService/CreateChat"},"value":"0.055156250000000004"}
+{"metric":{"rpc.method":"messaging.v1.ChatMgmtService/GetChat"},"value":"0.03940077319587629"}
+{"metric":{"rpc.method":"messaging.v1.ChatMgmtService/ListChats"},"value":"0.08174157303370787"}
+### histogram_quantile(0.95, sum by ("rpc.method", le) (rate({__name__="http.server.request.duration_bucket", job="chatmgmt"}[12m])))
+{"metric":{"rpc.method":"messaging.v1.AuthService/RequestOTP"},"value":"0.09625"}
+{"metric":{"rpc.method":"messaging.v1.AuthService/VerifyOTP"},"value":"0.23875000000000002"}
+{"metric":{"rpc.method":"messaging.v1.ChatMgmtService/CreateChat"},"value":"0.09541666666666668"}
+{"metric":{"rpc.method":"messaging.v1.ChatMgmtService/GetChat"},"value":"0.07718749999999996"}
+{"metric":{"rpc.method":"messaging.v1.ChatMgmtService/ListChats"},"value":"0.23740168539325845"}
+### histogram_quantile(0.95, sum by ("rpc.method", le) (rate({__name__="rpc.server.call.duration_bucket", job="chatmgmt"}[12m])))
+{"metric":{"rpc.method":"messaging.v1.ChatMgmtService/CreateChat"},"value":"0.08609374999999998"}
+{"metric":{"rpc.method":"messaging.v1.ChatMgmtService/GetChat"},"value":"0.07290624999999998"}
+{"metric":{"rpc.method":"messaging.v1.ChatMgmtService/ListChats"},"value":"0.2288679245283019"}
+### histogram_quantile(0.99, sum by ("rpc.method", le) (rate({__name__="http.server.request.duration_bucket", job="chatmgmt"}[12m])))
+{"metric":{"rpc.method":"messaging.v1.AuthService/RequestOTP"},"value":"0.09925"}
+{"metric":{"rpc.method":"messaging.v1.AuthService/VerifyOTP"},"value":"0.24775000000000003"}
+{"metric":{"rpc.method":"messaging.v1.ChatMgmtService/CreateChat"},"value":"0.21175000000000022"}
+{"metric":{"rpc.method":"messaging.v1.ChatMgmtService/GetChat"},"value":"0.2054000000000002"}
+{"metric":{"rpc.method":"messaging.v1.ChatMgmtService/ListChats"},"value":"0.3565625000000008"}
+### histogram_quantile(0.99, sum by ("rpc.method", le) (rate({__name__="rpc.server.call.duration_bucket", job="chatmgmt"}[12m])))
+{"metric":{"rpc.method":"messaging.v1.ChatMgmtService/CreateChat"},"value":"0.17549999999999955"}
+{"metric":{"rpc.method":"messaging.v1.ChatMgmtService/GetChat"},"value":"0.17549999999999955"}
+{"metric":{"rpc.method":"messaging.v1.ChatMgmtService/ListChats"},"value":"0.24577358490566037"}
+== 5. bucket boundaries (resolution of the quantiles)
+### count by (le) ({__name__="http.server.request.duration_bucket", job="chatmgmt"})
+{"metric":{"le":"0.005"},"value":"12"}
+{"metric":{"le":"0.01"},"value":"12"}
+{"metric":{"le":"0.025"},"value":"12"}
+{"metric":{"le":"0.05"},"value":"12"}
+{"metric":{"le":"0.075"},"value":"12"}
+{"metric":{"le":"0.1"},"value":"12"}
+{"metric":{"le":"0.25"},"value":"12"}
+{"metric":{"le":"0.5"},"value":"12"}
+{"metric":{"le":"0.75"},"value":"12"}
+{"metric":{"le":"1"},"value":"12"}
+{"metric":{"le":"2.5"},"value":"12"}
+{"metric":{"le":"5"},"value":"12"}
+{"metric":{"le":"7.5"},"value":"12"}
+{"metric":{"le":"10"},"value":"12"}
+{"metric":{"le":"+Inf"},"value":"12"}
+== 6. saturation: chatmgmt CPU and memory against requests
+### sum by (container_name) (rate(kubernetes_io:container_cpu_core_usage_time{namespace_name="messaging"}[12m]))
+{"metric":{"container_name":"chatmgmt"},"value":"0.09521560831646722"}
+{"metric":{"container_name":"fanout"},"value":"0.00024146187006998651"}
+{"metric":{"container_name":"gateway"},"value":"0.000528017523887344"}
+{"metric":{"container_name":"ingest"},"value":"0.00022995726842559033"}
+### max by (container_name) (kubernetes_io:container_cpu_request_cores{namespace_name="messaging"})
+{"metric":{"container_name":"chatmgmt"},"value":"0.25"}
+{"metric":{"container_name":"fanout"},"value":"0.25"}
+{"metric":{"container_name":"gateway"},"value":"0.25"}
+{"metric":{"container_name":"ingest"},"value":"0.25"}
+### max by (container_name) (max_over_time(kubernetes_io:container_memory_used_bytes{namespace_name="messaging", memory_type="non-evictable"}[12m]))
+{"metric":{"container_name":"chatmgmt"},"value":"24518656"}
+{"metric":{"container_name":"fanout"},"value":"7823360"}
+{"metric":{"container_name":"gateway"},"value":"8048640"}
+{"metric":{"container_name":"ingest"},"value":"7897088"}
+### max by (container_name) (kubernetes_io:container_memory_request_bytes{namespace_name="messaging"})
+{"metric":{"container_name":"chatmgmt"},"value":"536870912"}
+{"metric":{"container_name":"fanout"},"value":"536870912"}
+{"metric":{"container_name":"gateway"},"value":"536870912"}
+{"metric":{"container_name":"ingest"},"value":"536870912"}
+# exit: 0  finished: 2026-11-30T00:32:27Z
+
+# ---- appended: gRPC label keys and outcomes by the status key otelgrpc v0.70.0 actually emits
+### series API label keys, rpc.server.call.duration_count
+{"series":5,"label_keys":["__name__","cluster","instance","job","location","namespace","otel_scope_name","otel_scope_version","project_id","rpc.method","rpc.response.status_code","rpc.system.name","top_level_controller_name","top_level_controller_type"],"status_values":["rpc.response.status_code=INTERNAL","rpc.response.status_code=OK"]}
+### sum by ("rpc.method", "rpc.response.status_code") (increase({__name__="rpc.server.call.duration_count", job="chatmgmt"}[12m])) (time=END)
+{"metric":{"rpc.method":"messaging.v1.ChatMgmtService/CreateChat","rpc.response.status_code":"INTERNAL"},"value":"0"}
+{"metric":{"rpc.method":"messaging.v1.ChatMgmtService/CreateChat","rpc.response.status_code":"OK"},"value":"446.78459591170855"}
+{"metric":{"rpc.method":"messaging.v1.ChatMgmtService/GetChat","rpc.response.status_code":"INTERNAL"},"value":"0"}
+{"metric":{"rpc.method":"messaging.v1.ChatMgmtService/GetChat","rpc.response.status_code":"OK"},"value":"446.78459591170855"}
+{"metric":{"rpc.method":"messaging.v1.ChatMgmtService/ListChats","rpc.response.status_code":"OK"},"value":"447.78459591170855"}
+### sum by ("rpc.method", "rpc.response.status_code") ({__name__="rpc.server.call.duration_count", job="chatmgmt"}) (time=END)
+{"metric":{"rpc.method":"messaging.v1.ChatMgmtService/CreateChat","rpc.response.status_code":"INTERNAL"},"value":"1"}
+{"metric":{"rpc.method":"messaging.v1.ChatMgmtService/CreateChat","rpc.response.status_code":"OK"},"value":"461"}
+{"metric":{"rpc.method":"messaging.v1.ChatMgmtService/GetChat","rpc.response.status_code":"INTERNAL"},"value":"1"}
+{"metric":{"rpc.method":"messaging.v1.ChatMgmtService/GetChat","rpc.response.status_code":"OK"},"value":"461"}
+{"metric":{"rpc.method":"messaging.v1.ChatMgmtService/ListChats","rpc.response.status_code":"OK"},"value":"462"}

@@ -1,0 +1,33 @@
+# internal-repro: captured live-check output (Deploy Train 1)
+# captured:  2026-11-30T01:33:53Z
+# commit:    a8cb86153b1b7b975bbe210730508836e6ceeb4f (main; images built from it)
+# command:   docker compose run --rm -T toolbox bash tmp/deadline-repro.sh
+# project:   redacted; IDs replaced by per-log labels (id-NN); phones, IPs, tokens removed
+
+time="2026-11-29T19:33:53-06:00" level=warning msg="a network with name messaging-network exists but was not created for project \"rmp-main\".\nSet `external: true` to use an existing network"
+ Container rmp-main-toolbox-run-5c7a93d6995e Creating 
+ Container rmp-main-toolbox-run-5c7a93d6995e Created 
+signed in one repro user; start 2026-11-30T01:33:59Z
+warm-up call (10 s deadline): OK
+30 ListChats calls with a 40ms client deadline, client-side codes: map[DeadlineExceeded:30]
+end 2026-11-30T01:34:07Z
+# exit: 0  finished: 2026-11-30T01:34:08Z
+
+# ---- server side (Managed Prometheus, as the viewer), ListChats on rpc.server.call.duration_count ----
+# query: sum by ("rpc.response.status_code") ({__name__="rpc.server.call.duration_count", job="chatmgmt", "rpc.method"="messaging.v1.ChatMgmtService/ListChats"})
+# before (01:33:4xZ): INTERNAL 6, OK 714
+# after  (01:35:54Z): INTERNAL 8, OK 743
+# delta for 31 calls (1 warm-up + 30 with a 40 ms client deadline): OK +29, INTERNAL +2, DEADLINE_EXCEEDED 0
+#
+# Reading (Deploy Train 1, 2026-11-30): every one of the 30 short-deadline calls
+# was DeadlineExceeded at the client, but the server finished 28 in time (OK) and
+# recorded 2 as INTERNAL, not DEADLINE_EXCEEDED. Code path: errmap.ToGRPCStatus
+# (internal/errmap/grpc.go L69-L80 at a9de929) maps only domain errors and falls
+# back to codes.Internal, so a context.DeadlineExceeded or context.Canceled from
+# the handler (its Firestore read) is reported as INTERNAL.
+# Cause of the load's gRPC INTERNALs (2 in load 1, 13 more in load 2, all three
+# gRPC RPCs, none on REST): the same mechanism. The client side lost calls on the
+# kubectl port-forward path (load 1: 17 gRPC DeadlineExceeded; load 2: 529), and
+# a call whose deadline expired inside the handler came back INTERNAL.
+# Confidence: reproduced, not proven per call: chatmgmt does not log failed RPCs,
+# so the exact error of each INTERNAL is not recorded.

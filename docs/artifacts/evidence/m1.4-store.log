@@ -1,0 +1,297 @@
+# m1.4-store: captured live-check output (Deploy Train 1)
+# captured:  2026-11-29T23:44:02Z
+# commit:    a8cb86153b1b7b975bbe210730508836e6ceeb4f (main; images built from it)
+# command:   docker compose run --rm -T -e FIRESTORE_PROJECT=PROJECT_ID -e FIRESTORE_DATABASE=messaging-dev toolbox go test -race -count=15 -tags=integration -v ./internal/firestore/... -run TestGate
+# project:   redacted; IDs replaced by per-log labels (id-NN); phones, IPs, tokens removed
+
+time="2026-11-29T17:44:03-06:00" level=warning msg="a network with name messaging-network exists but was not created for project \"rmp-main\".\nSet `external: true` to use an existing network"
+ Container rmp-main-toolbox-run-41781543a8a2 Creating 
+ Container rmp-main-toolbox-run-41781543a8a2 Created 
+=== RUN   TestGateConcurrentSameKeyGroupCreatesMakeOneGroup
+    idempotency_integration_test.go:79: racer 0: replayed=false attempts=1 key_create_refusals=0 chat=id-01
+    idempotency_integration_test.go:79: racer 1: replayed=true attempts=2 key_create_refusals=0 chat=id-01
+    idempotency_integration_test.go:79: racer 2: replayed=true attempts=2 key_create_refusals=0 chat=id-01
+    idempotency_integration_test.go:79: racer 3: replayed=true attempts=2 key_create_refusals=0 chat=id-01
+    idempotency_integration_test.go:79: racer 4: replayed=true attempts=2 key_create_refusals=0 chat=id-01
+    idempotency_integration_test.go:79: racer 5: replayed=true attempts=2 key_create_refusals=0 chat=id-01
+    idempotency_integration_test.go:79: racer 6: replayed=true attempts=2 key_create_refusals=0 chat=id-01
+    idempotency_integration_test.go:79: racer 7: replayed=true attempts=2 key_create_refusals=0 chat=id-01
+    idempotency_integration_test.go:79: racer 8: replayed=true attempts=2 key_create_refusals=0 chat=id-01
+    idempotency_integration_test.go:79: racer 9: replayed=true attempts=2 key_create_refusals=0 chat=id-01
+    idempotency_integration_test.go:82: mechanism: created=1 fast_path=0 contention=9 already_exists=0
+--- PASS: TestGateConcurrentSameKeyGroupCreatesMakeOneGroup (2.19s)
+=== RUN   TestGateSameKeyDifferentBodyIs409
+--- PASS: TestGateSameKeyDifferentBodyIs409 (1.42s)
+=== RUN   TestGateExpiredUncollectedKeyIsOverwritten
+--- PASS: TestGateExpiredUncollectedKeyIsOverwritten (1.35s)
+=== RUN   TestGateAddMemberReplayAndReplayAfterRemoval
+--- PASS: TestGateAddMemberReplayAndReplayAfterRemoval (2.41s)
+=== RUN   TestGateConcurrentSameKeyGroupCreatesMakeOneGroup
+    idempotency_integration_test.go:79: racer 0: replayed=false attempts=1 key_create_refusals=0 chat=id-02
+    idempotency_integration_test.go:79: racer 1: replayed=true attempts=2 key_create_refusals=0 chat=id-02
+    idempotency_integration_test.go:79: racer 2: replayed=true attempts=2 key_create_refusals=0 chat=id-02
+    idempotency_integration_test.go:79: racer 3: replayed=true attempts=2 key_create_refusals=0 chat=id-02
+    idempotency_integration_test.go:79: racer 4: replayed=true attempts=2 key_create_refusals=0 chat=id-02
+    idempotency_integration_test.go:79: racer 5: replayed=true attempts=2 key_create_refusals=0 chat=id-02
+    idempotency_integration_test.go:79: racer 6: replayed=true attempts=2 key_create_refusals=0 chat=id-02
+    idempotency_integration_test.go:79: racer 7: replayed=true attempts=2 key_create_refusals=0 chat=id-02
+    idempotency_integration_test.go:79: racer 8: replayed=true attempts=2 key_create_refusals=0 chat=id-02
+    idempotency_integration_test.go:79: racer 9: replayed=true attempts=2 key_create_refusals=0 chat=id-02
+    idempotency_integration_test.go:82: mechanism: created=1 fast_path=0 contention=9 already_exists=0
+--- PASS: TestGateConcurrentSameKeyGroupCreatesMakeOneGroup (2.37s)
+=== RUN   TestGateSameKeyDifferentBodyIs409
+--- PASS: TestGateSameKeyDifferentBodyIs409 (1.45s)
+=== RUN   TestGateExpiredUncollectedKeyIsOverwritten
+--- PASS: TestGateExpiredUncollectedKeyIsOverwritten (1.39s)
+=== RUN   TestGateAddMemberReplayAndReplayAfterRemoval
+--- PASS: TestGateAddMemberReplayAndReplayAfterRemoval (3.18s)
+=== RUN   TestGateConcurrentSameKeyGroupCreatesMakeOneGroup
+    idempotency_integration_test.go:79: racer 0: replayed=true attempts=2 key_create_refusals=0 chat=id-03
+    idempotency_integration_test.go:79: racer 1: replayed=true attempts=2 key_create_refusals=0 chat=id-03
+    idempotency_integration_test.go:79: racer 2: replayed=true attempts=2 key_create_refusals=0 chat=id-03
+    idempotency_integration_test.go:79: racer 3: replayed=true attempts=2 key_create_refusals=0 chat=id-03
+    idempotency_integration_test.go:79: racer 4: replayed=true attempts=2 key_create_refusals=0 chat=id-03
+    idempotency_integration_test.go:79: racer 5: replayed=true attempts=2 key_create_refusals=0 chat=id-03
+    idempotency_integration_test.go:79: racer 6: replayed=true attempts=2 key_create_refusals=0 chat=id-03
+    idempotency_integration_test.go:79: racer 7: replayed=true attempts=2 key_create_refusals=0 chat=id-03
+    idempotency_integration_test.go:79: racer 8: replayed=true attempts=2 key_create_refusals=0 chat=id-03
+    idempotency_integration_test.go:79: racer 9: replayed=false attempts=1 key_create_refusals=0 chat=id-03
+    idempotency_integration_test.go:82: mechanism: created=1 fast_path=0 contention=9 already_exists=0
+--- PASS: TestGateConcurrentSameKeyGroupCreatesMakeOneGroup (2.14s)
+=== RUN   TestGateSameKeyDifferentBodyIs409
+--- PASS: TestGateSameKeyDifferentBodyIs409 (1.22s)
+=== RUN   TestGateExpiredUncollectedKeyIsOverwritten
+--- PASS: TestGateExpiredUncollectedKeyIsOverwritten (1.41s)
+=== RUN   TestGateAddMemberReplayAndReplayAfterRemoval
+--- PASS: TestGateAddMemberReplayAndReplayAfterRemoval (2.79s)
+=== RUN   TestGateConcurrentSameKeyGroupCreatesMakeOneGroup
+    idempotency_integration_test.go:79: racer 0: replayed=true attempts=2 key_create_refusals=0 chat=id-04
+    idempotency_integration_test.go:79: racer 1: replayed=true attempts=2 key_create_refusals=0 chat=id-04
+    idempotency_integration_test.go:79: racer 2: replayed=false attempts=1 key_create_refusals=0 chat=id-04
+    idempotency_integration_test.go:79: racer 3: replayed=true attempts=2 key_create_refusals=0 chat=id-04
+    idempotency_integration_test.go:79: racer 4: replayed=true attempts=2 key_create_refusals=0 chat=id-04
+    idempotency_integration_test.go:79: racer 5: replayed=true attempts=2 key_create_refusals=0 chat=id-04
+    idempotency_integration_test.go:79: racer 6: replayed=true attempts=2 key_create_refusals=0 chat=id-04
+    idempotency_integration_test.go:79: racer 7: replayed=true attempts=2 key_create_refusals=0 chat=id-04
+    idempotency_integration_test.go:79: racer 8: replayed=true attempts=2 key_create_refusals=0 chat=id-04
+    idempotency_integration_test.go:79: racer 9: replayed=true attempts=2 key_create_refusals=0 chat=id-04
+    idempotency_integration_test.go:82: mechanism: created=1 fast_path=0 contention=9 already_exists=0
+--- PASS: TestGateConcurrentSameKeyGroupCreatesMakeOneGroup (1.85s)
+=== RUN   TestGateSameKeyDifferentBodyIs409
+--- PASS: TestGateSameKeyDifferentBodyIs409 (1.38s)
+=== RUN   TestGateExpiredUncollectedKeyIsOverwritten
+--- PASS: TestGateExpiredUncollectedKeyIsOverwritten (1.37s)
+=== RUN   TestGateAddMemberReplayAndReplayAfterRemoval
+--- PASS: TestGateAddMemberReplayAndReplayAfterRemoval (2.71s)
+=== RUN   TestGateConcurrentSameKeyGroupCreatesMakeOneGroup
+    idempotency_integration_test.go:79: racer 0: replayed=true attempts=2 key_create_refusals=0 chat=id-05
+    idempotency_integration_test.go:79: racer 1: replayed=true attempts=2 key_create_refusals=0 chat=id-05
+    idempotency_integration_test.go:79: racer 2: replayed=true attempts=2 key_create_refusals=0 chat=id-05
+    idempotency_integration_test.go:79: racer 3: replayed=true attempts=2 key_create_refusals=0 chat=id-05
+    idempotency_integration_test.go:79: racer 4: replayed=true attempts=2 key_create_refusals=0 chat=id-05
+    idempotency_integration_test.go:79: racer 5: replayed=true attempts=2 key_create_refusals=0 chat=id-05
+    idempotency_integration_test.go:79: racer 6: replayed=true attempts=2 key_create_refusals=0 chat=id-05
+    idempotency_integration_test.go:79: racer 7: replayed=true attempts=2 key_create_refusals=0 chat=id-05
+    idempotency_integration_test.go:79: racer 8: replayed=false attempts=1 key_create_refusals=0 chat=id-05
+    idempotency_integration_test.go:79: racer 9: replayed=true attempts=2 key_create_refusals=0 chat=id-05
+    idempotency_integration_test.go:82: mechanism: created=1 fast_path=0 contention=9 already_exists=0
+--- PASS: TestGateConcurrentSameKeyGroupCreatesMakeOneGroup (2.13s)
+=== RUN   TestGateSameKeyDifferentBodyIs409
+--- PASS: TestGateSameKeyDifferentBodyIs409 (1.37s)
+=== RUN   TestGateExpiredUncollectedKeyIsOverwritten
+--- PASS: TestGateExpiredUncollectedKeyIsOverwritten (1.35s)
+=== RUN   TestGateAddMemberReplayAndReplayAfterRemoval
+--- PASS: TestGateAddMemberReplayAndReplayAfterRemoval (2.96s)
+=== RUN   TestGateConcurrentSameKeyGroupCreatesMakeOneGroup
+    idempotency_integration_test.go:79: racer 0: replayed=true attempts=2 key_create_refusals=0 chat=id-06
+    idempotency_integration_test.go:79: racer 1: replayed=false attempts=1 key_create_refusals=0 chat=id-06
+    idempotency_integration_test.go:79: racer 2: replayed=true attempts=2 key_create_refusals=0 chat=id-06
+    idempotency_integration_test.go:79: racer 3: replayed=true attempts=2 key_create_refusals=0 chat=id-06
+    idempotency_integration_test.go:79: racer 4: replayed=true attempts=2 key_create_refusals=0 chat=id-06
+    idempotency_integration_test.go:79: racer 5: replayed=true attempts=2 key_create_refusals=0 chat=id-06
+    idempotency_integration_test.go:79: racer 6: replayed=true attempts=2 key_create_refusals=0 chat=id-06
+    idempotency_integration_test.go:79: racer 7: replayed=true attempts=2 key_create_refusals=0 chat=id-06
+    idempotency_integration_test.go:79: racer 8: replayed=true attempts=2 key_create_refusals=0 chat=id-06
+    idempotency_integration_test.go:79: racer 9: replayed=true attempts=2 key_create_refusals=0 chat=id-06
+    idempotency_integration_test.go:82: mechanism: created=1 fast_path=0 contention=9 already_exists=0
+--- PASS: TestGateConcurrentSameKeyGroupCreatesMakeOneGroup (1.96s)
+=== RUN   TestGateSameKeyDifferentBodyIs409
+--- PASS: TestGateSameKeyDifferentBodyIs409 (1.35s)
+=== RUN   TestGateExpiredUncollectedKeyIsOverwritten
+--- PASS: TestGateExpiredUncollectedKeyIsOverwritten (1.36s)
+=== RUN   TestGateAddMemberReplayAndReplayAfterRemoval
+--- PASS: TestGateAddMemberReplayAndReplayAfterRemoval (2.89s)
+=== RUN   TestGateConcurrentSameKeyGroupCreatesMakeOneGroup
+    idempotency_integration_test.go:79: racer 0: replayed=true attempts=2 key_create_refusals=0 chat=id-07
+    idempotency_integration_test.go:79: racer 1: replayed=true attempts=2 key_create_refusals=0 chat=id-07
+    idempotency_integration_test.go:79: racer 2: replayed=true attempts=2 key_create_refusals=0 chat=id-07
+    idempotency_integration_test.go:79: racer 3: replayed=true attempts=2 key_create_refusals=0 chat=id-07
+    idempotency_integration_test.go:79: racer 4: replayed=true attempts=2 key_create_refusals=0 chat=id-07
+    idempotency_integration_test.go:79: racer 5: replayed=true attempts=2 key_create_refusals=0 chat=id-07
+    idempotency_integration_test.go:79: racer 6: replayed=true attempts=2 key_create_refusals=0 chat=id-07
+    idempotency_integration_test.go:79: racer 7: replayed=true attempts=2 key_create_refusals=0 chat=id-07
+    idempotency_integration_test.go:79: racer 8: replayed=false attempts=1 key_create_refusals=0 chat=id-07
+    idempotency_integration_test.go:79: racer 9: replayed=true attempts=2 key_create_refusals=0 chat=id-07
+    idempotency_integration_test.go:82: mechanism: created=1 fast_path=0 contention=9 already_exists=0
+--- PASS: TestGateConcurrentSameKeyGroupCreatesMakeOneGroup (2.12s)
+=== RUN   TestGateSameKeyDifferentBodyIs409
+--- PASS: TestGateSameKeyDifferentBodyIs409 (1.45s)
+=== RUN   TestGateExpiredUncollectedKeyIsOverwritten
+--- PASS: TestGateExpiredUncollectedKeyIsOverwritten (1.32s)
+=== RUN   TestGateAddMemberReplayAndReplayAfterRemoval
+--- PASS: TestGateAddMemberReplayAndReplayAfterRemoval (3.03s)
+=== RUN   TestGateConcurrentSameKeyGroupCreatesMakeOneGroup
+    idempotency_integration_test.go:79: racer 0: replayed=true attempts=2 key_create_refusals=0 chat=id-08
+    idempotency_integration_test.go:79: racer 1: replayed=false attempts=1 key_create_refusals=0 chat=id-08
+    idempotency_integration_test.go:79: racer 2: replayed=true attempts=2 key_create_refusals=0 chat=id-08
+    idempotency_integration_test.go:79: racer 3: replayed=true attempts=2 key_create_refusals=0 chat=id-08
+    idempotency_integration_test.go:79: racer 4: replayed=true attempts=2 key_create_refusals=0 chat=id-08
+    idempotency_integration_test.go:79: racer 5: replayed=true attempts=2 key_create_refusals=0 chat=id-08
+    idempotency_integration_test.go:79: racer 6: replayed=true attempts=2 key_create_refusals=0 chat=id-08
+    idempotency_integration_test.go:79: racer 7: replayed=true attempts=2 key_create_refusals=0 chat=id-08
+    idempotency_integration_test.go:79: racer 8: replayed=true attempts=2 key_create_refusals=0 chat=id-08
+    idempotency_integration_test.go:79: racer 9: replayed=true attempts=2 key_create_refusals=0 chat=id-08
+    idempotency_integration_test.go:82: mechanism: created=1 fast_path=0 contention=9 already_exists=0
+--- PASS: TestGateConcurrentSameKeyGroupCreatesMakeOneGroup (2.06s)
+=== RUN   TestGateSameKeyDifferentBodyIs409
+--- PASS: TestGateSameKeyDifferentBodyIs409 (1.35s)
+=== RUN   TestGateExpiredUncollectedKeyIsOverwritten
+--- PASS: TestGateExpiredUncollectedKeyIsOverwritten (1.38s)
+=== RUN   TestGateAddMemberReplayAndReplayAfterRemoval
+--- PASS: TestGateAddMemberReplayAndReplayAfterRemoval (2.88s)
+=== RUN   TestGateConcurrentSameKeyGroupCreatesMakeOneGroup
+    idempotency_integration_test.go:79: racer 0: replayed=true attempts=2 key_create_refusals=0 chat=id-09
+    idempotency_integration_test.go:79: racer 1: replayed=true attempts=2 key_create_refusals=0 chat=id-09
+    idempotency_integration_test.go:79: racer 2: replayed=true attempts=2 key_create_refusals=0 chat=id-09
+    idempotency_integration_test.go:79: racer 3: replayed=true attempts=2 key_create_refusals=0 chat=id-09
+    idempotency_integration_test.go:79: racer 4: replayed=true attempts=2 key_create_refusals=0 chat=id-09
+    idempotency_integration_test.go:79: racer 5: replayed=true attempts=2 key_create_refusals=0 chat=id-09
+    idempotency_integration_test.go:79: racer 6: replayed=false attempts=1 key_create_refusals=0 chat=id-09
+    idempotency_integration_test.go:79: racer 7: replayed=true attempts=2 key_create_refusals=0 chat=id-09
+    idempotency_integration_test.go:79: racer 8: replayed=true attempts=2 key_create_refusals=0 chat=id-09
+    idempotency_integration_test.go:79: racer 9: replayed=true attempts=2 key_create_refusals=0 chat=id-09
+    idempotency_integration_test.go:82: mechanism: created=1 fast_path=0 contention=9 already_exists=0
+--- PASS: TestGateConcurrentSameKeyGroupCreatesMakeOneGroup (2.18s)
+=== RUN   TestGateSameKeyDifferentBodyIs409
+--- PASS: TestGateSameKeyDifferentBodyIs409 (1.30s)
+=== RUN   TestGateExpiredUncollectedKeyIsOverwritten
+--- PASS: TestGateExpiredUncollectedKeyIsOverwritten (1.32s)
+=== RUN   TestGateAddMemberReplayAndReplayAfterRemoval
+--- PASS: TestGateAddMemberReplayAndReplayAfterRemoval (2.91s)
+=== RUN   TestGateConcurrentSameKeyGroupCreatesMakeOneGroup
+    idempotency_integration_test.go:79: racer 0: replayed=true attempts=2 key_create_refusals=0 chat=id-10
+    idempotency_integration_test.go:79: racer 1: replayed=true attempts=2 key_create_refusals=0 chat=id-10
+    idempotency_integration_test.go:79: racer 2: replayed=false attempts=1 key_create_refusals=0 chat=id-10
+    idempotency_integration_test.go:79: racer 3: replayed=true attempts=2 key_create_refusals=0 chat=id-10
+    idempotency_integration_test.go:79: racer 4: replayed=true attempts=2 key_create_refusals=0 chat=id-10
+    idempotency_integration_test.go:79: racer 5: replayed=true attempts=2 key_create_refusals=0 chat=id-10
+    idempotency_integration_test.go:79: racer 6: replayed=true attempts=2 key_create_refusals=0 chat=id-10
+    idempotency_integration_test.go:79: racer 7: replayed=true attempts=2 key_create_refusals=0 chat=id-10
+    idempotency_integration_test.go:79: racer 8: replayed=true attempts=2 key_create_refusals=0 chat=id-10
+    idempotency_integration_test.go:79: racer 9: replayed=true attempts=2 key_create_refusals=0 chat=id-10
+    idempotency_integration_test.go:82: mechanism: created=1 fast_path=0 contention=9 already_exists=0
+--- PASS: TestGateConcurrentSameKeyGroupCreatesMakeOneGroup (2.07s)
+=== RUN   TestGateSameKeyDifferentBodyIs409
+--- PASS: TestGateSameKeyDifferentBodyIs409 (1.11s)
+=== RUN   TestGateExpiredUncollectedKeyIsOverwritten
+--- PASS: TestGateExpiredUncollectedKeyIsOverwritten (1.29s)
+=== RUN   TestGateAddMemberReplayAndReplayAfterRemoval
+--- PASS: TestGateAddMemberReplayAndReplayAfterRemoval (2.92s)
+=== RUN   TestGateConcurrentSameKeyGroupCreatesMakeOneGroup
+    idempotency_integration_test.go:79: racer 0: replayed=true attempts=2 key_create_refusals=0 chat=id-11
+    idempotency_integration_test.go:79: racer 1: replayed=true attempts=2 key_create_refusals=0 chat=id-11
+    idempotency_integration_test.go:79: racer 2: replayed=true attempts=2 key_create_refusals=0 chat=id-11
+    idempotency_integration_test.go:79: racer 3: replayed=true attempts=2 key_create_refusals=0 chat=id-11
+    idempotency_integration_test.go:79: racer 4: replayed=true attempts=2 key_create_refusals=0 chat=id-11
+    idempotency_integration_test.go:79: racer 5: replayed=true attempts=2 key_create_refusals=0 chat=id-11
+    idempotency_integration_test.go:79: racer 6: replayed=true attempts=2 key_create_refusals=0 chat=id-11
+    idempotency_integration_test.go:79: racer 7: replayed=false attempts=1 key_create_refusals=0 chat=id-11
+    idempotency_integration_test.go:79: racer 8: replayed=true attempts=2 key_create_refusals=0 chat=id-11
+    idempotency_integration_test.go:79: racer 9: replayed=true attempts=2 key_create_refusals=0 chat=id-11
+    idempotency_integration_test.go:82: mechanism: created=1 fast_path=0 contention=9 already_exists=0
+--- PASS: TestGateConcurrentSameKeyGroupCreatesMakeOneGroup (2.05s)
+=== RUN   TestGateSameKeyDifferentBodyIs409
+--- PASS: TestGateSameKeyDifferentBodyIs409 (1.34s)
+=== RUN   TestGateExpiredUncollectedKeyIsOverwritten
+--- PASS: TestGateExpiredUncollectedKeyIsOverwritten (1.37s)
+=== RUN   TestGateAddMemberReplayAndReplayAfterRemoval
+--- PASS: TestGateAddMemberReplayAndReplayAfterRemoval (2.97s)
+=== RUN   TestGateConcurrentSameKeyGroupCreatesMakeOneGroup
+    idempotency_integration_test.go:79: racer 0: replayed=true attempts=2 key_create_refusals=0 chat=id-12
+    idempotency_integration_test.go:79: racer 1: replayed=true attempts=2 key_create_refusals=0 chat=id-12
+    idempotency_integration_test.go:79: racer 2: replayed=true attempts=2 key_create_refusals=0 chat=id-12
+    idempotency_integration_test.go:79: racer 3: replayed=true attempts=2 key_create_refusals=0 chat=id-12
+    idempotency_integration_test.go:79: racer 4: replayed=false attempts=1 key_create_refusals=0 chat=id-12
+    idempotency_integration_test.go:79: racer 5: replayed=true attempts=2 key_create_refusals=0 chat=id-12
+    idempotency_integration_test.go:79: racer 6: replayed=true attempts=2 key_create_refusals=0 chat=id-12
+    idempotency_integration_test.go:79: racer 7: replayed=true attempts=2 key_create_refusals=0 chat=id-12
+    idempotency_integration_test.go:79: racer 8: replayed=true attempts=2 key_create_refusals=0 chat=id-12
+    idempotency_integration_test.go:79: racer 9: replayed=true attempts=2 key_create_refusals=0 chat=id-12
+    idempotency_integration_test.go:82: mechanism: created=1 fast_path=0 contention=9 already_exists=0
+--- PASS: TestGateConcurrentSameKeyGroupCreatesMakeOneGroup (2.12s)
+=== RUN   TestGateSameKeyDifferentBodyIs409
+--- PASS: TestGateSameKeyDifferentBodyIs409 (1.36s)
+=== RUN   TestGateExpiredUncollectedKeyIsOverwritten
+--- PASS: TestGateExpiredUncollectedKeyIsOverwritten (1.29s)
+=== RUN   TestGateAddMemberReplayAndReplayAfterRemoval
+--- PASS: TestGateAddMemberReplayAndReplayAfterRemoval (3.03s)
+=== RUN   TestGateConcurrentSameKeyGroupCreatesMakeOneGroup
+    idempotency_integration_test.go:79: racer 0: replayed=true attempts=1 key_create_refusals=0 chat=id-13
+    idempotency_integration_test.go:79: racer 1: replayed=true attempts=2 key_create_refusals=0 chat=id-13
+    idempotency_integration_test.go:79: racer 2: replayed=true attempts=1 key_create_refusals=0 chat=id-13
+    idempotency_integration_test.go:79: racer 3: replayed=true attempts=1 key_create_refusals=0 chat=id-13
+    idempotency_integration_test.go:79: racer 4: replayed=false attempts=1 key_create_refusals=0 chat=id-13
+    idempotency_integration_test.go:79: racer 5: replayed=true attempts=2 key_create_refusals=0 chat=id-13
+    idempotency_integration_test.go:79: racer 6: replayed=true attempts=2 key_create_refusals=0 chat=id-13
+    idempotency_integration_test.go:79: racer 7: replayed=true attempts=2 key_create_refusals=0 chat=id-13
+    idempotency_integration_test.go:79: racer 8: replayed=true attempts=2 key_create_refusals=0 chat=id-13
+    idempotency_integration_test.go:79: racer 9: replayed=true attempts=2 key_create_refusals=0 chat=id-13
+    idempotency_integration_test.go:82: mechanism: created=1 fast_path=3 contention=6 already_exists=0
+--- PASS: TestGateConcurrentSameKeyGroupCreatesMakeOneGroup (1.85s)
+=== RUN   TestGateSameKeyDifferentBodyIs409
+--- PASS: TestGateSameKeyDifferentBodyIs409 (1.37s)
+=== RUN   TestGateExpiredUncollectedKeyIsOverwritten
+--- PASS: TestGateExpiredUncollectedKeyIsOverwritten (1.30s)
+=== RUN   TestGateAddMemberReplayAndReplayAfterRemoval
+--- PASS: TestGateAddMemberReplayAndReplayAfterRemoval (3.15s)
+=== RUN   TestGateConcurrentSameKeyGroupCreatesMakeOneGroup
+    idempotency_integration_test.go:79: racer 0: replayed=true attempts=2 key_create_refusals=0 chat=id-14
+    idempotency_integration_test.go:79: racer 1: replayed=true attempts=2 key_create_refusals=0 chat=id-14
+    idempotency_integration_test.go:79: racer 2: replayed=true attempts=2 key_create_refusals=0 chat=id-14
+    idempotency_integration_test.go:79: racer 3: replayed=true attempts=1 key_create_refusals=0 chat=id-14
+    idempotency_integration_test.go:79: racer 4: replayed=true attempts=2 key_create_refusals=0 chat=id-14
+    idempotency_integration_test.go:79: racer 5: replayed=false attempts=1 key_create_refusals=0 chat=id-14
+    idempotency_integration_test.go:79: racer 6: replayed=true attempts=2 key_create_refusals=0 chat=id-14
+    idempotency_integration_test.go:79: racer 7: replayed=true attempts=2 key_create_refusals=0 chat=id-14
+    idempotency_integration_test.go:79: racer 8: replayed=true attempts=2 key_create_refusals=0 chat=id-14
+    idempotency_integration_test.go:79: racer 9: replayed=true attempts=2 key_create_refusals=0 chat=id-14
+    idempotency_integration_test.go:82: mechanism: created=1 fast_path=1 contention=8 already_exists=0
+--- PASS: TestGateConcurrentSameKeyGroupCreatesMakeOneGroup (2.08s)
+=== RUN   TestGateSameKeyDifferentBodyIs409
+--- PASS: TestGateSameKeyDifferentBodyIs409 (1.35s)
+=== RUN   TestGateExpiredUncollectedKeyIsOverwritten
+--- PASS: TestGateExpiredUncollectedKeyIsOverwritten (1.30s)
+=== RUN   TestGateAddMemberReplayAndReplayAfterRemoval
+--- PASS: TestGateAddMemberReplayAndReplayAfterRemoval (1.72s)
+=== RUN   TestGateConcurrentSameKeyGroupCreatesMakeOneGroup
+    idempotency_integration_test.go:79: racer 0: replayed=false attempts=1 key_create_refusals=0 chat=id-15
+    idempotency_integration_test.go:79: racer 1: replayed=true attempts=2 key_create_refusals=0 chat=id-15
+    idempotency_integration_test.go:79: racer 2: replayed=true attempts=2 key_create_refusals=0 chat=id-15
+    idempotency_integration_test.go:79: racer 3: replayed=true attempts=2 key_create_refusals=0 chat=id-15
+    idempotency_integration_test.go:79: racer 4: replayed=true attempts=2 key_create_refusals=0 chat=id-15
+    idempotency_integration_test.go:79: racer 5: replayed=true attempts=2 key_create_refusals=0 chat=id-15
+    idempotency_integration_test.go:79: racer 6: replayed=true attempts=2 key_create_refusals=0 chat=id-15
+    idempotency_integration_test.go:79: racer 7: replayed=true attempts=2 key_create_refusals=0 chat=id-15
+    idempotency_integration_test.go:79: racer 8: replayed=true attempts=2 key_create_refusals=0 chat=id-15
+    idempotency_integration_test.go:79: racer 9: replayed=true attempts=2 key_create_refusals=0 chat=id-15
+    idempotency_integration_test.go:82: mechanism: created=1 fast_path=0 contention=9 already_exists=0
+--- PASS: TestGateConcurrentSameKeyGroupCreatesMakeOneGroup (2.15s)
+=== RUN   TestGateSameKeyDifferentBodyIs409
+--- PASS: TestGateSameKeyDifferentBodyIs409 (1.34s)
+=== RUN   TestGateExpiredUncollectedKeyIsOverwritten
+--- PASS: TestGateExpiredUncollectedKeyIsOverwritten (1.34s)
+=== RUN   TestGateAddMemberReplayAndReplayAfterRemoval
+--- PASS: TestGateAddMemberReplayAndReplayAfterRemoval (3.17s)
+PASS
+ok  	github.com/aelexs/realtime-messaging-platform/internal/firestore	115.419s
+# exit: 0  finished: 2026-11-29T23:46:13Z
