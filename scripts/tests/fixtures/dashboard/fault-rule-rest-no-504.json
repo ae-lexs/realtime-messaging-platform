@@ -1,0 +1,31 @@
+{
+ "displayName": "fixture",
+ "mosaicLayout": {
+  "columns": 48,
+  "tiles": [
+   {
+    "width": 24,
+    "height": 16,
+    "widget": {
+     "title": "Errors: server-fault ratio, per RPC",
+     "xyChart": {
+      "dataSets": [
+       {
+        "plotType": "LINE",
+        "timeSeriesQuery": {
+         "prometheusQuery": "sum by (\"rpc.method\") (rate({__name__=\"http.server.request.duration_count\", job=\"chatmgmt\", \"http.response.status_code\"=~\"500|502|503\"}[5m]))"
+        }
+       },
+       {
+        "plotType": "LINE",
+        "timeSeriesQuery": {
+         "prometheusQuery": "sum by (\"rpc.method\") (rate({__name__=\"rpc.server.call.duration_count\", job=\"chatmgmt\", \"rpc.response.status_code\"=~\"UNKNOWN|DEADLINE_EXCEEDED|UNIMPLEMENTED|INTERNAL|UNAVAILABLE|DATA_LOSS\"}[5m]))"
+        }
+       }
+      ]
+     }
+    }
+   }
+  ]
+ }
+}
