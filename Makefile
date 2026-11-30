@@ -157,6 +157,7 @@ script-test:
 	scripts/tests/gitleaks-scan.test.sh
 	scripts/tests/hook-check.test.sh
 	scripts/tests/inspect.test.sh
+	scripts/tests/dashboard-check.test.sh
 
 # ============================================================================
 # Terraform (Docker-only per PR0-INV-1)
