@@ -170,7 +170,7 @@ The direct chat and its pair document were written in one commit (same `updateTi
 | **`CreateChat` reads members one at a time** | The response is built with one sequential `firestore.user.get` per member (trace `2dc313a5…`); `GetChat` has the same cost. A batched read, as the chat list uses, would make it one round trip |
 | Owner transfer | Out of scope, which is why the owner can't leave |
 | Sentinel negative control | Parked: the sentinel never fires (0 of 30), so a control that removes it would show nothing |
-| Idempotency-Key live gate | Code in PR #41 (M1.4, #40). The live gate (concurrent same-key creates, 409, expired key, AddMember replay, REST 201/200) runs in the paid session after merge, batched with #38 (#40, D4). Until then M1.4 is not Done |
+| ~~Idempotency-Key live gate~~ | **Done 2026-11-30** (Deploy Train 1, #47; evidence in PR #68): concurrent same-key creates give one group, 409 writes nothing, an expired key is overwritten, an AddMember replay after removal is 404, REST 201/200 + `X-Idempotent-Replay`. M1.4 is Done. Open: the REST bodies of the 409 and 403 carry grpc-gateway's numeric code, not ADR-006's names (#44) |
 
 ## Decisions and sources
 
