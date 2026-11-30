@@ -30,7 +30,8 @@ flowchart LR
 - **The base Logging filter:** `NS='resource.type="k8s_container" resource.labels.namespace_name="messaging"'`. Cloud Logging maps the app's `level` to `severity`.
 - **Cloud Trace quota:** reads are scarce. A `ListTraces` call costs 25 of 300 units per minute ([quotas](https://cloud.google.com/trace/docs/quotas)), and an open Trace Explorer tab draws on the same quota. `inspect.sh` retries a 429.
 - **Firestore's own metrics** work with PromQL (`firestore_googleapis_com:document_read_count`), with up to 240 s delay. On 2026-11-22 they showed 313 reads and 70 writes over 6 h, project-wide.
-- **Dashboards:** the golden-signals dashboard is #60 (Cloud Monitoring, PromQL panels), after #47's first live read. Every service records `http.server.request.duration` (REST by `rpc.method`; `/healthz` excluded; `server.address` is the service, never the client's `Host`), and every service with a gRPC port (today chatmgmt) also records `rpc.server.call.duration`: [ADR-012 v1.2 §1.3](../adr/ADR-012.md#13-metric-naming-conventions).
+- **Dashboards:** the golden-signals dashboard is `terraform/modules/dashboards` (#60): Cloud Monitoring, every panel PromQL, created by `make deploy` and destroyed by `make teardown`. Tiles per `rpc.method`, REST and gRPC: traffic; server-fault errors (REST `5xx`; gRPC `UNKNOWN`, `DEADLINE_EXCEEDED`, `UNIMPLEMENTED`, `INTERNAL`, `UNAVAILABLE`, `DATA_LOSS`) and client errors, as ratios; latency p50/p95/p99 over successful requests and p95 of failed ones; CPU and memory against requests per container. `scripts/dashboard-check.sh` keeps it PromQL only. Every service records `http.server.request.duration` (REST by `rpc.method`; `/healthz` excluded; `server.address` is the service, never the client's `Host`), and every service with a gRPC port (today chatmgmt) also records `rpc.server.call.duration`: [ADR-012 v1.2 §1.3](../adr/ADR-012.md#13-metric-naming-conventions).
+- **Writing PromQL for these series** (live read, 2026-11-30, #47): Managed Prometheus keeps the dots in metric names and label keys. Select with `{__name__="http.server.request.duration_count"}` (underscore forms match nothing), quote label keys (`by ("rpc.method")`), and never use a regex on `__name__` (refused). The gRPC status key is `rpc.response.status_code` (`OK`, `INTERNAL`, …); REST's is `http.response.status_code`. Unrouted REST requests carry no `rpc.method`.
 
 ## Open design questions
 
@@ -42,7 +43,7 @@ flowchart LR
 
 | Item | Notes |
 |---|---|
-| Golden signals: ~~naming decision, then `otelgrpc` and `otelhttp`,~~ then a dashboard (#60) | Naming decided in ADR-012 v1.1 (#51); wired in #48: latency, traffic and errors per RPC on both paths. The dashboard waits for #47's read of how a dotted name is stored |
+| Golden signals: ~~naming decision, then `otelgrpc` and `otelhttp`, then a dashboard (#60)~~ | Naming decided in ADR-012 v1.1 (#51); wired in #48; the stored form read live on 2026-11-30 (#47); the dashboard is `terraform/modules/dashboards` (#60) |
 | A telemetry *gate* that asserts counter deltas | [`m1-telemetry.log`](../artifacts/evidence/m1-telemetry.log) reports values rather than asserting them |
 | REST JSON conventions vs ADR-006 (envelope, enum names, `Timestamp`, omitted unset fields) | Affects every endpoint |
 | Outdated comment: the code says GKE's managed OpenTelemetry has no gRPC endpoint | Google now lists `:4317`; the HTTP exporters still work |
