@@ -158,6 +158,7 @@ script-test:
 	scripts/tests/hook-check.test.sh
 	scripts/tests/inspect.test.sh
 	scripts/tests/dashboard-check.test.sh
+	scripts/tests/pr-body-check.test.sh
 
 # ============================================================================
 # Terraform (Docker-only per PR0-INV-1)
