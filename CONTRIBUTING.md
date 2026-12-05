@@ -470,6 +470,14 @@ These will not pass review. Branch commits can be informal since PRs use squash-
 
 PRs use **squash-merge** into `main`. The squashed commit message must follow Conventional Commits format. This keeps `main` history linear and each commit deployable. Branch commits can be informal — only the squash message matters.
 
+The squash commit's subject is the PR title, and its message is the PR body. **The `pr-title-check` CI job enforces the title** on every PR, and reruns when the title is edited. The rules ([`scripts/pr_title_check.py`](scripts/pr_title_check.py), decided on #82):
+
+- The title has the form `<type>(<scope>): <description>` or `<type>: <description>`, with an optional `!` before the colon.
+- The type is in the Types table and the scope is in the Scopes table; the check reads both tables from this file.
+- The description is not empty. There is no length cap.
+
+Run it locally with `make pr-title-check TITLE='feat(gateway): …'`, or `make pr-title-check PR=<number>` for an open PR (needs `gh`). Like `pr-body-check`, it is an exception to "every check is run by the local hook, gate-check and CI alike": a PR title exists only on GitHub, and branch commits can be informal. CI and the make target run it (#82, D2).
+
 ## Terraform Standards
 
 Terraform conventions mirror our Go standards: clarity over cleverness, explicit over implicit, minimal complexity for the current task.
