@@ -60,6 +60,16 @@ To run an ad-hoc command inside the toolbox:
 docker compose run --rm toolbox go doc ./internal/domain
 ```
 
+### Upgrading Go Modules
+
+Module upgrades run in the toolbox too. Generate the protobuf code first: `gen/` is not committed, and without it `go mod tidy` fails looking for `gen/` as a remote module. Use `buf generate` alone here, not `make proto`, which also runs `buf dep update` and can change `proto/buf.lock`.
+
+```bash
+docker compose run --rm toolbox sh -c 'cd proto && buf generate && cd .. && go get <module>@<version> && go mod tidy'
+```
+
+Commit `go.mod` and `go.sum` only. Upgrade a module family together (for example every `go.opentelemetry.io/otel` module to the same version), and run `make test` before opening the PR.
+
 ### Terraform Tooling
 
 Terraform validation also runs inside Docker containers. The Makefile targets mirror the Go toolchain pattern:
