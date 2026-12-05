@@ -312,6 +312,20 @@ Run `make ci-local` to verify your changes pass all checks locally. This runs th
 make ci-local        # lint + test + build — if it passes, CI will pass
 ```
 
+### Branch Names
+
+A branch is named `<type>/<issue>-<slug>`, for example `ci/83-branch-name-check`:
+
+- `<type>` is a commit type from the [Types](#types) table: the type of the change the branch carries.
+- `<issue>` is the number of the issue the branch works on, without a leading zero.
+- `<slug>` is lower-case letters and digits, in words joined by single hyphens, at most 40 characters. It is usually the issue title, shortened.
+
+There are no exemptions: every PR's branch follows the rule. If a dependency bot is ever added, its branch pattern is revisited then (#83, D1). The squash merge keeps branch names off `main`, but the name ties a PR to its issue and its kind of change while it is open.
+
+**The `branch-name-check` CI job enforces it** on every PR. The rules are in [`scripts/branch_name_check.py`](scripts/branch_name_check.py) (decided on #83): the full shape is checked, the types are read from this file, and no network call is made, so it doesn't check that the issue exists (D3). Run it locally with `make branch-name-check` for the current branch, or `BRANCH=<name> make branch-name-check` for another. Rename a branch with `git branch -m <type>/<issue>-<slug>`.
+
+**An exception to "every check is one make target, run by the local hook, gate-check and CI alike":** the pre-commit hook and the factory's gate-check don't run this check. CI and `make branch-name-check` do (#83, D2). A branch is named once, when it is created, and its PR is where the name counts. Agent branches get their names from the factory's standards adapter.
+
 ### PR Description Template
 
 The template is [`.github/pull_request_template.md`](.github/pull_request_template.md); GitHub pre-fills it in every new PR. Its five headings, in order:
@@ -513,6 +527,7 @@ Every PR triggers the CI pipeline (ADR-014 §8.2). All stages must pass before m
 10. `trivy config terraform/` — security scanning
 11. `terraform validate` — configuration validity
 12. `gitleaks` — no secrets anywhere in the git history (separate workflow, `.gitleaks.toml`). Run `make hooks` once per clone to scan staged changes before each commit. CI runs `scripts/gitleaks-scan.sh history`, the script behind `make secrets-scan`, so it fails on fewer commits scanned than history holds and on a shallow clone. The hook warns when your branch runs an older hook than `main` (`make hook-check`).
+13. `branch-name-check` — the PR's head ref is `<type>/<issue>-<slug>` (separate workflow; see [Branch Names](#branch-names)).
 
 ### Production Apply Requirements
 

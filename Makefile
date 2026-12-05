@@ -2,7 +2,7 @@
 # All targets delegate to Docker containers per ADR-014 (PR0-INV-1).
 # No Go, buf, or lint tools are invoked directly on the host.
 
-.PHONY: all dev down logs lint fmt test adr-check test-integration proto proto-lint proto-breaking build docker ci-local ci-fast check-no-aws check-firestore-boundary check-secretmanager-boundary clean help hooks hook-check secrets-scan script-test pr-body-check pr-title-check \
+.PHONY: all dev down logs lint fmt test adr-check test-integration proto proto-lint proto-breaking build docker ci-local ci-fast check-no-aws check-firestore-boundary check-secretmanager-boundary clean help hooks hook-check secrets-scan script-test pr-body-check pr-title-check branch-name-check \
 	terraform-fmt terraform-fmt-fix terraform-validate terraform-lint terraform-security terraform-docs terraform-docs-check \
 	gcp-auth gcp-bootstrap-state deploy teardown schema-register schema-verify schema-test firestore-up firestore-test firestore-down \
 	auth-up auth-test auth-negative-control auth-flow auth-down
@@ -164,11 +164,16 @@ pr-title-check:
 	else echo "usage: make pr-title-check TITLE='<title>' | TITLE_FILE=<file> | PR=<number>" >&2; exit 2; fi; \
 	scripts/pr-title-check.sh "$$f"
 
+## Check a branch name against <type>/<issue>-<slug> (types from CONTRIBUTING.md), as CI does on every PR: the current branch, or BRANCH=<name>
+## (CI sets BRANCH in the environment: make expands a $(...) given on its command line, and a git branch name may contain one)
+branch-name-check:
+	@b="$${BRANCH:-$$(git rev-parse --abbrev-ref HEAD)}"; scripts/branch-name-check.sh "$$b"
+
 ## Scan the full git history for secrets (gitleaks, .gitleaks.toml), as CI does
 secrets-scan:
 	scripts/gitleaks-scan.sh history
 
-## Test the scan guards, the stale-hook check, inspect.sh's impersonation and the PR body check against fixtures (host bash and git; the PR body check runs its rules in Docker)
+## Test the scan guards, the stale-hook check, inspect.sh's impersonation and the PR body, PR title and branch-name checks against fixtures (host bash and git; those three checks run their rules in Docker)
 script-test:
 	scripts/tests/gitleaks-scan.test.sh
 	scripts/tests/hook-check.test.sh
@@ -176,6 +181,7 @@ script-test:
 	scripts/tests/dashboard-check.test.sh
 	scripts/tests/pr-body-check.test.sh
 	scripts/tests/pr-title-check.test.sh
+	scripts/tests/branch-name-check.test.sh
 
 # ============================================================================
 # Terraform (Docker-only per PR0-INV-1)
@@ -372,6 +378,7 @@ help:
 	@echo "  make adr-check        Check ADR amendments against main (as CI does)"
 	@echo "  make pr-body-check    Check a PR body against the template (BODY=<file> or PR=<n>; as CI does)"
 	@echo "  make pr-title-check   Check a PR title against the types and scopes (TITLE=, TITLE_FILE= or PR=; as CI does)"
+	@echo "  make branch-name-check  Check a branch name against <type>/<issue>-<slug> (current branch, or BRANCH=; as CI does)"
 	@echo "  make hooks            Enable the gitleaks pre-commit hook (once per clone)"
 	@echo "  make hook-check       Warn if this branch runs an older hook than main"
 	@echo "  make script-test      Test the scan guards, stale-hook, inspect, dashboard and PR body and PR title checks"
