@@ -13,10 +13,12 @@ template is their only source. BODY fails (exit 1) when:
     prompts are comments, so an unfilled section is empty);
   - a claim item, a list item under one of CLAIM_SECTIONS, has no link and no
     "(no link: <reason>)" escape at its end.
-A link is a markdown link to an http(s) URL, a bare http(s) URL, or a bare
-commit SHA: 7 to 40 lowercase hex characters with at least one digit and one
-letter, outside backticks. Text in backticks doesn't count (GitHub autolinks a
-bare SHA, not one in a code span), nor does a bare #N. The number of escapes
+A link is an inline markdown link with a non-empty target ([text](target)),
+a bare http(s) URL (in parentheses too), or a bare commit SHA: 7 to 40
+lowercase hex characters with at least one digit and one letter, alone or as
+owner/repo@sha, outside backticks. Text in backticks doesn't count (GitHub
+autolinks a bare SHA, not one in a code span), nor does a bare #N, nor a
+reference-style link ([text][ref]). The escape is case-insensitive. The number of escapes
 is printed so a reviewer sees them. Decisions: Alexis, 2026-12-05, #84 D1-D2.
 Exit 2: usage, an unreadable file, or a template missing a claim section.
 """
@@ -30,10 +32,10 @@ HEADING = re.compile(r"^##[ \t]+(.+?)[ \t]*#*[ \t]*$")
 FENCE = re.compile(r"^[ \t]{0,3}(`{3,}|~{3,})")
 ITEM = re.compile(r"^([ \t]*)(?:[-*+]|\d{1,9}[.)])[ \t]+(.*)$")
 CODE_SPAN = re.compile(r"(`+)(?:(?!\1).)*?\1")
-MD_LINK = re.compile(r"\]\(\s*<?https?://[^)\s]+")
-BARE_URL = re.compile(r"(?<![\w(])<?https?://[^\s>]+")
-SHA = re.compile(r"(?<![0-9A-Za-z/#@._-])(?=[0-9a-f]*[0-9])(?=[0-9a-f]*[a-f])[0-9a-f]{7,40}(?![0-9A-Za-z_-])")
-ESCAPE = re.compile(r"\(no link:\s*\S[^()]*\)[.;,]?\s*$")
+MD_LINK = re.compile(r"\]\(\s*<?[^)\s>]+")
+BARE_URL = re.compile(r"(?<!\w)<?https?://[^\s>)]+")
+SHA = re.compile(r"(?<![0-9A-Za-z/#._-])(?=[0-9a-f]*[0-9])(?=[0-9a-f]*[a-f])[0-9a-f]{7,40}(?![0-9A-Za-z_-])")
+ESCAPE = re.compile(r"\(no link:\s*\S.*\)[.;,]?\s*$", re.I)
 
 
 def die(msg):
@@ -43,10 +45,12 @@ def die(msg):
 
 def read(path):
     try:
-        with open(path, encoding="utf-8") as f:
+        with open(path, encoding="utf-8-sig") as f:
             return f.read().replace("\r\n", "\n").replace("\r", "\n")
     except OSError as e:
         die(f"cannot read {path}: {e.strerror}")
+    except UnicodeDecodeError as e:
+        die(f"{path} is not UTF-8 (byte {e.start})")
 
 
 def strip_comments(text):

@@ -363,7 +363,7 @@ help:
 	@echo "  make pr-body-check    Check a PR body against the template (BODY=<file> or PR=<n>; as CI does)"
 	@echo "  make hooks            Enable the gitleaks pre-commit hook (once per clone)"
 	@echo "  make hook-check       Warn if this branch runs an older hook than main"
-	@echo "  make script-test      Test the scan guards and the stale-hook check"
+	@echo "  make script-test      Test the scan guards, stale-hook, inspect, dashboard and PR body checks"
 	@echo "  make check-firestore-boundary  Assert the Firestore SDK stays in internal/firestore"
 	@echo ""
 	@echo "Terraform:"

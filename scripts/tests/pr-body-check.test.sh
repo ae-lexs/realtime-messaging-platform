@@ -41,8 +41,8 @@ run_case "the unfilled template fails"                   1 "empty section: ## Ro
 # Review attempt 1 (I1-I3, N1-N3): link forms, escapes, encodings, the filled template.
 perl -0pe 's/<!--.*?-->/- Filled: [source](https:\/\/example.invalid\/spec)/gs' "${ROOT}/.github/pull_request_template.md" >"${T}/filled.md"
 run_case "the template, every prompt filled, passes"      0 "pr-body-check: PASS" "${T}/filled.md"
-variant() { # name old new: good.md with the Red first item replaced
-  perl -pe "s{^- Red first: .*\$}{- $2}" "${FX}/good.md" >"${T}/$1.md"
+variant() { # name text: good.md with the "Red first" item replaced by text
+  ITEM="$2" perl -pe 's{^- Red first: .*$}{- $ENV{ITEM}}' "${FX}/good.md" >"${T}/$1.md"
 }
 variant paren-url  'CI run (https://github.com/ae-lexs/realtime-messaging-platform/actions/runs/1).'
 run_case "a bare URL in parentheses is a link"            0 "pr-body-check: PASS" "${T}/paren-url.md"
