@@ -14,6 +14,7 @@ package errmap_test
 
 import (
 	"bufio"
+	"context"
 	"errors"
 	"go/ast"
 	"go/parser"
@@ -153,7 +154,7 @@ func mappedRow(err error) catalogueRow {
 		retry = "yes"
 	}
 	return catalogueRow{
-		GRPCCode:        grpcCodeName(errmap.ToGRPCStatus(nil, err).Code().String()),
+		GRPCCode:        grpcCodeName(errmap.ToGRPCStatus(context.Background(), err).Code().String()),
 		HTTPStatus:      strconv.Itoa(httpErr.StatusCode),
 		RESTCode:        httpErr.Code,
 		WebSocketClose:  strconv.Itoa(ws.Code),
