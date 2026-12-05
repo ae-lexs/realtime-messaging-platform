@@ -1,0 +1,39 @@
+# PR body check on every PR, rerun when the body is edited: the body must have
+# every heading of .github/pull_request_template.md, no empty section, and a
+# link (or a counted "(no link: <reason>)" escape) on every claim item.
+# Rules: scripts/pr_body_check.py; standard: CONTRIBUTING.md, PR Description Template.
+# The body is untrusted input: it reaches the script through an environment
+# variable written to a file, never interpolated into the run script.
+name: PR Body
+
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, edited, synchronize, reopened]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  pr-body-check:
+    name: pr-body-check
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: The check passes and fails its fixtures
+        run: scripts/tests/pr-body-check.test.sh
+
+      - name: The PR body follows the template
+        env:
+          PR_BODY: ${{ github.event.pull_request.body }}
+        run: |
+          printf '%s\n' "${PR_BODY}" >"${RUNNER_TEMP}/pr-body.md"
+          make pr-body-check BODY="${RUNNER_TEMP}/pr-body.md"

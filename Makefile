@@ -2,7 +2,7 @@
 # All targets delegate to Docker containers per ADR-014 (PR0-INV-1).
 # No Go, buf, or lint tools are invoked directly on the host.
 
-.PHONY: all dev down logs lint fmt test adr-check test-integration proto proto-lint proto-breaking build docker ci-local ci-fast check-no-aws check-firestore-boundary check-secretmanager-boundary clean help hooks hook-check secrets-scan script-test \
+.PHONY: all dev down logs lint fmt test adr-check test-integration proto proto-lint proto-breaking build docker ci-local ci-fast check-no-aws check-firestore-boundary check-secretmanager-boundary clean help hooks hook-check secrets-scan script-test pr-body-check \
 	terraform-fmt terraform-fmt-fix terraform-validate terraform-lint terraform-security terraform-docs terraform-docs-check \
 	gcp-auth gcp-bootstrap-state deploy teardown schema-register schema-verify schema-test firestore-up firestore-test firestore-down \
 	auth-up auth-test auth-negative-control auth-flow auth-down
@@ -148,16 +148,24 @@ hook-check:
 adr-check:
 	scripts/adr-amendment-check.sh origin/main HEAD
 
+## Check a PR body against .github/pull_request_template.md, as CI does on every PR: BODY=<file> or PR=<number> (needs gh)
+pr-body-check:
+	@if [ -n "$(BODY)" ]; then scripts/pr-body-check.sh "$(BODY)"; \
+	elif [ -n "$(PR)" ]; then f="$$(mktemp)"; trap 'rm -f "$$f"' EXIT; \
+	  gh pr view "$(PR)" --json body --jq .body >"$$f" && scripts/pr-body-check.sh "$$f"; \
+	else echo "usage: make pr-body-check BODY=<file> | PR=<number>" >&2; exit 2; fi
+
 ## Scan the full git history for secrets (gitleaks, .gitleaks.toml), as CI does
 secrets-scan:
 	scripts/gitleaks-scan.sh history
 
-## Test the scan guards, the stale-hook check and inspect.sh's impersonation against fixtures (host bash and git, no Docker)
+## Test the scan guards, the stale-hook check, inspect.sh's impersonation and the PR body check against fixtures (host bash and git; the PR body check runs its rules in Docker)
 script-test:
 	scripts/tests/gitleaks-scan.test.sh
 	scripts/tests/hook-check.test.sh
 	scripts/tests/inspect.test.sh
 	scripts/tests/dashboard-check.test.sh
+	scripts/tests/pr-body-check.test.sh
 
 # ============================================================================
 # Terraform (Docker-only per PR0-INV-1)
@@ -352,9 +360,10 @@ help:
 	@echo "  make check-no-aws     Assert the GCP substrate boundary (ADR-021)"
 	@echo "  make secrets-scan     Scan the full git history for secrets (gitleaks)"
 	@echo "  make adr-check        Check ADR amendments against main (as CI does)"
+	@echo "  make pr-body-check    Check a PR body against the template (BODY=<file> or PR=<n>; as CI does)"
 	@echo "  make hooks            Enable the gitleaks pre-commit hook (once per clone)"
 	@echo "  make hook-check       Warn if this branch runs an older hook than main"
-	@echo "  make script-test      Test the scan guards and the stale-hook check"
+	@echo "  make script-test      Test the scan guards, stale-hook, inspect, dashboard and PR body checks"
 	@echo "  make check-firestore-boundary  Assert the Firestore SDK stays in internal/firestore"
 	@echo ""
 	@echo "Terraform:"
