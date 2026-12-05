@@ -2,7 +2,7 @@
 # All targets delegate to Docker containers per ADR-014 (PR0-INV-1).
 # No Go, buf, or lint tools are invoked directly on the host.
 
-.PHONY: all dev down logs lint fmt test adr-check test-integration proto proto-lint proto-breaking build docker ci-local ci-fast check-no-aws check-firestore-boundary check-secretmanager-boundary clean help hooks hook-check secrets-scan script-test pr-body-check pr-title-check branch-name-check assignee-check \
+.PHONY: all dev down logs lint fmt test adr-check test-integration proto proto-lint proto-breaking build docker ci-local ci-fast check-no-aws check-firestore-boundary check-secretmanager-boundary clean help hooks hook-check secrets-scan script-test pr-body-check pr-title-check branch-name-check assignee-check govulncheck \
 	terraform-fmt terraform-fmt-fix terraform-validate terraform-lint terraform-security terraform-docs terraform-docs-check \
 	gcp-auth gcp-bootstrap-state deploy teardown schema-register schema-verify schema-test firestore-up firestore-test firestore-down \
 	auth-up auth-test auth-negative-control auth-flow auth-down
@@ -172,6 +172,10 @@ assignee-check:
 	else echo "usage: make assignee-check ASSIGNEES_FILE=<file> | PR=<number>" >&2; exit 2; fi; \
 	scripts/assignee-check.sh "$$f"
 
+## Scan for known vulnerabilities RMP code calls (govulncheck, pinned image; waivers in scripts/govulncheck-waivers.json), as CI does on every PR, push to main and weekly
+govulncheck:
+	scripts/govulncheck.sh
+
 ## Check a branch name against <type>/<issue>-<slug> (types from CONTRIBUTING.md), as CI does on every PR: the current branch, or BRANCH=<name>
 ## (CI sets BRANCH in the environment: make expands a $(...) given on its command line, and a git branch name may contain one)
 branch-name-check:
@@ -181,7 +185,7 @@ branch-name-check:
 secrets-scan:
 	scripts/gitleaks-scan.sh history
 
-## Test the scan guards, the stale-hook check, inspect.sh's impersonation and the PR body, PR title, branch-name and assignee checks against fixtures (host bash and git; those four checks run their rules in Docker)
+## Test the scan guards, the stale-hook check, inspect.sh's impersonation and the PR body, PR title, branch-name, assignee and govulncheck checks against fixtures (host bash and git; those five checks run their rules in Docker)
 script-test:
 	scripts/tests/gitleaks-scan.test.sh
 	scripts/tests/hook-check.test.sh
@@ -191,6 +195,7 @@ script-test:
 	scripts/tests/pr-title-check.test.sh
 	scripts/tests/branch-name-check.test.sh
 	scripts/tests/assignee-check.test.sh
+	scripts/tests/govulncheck.test.sh
 
 # ============================================================================
 # Terraform (Docker-only per PR0-INV-1)

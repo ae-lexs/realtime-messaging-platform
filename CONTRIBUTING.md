@@ -549,6 +549,34 @@ Every PR triggers the CI pipeline (ADR-014 §8.2). All stages must pass before m
 14. `pr-body-check` — the PR body follows the template, every section filled, every claim linked (separate workflow, reruns on edit; see [PR Description Template](#pr-description-template)).
 15. `pr-title-check` — the PR title is a Conventional Commits subject with a known type and scope (separate workflow, reruns on edit; see [Merge Strategy](#merge-strategy)).
 16. `assignee-check` — the PR has at least one assignee (separate workflow, reruns on assign and unassign; see [Assignees](#assignees)).
+17. `govulncheck` — RMP code calls no known vulnerability from the Go vulnerability database, unless a waiver allows it (separate workflow, also on every push to `main` and weekly; see [govulncheck](#govulncheck)).
+
+### govulncheck
+
+[govulncheck](https://pkg.go.dev/golang.org/x/vuln/cmd/govulncheck) reports the known vulnerabilities in the Go vulnerability database that RMP's code can reach. **A called vulnerability fails the check:** one where a call path runs from RMP code to the vulnerable function. A vulnerable module or package that is imported but never called is listed and doesn't fail, as govulncheck's own exit code does (#94, D2).
+
+**The `govulncheck` CI job enforces it** on every PR, on every push to `main`, and every Monday at 06:17 UTC, because a new advisory can arrive without a code change (#94, D4). Run it locally with `make govulncheck`. It scans a copy of the working tree, uncommitted changes included, and takes a few minutes on a cold cache; local runs keep a Docker volume, `rmp-govulncheck-go-cache` (`docker volume rm rmp-govulncheck-go-cache` frees it).
+
+The scan runs in a pinned image ([`scripts/govulncheck.sh`](scripts/govulncheck.sh), #94 D1): govulncheck v1.10.0, and buf and the protoc plugins at named versions, since `gen/` isn't committed and is generated first. Go is `1.26`, floating like the images RMP ships, because govulncheck judges the standard library by the Go that runs it. The rules are in [`scripts/govulncheck_check.py`](scripts/govulncheck_check.py); it reads `govulncheck -format json` and sets the exit code. Output it can't read fails closed.
+
+**To fix a finding,** upgrade the module to the fixed version the check prints (`go get MODULE@VERSION`, then `go mod tidy`, in the toolbox), as #100 did.
+
+**Waivers.** govulncheck can't suppress a finding ([golang/go#59507](https://github.com/golang/go/issues/59507)), so the check reads [`scripts/govulncheck-waivers.json`](scripts/govulncheck-waivers.json), a JSON list, `[]` for none. A waiver is allowed only for a called finding with **no tagged fix**: no fixed version, or one only at a pseudo-version. A finding with a tagged fix is upgraded, never waived. Each waiver has exactly these keys:
+
+```json
+[
+  {
+    "id": "GO-2026-5932",
+    "reason": "fixed only at a pseudo-version; no tagged release of golang.org/x/crypto yet",
+    "issue": "https://github.com/ae-lexs/realtime-messaging-platform/issues/<n>",
+    "expires": "2027-01-31"
+  }
+]
+```
+
+The check fails on an expired waiver (after its `expires` day, UTC), an unused one (no called finding has that ID), and one for a finding with a tagged fix. A waiver missing a key, with an unknown key, or with an `issue` that isn't a GitHub issue link fails closed (#94, D2).
+
+**An exception to "every check is one make target, run by the local hook, gate-check and CI alike":** the pre-commit hook and the factory's gate-check don't run this check. CI and `make govulncheck` do (#94, D5). It is a networked scan of a few minutes, and its result can change without a commit, when the database adds an advisory. ADR-013 §7.3 still names Dependabot, Snyk, ECR scanning and AWS Inspector; #103 brings it up to date (#94, D6).
 
 ### Production Apply Requirements
 

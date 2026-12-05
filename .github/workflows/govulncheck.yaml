@@ -1,0 +1,39 @@
+# govulncheck on every PR, every push to main and weekly: RMP code calls no
+# known vulnerability from the Go vulnerability database, unless a waiver for a
+# finding with no tagged fix allows it (#94 D2, D4). A new advisory can arrive
+# without a code change, hence the schedule.
+# Rules: scripts/govulncheck_check.py; standard: CONTRIBUTING.md, govulncheck.
+# The scan runs in the pinned image of scripts/govulncheck.sh (#94 D1); the
+# job needs no token beyond reading the repo.
+name: govulncheck
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  schedule:
+    - cron: '17 6 * * 1'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  govulncheck:
+    name: govulncheck
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: The check passes and fails its cases
+        run: scripts/tests/govulncheck.test.sh
+
+      - name: RMP code calls no unwaived known vulnerability
+        run: make govulncheck
