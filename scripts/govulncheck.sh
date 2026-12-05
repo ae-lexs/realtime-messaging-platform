@@ -17,9 +17,10 @@
 # The scan runs in a pinned image (#94 D1 (a)): Go 1.26 floating, like the
 # images RMP ships, because source mode judges the standard library by the Go
 # that runs it (govulncheck doc.go); govulncheck and the proto generators at
-# the versions below. gen/ is not committed, so a copy of the tree is
-# generated first; the working tree is never written. The judging runs in a
-# pinned uv container (standard library only), as the other checks do.
+# the versions below. gen/ is not committed, so a copy of the tree, made
+# inside the container, is generated first; the working tree is never
+# written. The judging runs in a pinned uv container (standard library only),
+# as the other checks do.
 # Exit 0: pass. Exit 1: an unwaived called vulnerability or a bad waiver.
 # Exit 2: usage, unreadable input, or a step that could not run.
 set -euo pipefail
@@ -54,19 +55,20 @@ cp "${WAIVERS}" "${work}/waivers.json" || { echo "govulncheck: cannot copy ${WAI
 if [[ $# -eq 1 ]]; then
   cp "$1" "${work}/scan.json" || { echo "govulncheck: cannot copy $1" >&2; exit 2; }
 else
-  mkdir "${work}/src" || exit 2
-  # The tree without .git and gen/, uncommitted changes included.
-  if ! tar -C "${ROOT}" --exclude=./.git --exclude=./gen -cf - . | tar -C "${work}/src" -xf -; then
-    echo "govulncheck: FAILED CLOSED, could not copy the tree" >&2
-    exit 2
-  fi
   echo "govulncheck: scanning with govulncheck ${GOVULNCHECK_VERSION} in ${GO_IMAGE} (a few minutes on a cold cache)" >&2
+  # The tree is mounted read-only and copied inside the container, without
+  # .git and gen/ (uncommitted changes included), so gen/ is generated there.
+  # The container runs as root: it writes only /out/scan.json to the host, a
+  # file in a directory this script owns, so the cleanup can remove it (#94:
+  # gen/ written into a bind mount left root-owned directories on Linux).
   rc=0
   docker run --rm \
-    -v "${work}/src:/src" -v "${work}:/out" -v "${CACHE_VOLUME}:/root/go-cache" \
+    -v "${ROOT}:/repo:ro" -v "${work}:/out" -v "${CACHE_VOLUME}:/root/go-cache" \
     -e GOMODCACHE=/root/go-cache/mod -e GOCACHE=/root/go-cache/build \
-    "${GO_IMAGE}" sh -c '
-      set -eu
+    "${GO_IMAGE}" bash -c '
+      set -euo pipefail
+      mkdir /src
+      tar -C /repo --exclude=./.git --exclude=./gen -cf - . | tar -C /src -xf -
       go install "github.com/bufbuild/buf/cmd/buf@'"${BUF_VERSION}"'"
       go install "google.golang.org/protobuf/cmd/protoc-gen-go@'"${PROTOC_GEN_GO_VERSION}"'"
       go install "google.golang.org/grpc/cmd/protoc-gen-go-grpc@'"${PROTOC_GEN_GO_GRPC_VERSION}"'"
@@ -77,7 +79,7 @@ else
     ' >&2 || rc=$?
   # With -format json govulncheck exits 0 on findings: any other exit is an error.
   if [[ ${rc} -ne 0 ]]; then
-    echo "govulncheck: FAILED CLOSED, the scan exited ${rc} (tool install, buf generate or govulncheck; see above)" >&2
+    echo "govulncheck: FAILED CLOSED, the scan exited ${rc} (copy, tool install, buf generate or govulncheck; see above)" >&2
     exit 2
   fi
 fi
