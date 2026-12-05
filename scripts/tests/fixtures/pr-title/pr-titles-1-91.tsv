@@ -1,0 +1,49 @@
+91	feat(ci): PR template and a body check on every PR
+79	test(errmap): add the error catalogue and its errmap test
+72	fix(errmap): cancellations and deadlines decided by the request context (#70)
+69	docs(plan): M1.4 Done (v2.11); error codes deferred to #44
+68	docs(evidence): Deploy Train 1 live gates and teardown (#47)
+66	feat(dashboards): golden-signals Cloud Monitoring dashboard, PromQL panels (#60)
+61	feat(observability): golden-signal metrics on every service; REST labelled by RPC (ADR-012 v1.2)
+58	test(auth): compare private keys with (*rsa.PrivateKey).Equal, not assert.Equal (fixes flaky remote key store tests)
+54	feat(scripts): inspect.sh reads as the viewer account via IMPERSONATE_SA, failing closed
+53	docs(adr): ADR-012 v1.1, library metrics keep OpenTelemetry names; cross-cutting services (ADR-012 §1.3)
+49	ci(shared): copies of factory scripts carry a source header, checked on every PR
+45	ci(gitleaks): CI runs the scan script's guards; warn on a stale hook
+43	ci: ADR amendment check on every pull request
+42	fix(hooks): gitleaks scans worktrees, commit -a and merge commits, and fails closed
+41	feat(chatmgmt): M1.4 Idempotency-Key for CreateChat and AddMember (ADR-006 §10)
+39	docs(work): #34 close-out, review and manifest at done
+33	ci: gitleaks secret scanning on PRs, pushes and pre-commit
+32	feat(chatmgmt): ListChats per-caller membership fields; first Feature Dossier (plan v2.9)
+31	docs: first Feature Dossier (Module 1); plan v2.9 Guiding Principle 9
+30	docs: re-home ADR-006 §10 Idempotency-Key to Firestore; plan v2.8 with M1.4
+29	feat(chatmgmt): the second half of M1.3's service layer
+28	feat(observability): wire OTel export to Cloud Trace + Managed Prometheus
+27	feat(chatmgmt): authenticated chat creation and reads
+26	chore(proto): restore the breaking check on chatmgmt.proto
+25	feat(firestore): the chat store — creation, membership, and the invariants
+24	feat(proto): bring the chat API up to ADR-006 §4, and drop the dead events
+23	docs(adr): the direct-chat sentinel keeps its place and loses its reason
+22	test(firestore): the M1.3 negative control — the direct-pair premise, measured
+21	docs(artifacts): close two citation drifts from editorial review
+20	docs(artifacts): C8 — the range protection survives the concurrency-mode switch
+19	docs(artifacts): re-pin RTM-04 C6/C7 to the merged SHA
+18	test(firestore): the RTM-04 negative control — the range was already defended
+17	docs(artifacts): claim ledger for the essay series, and capture live gate output
+16	docs(adr): ADR-023 v1.3 — the direct-chat uniqueness sentinel
+15	feat(chatmgmt): M1.2 — auth re-home (OTP, tokens, sessions) to Firestore
+14	M1.1 — Firestore adapter & infra
+13	M0.3 — Events proto module & Schema Registry
+12	feat(infra): M0.2 — base Terraform (GKE Autopilot, VPC, Artifact Registry, budget) + health deploy
+11	refactor(core)!: M0.1 — toolchain reset & GCP-targeting workspace
+10	fix: surface CC-BY-4.0 in GitHub's license detection (root LICENSE-docs)
+9	docs: add dual license (Apache-2.0 + CC-BY-4.0) and refresh README for GCP
+8	chore(ci): replace buf-setup-action with buf-action (Node 24)
+7	Migrate substrate AWS → GCP: ADR-021/022/023 + EXECUTION_PLAN v2.2
+6	fix: PR-1 Acceptance Criteria
+5	feat: Authentication — OTP, Tokens & Sessions
+4	feat: Implement Terraform Track-1 TBD Decisions: Auth Infrastructure
+3	feat: Implement TF-0 TBD Decisions: Infrastructure Foundation
+2	refactor: Enforce Go best practices across the codebase
+1	feat: Skeleton, Toolchain, Protos & Domain Foundation
