@@ -159,35 +159,50 @@ def main(argv):
             die(f"a finding has no Go vulnerability ID: {json.dumps(f)[:120]}")
         lvl = level(trace)
         target = called if lvl == "symbol" else other
-        target.setdefault(osv, {"fixed": f.get("fixed_version") or "", "trace": trace, "level": lvl})
+        # One entry per (ID, module): an advisory can cover several modules, and
+        # govulncheck emits several findings per ID (#94 review F1). The first
+        # trace per module is kept for the message.
+        module = trace[0].get("module") or ""
+        target.setdefault(osv, {}).setdefault(
+            module, {"fixed": f.get("fixed_version") or "", "trace": trace, "level": lvl})
 
     print(
         f"govulncheck: {cfg.get('scanner_name')} {cfg.get('scanner_version')}, {cfg.get('go_version')}, "
         f"DB {cfg.get('db_last_modified')}"
     )
     for osv in sorted(set(other) - set(called)):
-        o = other[osv]
-        t = o["trace"][0]
-        print(f"  imported, not called ({o['level']}): {osv} {t.get('module')}@{t.get('version')} "
-              f"(fixed in {o['fixed'] or 'no version'})")
+        for module in sorted(other[osv]):
+            o = other[osv][module]
+            t = o["trace"][0]
+            print(f"  imported, not called ({o['level']}): {osv} {t.get('module')}@{t.get('version')} "
+                  f"(fixed in {o['fixed'] or 'no version'})")
 
     today = datetime.datetime.now(datetime.timezone.utc).date()
     failures, waived, waived_ids = [], [], set()
     for osv in sorted(called):
-        c = called[osv]
-        t = c["trace"][0]
-        line = f"{osv} {t.get('module')}@{t.get('version')} (fixed in {c['fixed'] or 'no version'}), called from {call_site(c['trace'])}"
+        # Every module the ID is called in, each on its own line. A waiver covers
+        # the ID only if no called module has a tagged fix: decided over all of
+        # them, so the order of the findings can't change the result (F1).
+        lines, tagged = [], []
+        for module in sorted(called[osv]):
+            c = called[osv][module]
+            t = c["trace"][0]
+            lines.append(f"{osv} {t.get('module')}@{t.get('version')} (fixed in {c['fixed'] or 'no version'}), "
+                         f"called from {call_site(c['trace'])}")
+            if c["fixed"] and not PSEUDO_RE.search(c["fixed"]):
+                tagged.append(c["fixed"])
         w = waivers.get(osv)
-        tagged_fix = bool(c["fixed"]) and not PSEUDO_RE.search(c["fixed"])
         if w is None:
-            failures.append(line)
-        elif tagged_fix:
-            failures.append(f"{line}: waiver refused, {osv} has a tagged fix ({c['fixed']}); upgrade instead")
+            failures.extend(lines)
+        elif tagged:
+            failures.extend(f"{line}: waiver refused, {osv} has a tagged fix ({', '.join(tagged)}); upgrade instead"
+                            for line in lines)
         elif w["expires_date"] < today:
-            failures.append(f"{line}: waiver expired {w['expires']} ({w['issue']})")
+            failures.extend(f"{line}: waiver expired {w['expires']} ({w['issue']})" for line in lines)
         else:
             waived_ids.add(osv)
             waived.append(f"waived {osv} until {w['expires']}: {w['reason']} ({w['issue']})")
+            waived.extend(f"  {line}" for line in lines)
     for osv in sorted(set(waivers) - set(called)):
         failures.append(f"waiver for {osv} is unused: no called finding has that ID; remove it from the waiver file")
 
@@ -205,7 +220,7 @@ def main(argv):
             file=sys.stderr,
         )
         return 1
-    print(f"govulncheck: PASS (0 called vulnerabilities not waived, {len(waived)} waived)")
+    print(f"govulncheck: PASS (0 called vulnerabilities not waived, {len(waived_ids)} waived)")
     return 0
 
 

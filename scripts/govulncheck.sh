@@ -48,7 +48,12 @@ if [[ ! -f "${WAIVERS}" ]]; then
 fi
 
 # One resolved directory, so Docker can mount it (macOS /var -> /private/var).
-work="$(cd "$(mktemp -d)" && pwd -P)"
+# Made on its own line, each step checked, and the trap set only after: a failed
+# mktemp nested in cd's arguments makes bash 3.2 run cd "" (a no-op), and the
+# trap would then remove the current folder (#94 review F2; factory#68).
+work="$(mktemp -d)" || { echo "govulncheck: FAILED CLOSED, cannot create a temp folder" >&2; exit 2; }
+[[ -n "${work}" && -d "${work}" ]] || { echo "govulncheck: FAILED CLOSED, cannot create a temp folder" >&2; exit 2; }
+work="$(cd "${work}" && pwd -P)" || { echo "govulncheck: FAILED CLOSED, cannot resolve the temp folder" >&2; exit 2; }
 trap 'rm -rf "${work}"' EXIT
 cp "${WAIVERS}" "${work}/waivers.json" || { echo "govulncheck: cannot copy ${WAIVERS}" >&2; exit 2; }
 

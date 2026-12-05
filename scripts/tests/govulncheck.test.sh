@@ -15,7 +15,11 @@ set -uo pipefail
 
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)"
 FX="${HERE}/tests/fixtures/govulncheck"
-T="$(cd "$(mktemp -d)" && pwd -P)"; trap 'rm -rf "${T}"' EXIT
+# The temp folder is made on its own line and checked before the trap (#94 review F2).
+T="$(mktemp -d)" || { echo "govulncheck.test: cannot create a temp folder" >&2; exit 2; }
+[[ -n "${T}" && -d "${T}" ]] || { echo "govulncheck.test: cannot create a temp folder" >&2; exit 2; }
+T="$(cd "${T}" && pwd -P)" || { echo "govulncheck.test: cannot resolve the temp folder" >&2; exit 2; }
+trap 'rm -rf "${T}"' EXIT
 
 pass=0; fail=0
 record() { # name ok output
@@ -105,9 +109,10 @@ check "scan output file missing fails closed"         2 "usage" "${T}/nope-scan.
 # A temp folder that can't be made stops the script before any cleanup (#94
 # review F2, K3): run from a sentinel folder with a mktemp that always fails;
 # the script exits 2 and the sentinel is still there.
-mkdir -p "${T}/shim" "${T}/sentinel" && touch "${T}/sentinel/keep" \
-  && printf '#!/bin/sh\nexit 1\n' >"${T}/shim/mktemp" && chmod +x "${T}/shim/mktemp" \
-  || { echo "govulncheck.test: cannot set up the failing-mktemp case" >&2; exit 2; }
+if ! { mkdir -p "${T}/shim" "${T}/sentinel" && touch "${T}/sentinel/keep" \
+  && printf '#!/bin/sh\nexit 1\n' >"${T}/shim/mktemp" && chmod +x "${T}/shim/mktemp"; }; then
+  echo "govulncheck.test: cannot set up the failing-mktemp case" >&2; exit 2
+fi
 out="$(cd "${T}/sentinel" && PATH="${T}/shim:${PATH}" GOVULNCHECK_WAIVERS="${NONE}" \
   "${HERE}/govulncheck.sh" "${FX}/9e25bd4-0-called.json" 2>&1)"; rc=$?
 [[ ${rc} -eq 2 && -f "${T}/sentinel/keep" ]] && grep -qF "temp folder" <<<"${out}" && r=ok || r="rc=${rc}, sentinel $([[ -f "${T}/sentinel/keep" ]] && echo kept || echo REMOVED)"
