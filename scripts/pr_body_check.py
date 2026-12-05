@@ -14,10 +14,10 @@ template is their only source. BODY fails (exit 1) when:
   - a claim item, a list item under one of CLAIM_SECTIONS, has no link and no
     "(no link: <reason>)" escape at its end.
 A link is an inline markdown link with a non-empty target ([text](target)),
-a bare http(s) URL (in parentheses too), or a bare commit SHA: 7 to 40
-lowercase hex characters with at least one digit and one letter, alone or as
-owner/repo@sha, outside backticks. Text in backticks doesn't count (GitHub
-autolinks a bare SHA, not one in a code span), nor does a bare #N, nor a
+a bare http(s) URL (in parentheses too), an issue or PR reference (#N or
+owner/repo#N), or a bare commit SHA: 7 to 40 lowercase hex characters with at
+least one digit and one letter, alone or as owner/repo@sha. GitHub autolinks
+all of these outside backticks; text in backticks doesn't count, nor does a
 reference-style link ([text][ref]). The escape is case-insensitive. The number of escapes
 is printed so a reviewer sees them. Decisions: Alexis, 2026-12-05, #84 D1-D2.
 Exit 2: usage, an unreadable file, or a template missing a claim section.
@@ -35,6 +35,7 @@ CODE_SPAN = re.compile(r"(`+)(?:(?!\1).)*?\1")
 MD_LINK = re.compile(r"\]\(\s*<?[^)\s>]+")
 BARE_URL = re.compile(r"(?<!\w)<?https?://[^\s>)]+")
 SHA = re.compile(r"(?<![0-9A-Za-z/#._-])(?=[0-9a-f]*[0-9])(?=[0-9a-f]*[a-f])[0-9a-f]{7,40}(?![0-9A-Za-z_-])")
+ISSUE_REF = re.compile(r"(?<![\w/#&])(?:[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+)?#\d+(?![\w-])")
 ESCAPE = re.compile(r"\(no link:\s*\S.*\)[.;,]?\s*$", re.I)
 
 
@@ -104,7 +105,7 @@ def items(body_lines):
 
 def has_link(text):
     plain = CODE_SPAN.sub(" ", text)
-    return bool(MD_LINK.search(plain) or BARE_URL.search(plain) or SHA.search(plain))
+    return bool(MD_LINK.search(plain) or BARE_URL.search(plain) or SHA.search(plain) or ISSUE_REF.search(plain))
 
 
 def main(argv):

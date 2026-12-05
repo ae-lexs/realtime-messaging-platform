@@ -31,7 +31,7 @@ run_case "headings out of order"                         1 "out of order" "${FX}
 run_case "a heading inside a code fence doesn't count"   1 "missing heading: ## Why" "${FX}/fenced-heading.md"
 run_case "claim item with no link, its line named"      1 "line 11: claim item has no link" "${FX}/unlinked-claim.md"
 run_case "a SHA in backticks is not a link"              1 "claim item has no link" "${FX}/backticked-sha.md"
-run_case "a bare #N is not a link"                       1 "claim item has no link" "${FX}/issue-ref-only.md"
+run_case "a bare #N is a link"                           0 "pr-body-check: PASS" "${FX}/issue-ref-only.md"
 run_case "an escape needs a reason"                      1 "claim item has no link" "${FX}/empty-reason-escape.md"
 run_case "empty section"                                 1 "empty section: ## Why" "${FX}/empty-section.md"
 run_case "section with only the template's comment"      1 "empty section: ## Why" "${FX}/placeholder-only.md"
@@ -50,6 +50,10 @@ variant rel-link   'See [the doc](docs/adr/ADR-001.md).'
 run_case "a relative markdown link is a link"             0 "pr-body-check: PASS" "${T}/rel-link.md"
 variant at-sha     'Base is ae-lexs/realtime-messaging-platform@c5f67a5.'
 run_case "owner/repo@sha is a link"                       0 "pr-body-check: PASS" "${T}/at-sha.md"
+variant repo-ref   'Tracked in ae-lexs/ai-software-factory#76.'
+run_case "owner/repo#N is a link"                         0 "pr-body-check: PASS" "${T}/repo-ref.md"
+variant fragment   'See page#12 and `#84` in code.'
+run_case "a URL-like fragment or #N in backticks is not"  1 "claim item has no link" "${T}/fragment.md"
 variant empty-link 'See [nothing]().'
 run_case "an empty link target is not a link"             1 "claim item has no link" "${T}/empty-link.md"
 variant esc-case   'Ran by hand (No link: a local run)'
