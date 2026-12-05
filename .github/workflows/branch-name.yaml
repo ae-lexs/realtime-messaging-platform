@@ -1,0 +1,37 @@
+# Branch-name check on every PR: the head ref must be <type>/<issue>-<slug>,
+# with a type from CONTRIBUTING.md's Types table. No exemptions (#83 D1).
+# Rules: scripts/branch_name_check.py; standard: CONTRIBUTING.md, Branch Names.
+# The head ref is untrusted input (a git branch name may hold `$(...)`): it
+# reaches make through the environment only, never make's command line (which
+# make would expand) and never interpolated into the run script.
+name: Branch Name
+
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  branch-name-check:
+    name: branch-name-check
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: The check passes and fails its cases
+        run: scripts/tests/branch-name-check.test.sh
+
+      - name: The PR's branch follows the branch-name rule
+        env:
+          BRANCH: ${{ github.head_ref }}
+        run: make branch-name-check

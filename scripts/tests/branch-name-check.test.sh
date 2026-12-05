@@ -54,6 +54,12 @@ printf '# nothing\n' >"${T}/empty.md"
 out="$(BRANCH_NAME_RULES="${T}/empty.md" "${HERE}/branch-name-check.sh" "ci/83-x" 2>&1)"; rc=$?
 [[ ${rc} -eq 2 ]] && grep -qF "no Types table" <<<"${out}" && r=ok || r="rc=${rc}"; record "rules without the table fail closed (want 2)" "${r}" "${out}"
 
+# CI passes the head ref to make through the environment, which make does not
+# expand; a value given on make's command line would be (#83). A ref like this
+# one is a legal git branch name, so it must reach the check as text.
+out="$(cd "${ROOT}" && BRANCH="a\$(shell touch ${T}/pwned)" make --no-print-directory branch-name-check 2>&1)"; rc=$?
+[[ ! -e "${T}/pwned" ]] && grep -qF "'a\$(shell touch" <<<"${out}" && r=ok || r="rc=${rc}, expanded"; record "make target: BRANCH from the environment is not expanded" "${r}" "${out}"
+
 # Every PR head ref from #1 to #93 fails with exit 1: none used <type>/<issue>-<slug> (#83 context E2).
 wrong=""; n=0
 while IFS= read -r b; do

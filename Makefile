@@ -165,6 +165,7 @@ pr-title-check:
 	scripts/pr-title-check.sh "$$f"
 
 ## Check a branch name against <type>/<issue>-<slug> (types from CONTRIBUTING.md), as CI does on every PR: the current branch, or BRANCH=<name>
+## (CI sets BRANCH in the environment: make expands a $(...) given on its command line, and a git branch name may contain one)
 branch-name-check:
 	@b="$${BRANCH:-$$(git rev-parse --abbrev-ref HEAD)}"; scripts/branch-name-check.sh "$$b"
 
