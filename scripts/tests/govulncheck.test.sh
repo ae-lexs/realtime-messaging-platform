@@ -29,6 +29,9 @@ check() { # name expected-exit expected-text scan-file waivers-file
   record "$1 (want $2)" "${r}" "${out}"
 }
 waivers() { printf '%s' "$1" >"${T}/waivers.json"; echo "${T}/waivers.json"; }
+# One waiver: id reason issue expires [extra JSON members]. Built with printf, not
+# inline in "$(...)": bash brace-expands a {a,b} nested that way.
+waiver() { local extra="${5:+,$5}"; waivers "$(printf '[{"id":"%s","reason":"%s","issue":"%s","expires":"%s"%s}]' "$1" "$2" "$3" "$4" "${extra}")"; }
 scan() { printf '%s\n' "$@" >"${T}/scan.json"; echo "${T}/scan.json"; }
 
 CONFIG='{"config":{"protocol_version":"v1.0.0","scanner_name":"govulncheck","scanner_version":"v1.10.0","db":"https://vuln.go.dev","db_last_modified":"2026-12-04T21:12:45Z","go_version":"go1.26.11","scan_level":"symbol","scan_mode":"source"}}'
@@ -53,24 +56,24 @@ check "called, no tagged fix, unwaived fails"         1 "GO-2026-5932" "$(scan "
 check "called, pseudo-version fix, waived passes"     0 "waived GO-2026-5932" "$(scan "${CONFIG}" "${NOFIX_PSEUDO}")" "$(waivers "${W_FUTURE}")"
 check "called, no fix at all, waived passes"          0 "waived GO-2026-5932" "$(scan "${CONFIG}" "${NOFIX_NONE}")" "$(waivers "${W_FUTURE}")"
 check "an expired waiver fails"                       1 "expired" "$(scan "${CONFIG}" "${NOFIX_PSEUDO}")" \
-  "$(waivers "[{\"id\":\"GO-2026-5932\",\"reason\":\"r\",\"issue\":\"${ISSUE}\",\"expires\":\"2000-01-01\"}]")"
+  "$(waiver GO-2026-5932 r "${ISSUE}" 2000-01-01)"
 check "an unused waiver fails (module level only)"    1 "unused" "${FX}/9e25bd4-0-called.json" "$(waivers "${W_FUTURE}")"
 check "a waiver for a tagged fix fails"               1 "has a tagged fix" "$(scan "${CONFIG}" "${TAGGED}")" \
-  "$(waivers "[{\"id\":\"GO-2026-6443\",\"reason\":\"r\",\"issue\":\"${ISSUE}\",\"expires\":\"2099-12-31\"}]")"
+  "$(waiver GO-2026-6443 r "${ISSUE}" 2099-12-31)"
 
 # A waiver file that can't be read or isn't the known shape is a refusal, never "no waivers" (K1).
 check "waiver without an issue link fails closed"     2 "issue" "${FX}/9e25bd4-0-called.json" \
   "$(waivers '[{"id":"GO-2026-5932","reason":"r","expires":"2099-12-31"}]')"
 check "waiver issue not a link fails closed"          2 "issue" "${FX}/9e25bd4-0-called.json" \
-  "$(waivers '[{"id":"GO-2026-5932","reason":"r","issue":"#94","expires":"2099-12-31"}]')"
+  "$(waiver GO-2026-5932 r '#94' 2099-12-31)"
 check "waiver without a reason fails closed"          2 "reason" "${FX}/9e25bd4-0-called.json" \
-  "$(waivers "[{\"id\":\"GO-2026-5932\",\"reason\":\" \",\"issue\":\"${ISSUE}\",\"expires\":\"2099-12-31\"}]")"
+  "$(waiver GO-2026-5932 ' ' "${ISSUE}" 2099-12-31)"
 check "waiver expiry not a date fails closed"         2 "expires" "${FX}/9e25bd4-0-called.json" \
-  "$(waivers "[{\"id\":\"GO-2026-5932\",\"reason\":\"r\",\"issue\":\"${ISSUE}\",\"expires\":\"2099-13-01\"}]")"
+  "$(waiver GO-2026-5932 r "${ISSUE}" 2099-13-01)"
 check "waiver id not a GO id fails closed"            2 "id" "${FX}/9e25bd4-0-called.json" \
-  "$(waivers "[{\"id\":\"CVE-2026-1\",\"reason\":\"r\",\"issue\":\"${ISSUE}\",\"expires\":\"2099-12-31\"}]")"
+  "$(waiver CVE-2026-1 r "${ISSUE}" 2099-12-31)"
 check "waiver with an unknown key fails closed"       2 "unknown" "${FX}/9e25bd4-0-called.json" \
-  "$(waivers "[{\"id\":\"GO-2026-5932\",\"reason\":\"r\",\"issue\":\"${ISSUE}\",\"expires\":\"2099-12-31\",\"owner\":\"x\"}]")"
+  "$(waiver GO-2026-5932 r "${ISSUE}" 2099-12-31 '"owner":"x"')"
 check "a duplicate waiver fails closed"               2 "duplicate" "${FX}/9e25bd4-0-called.json" \
   "$(waivers "[${W_FUTURE:1:${#W_FUTURE}-2},${W_FUTURE:1:${#W_FUTURE}-2}]")"
 check "waiver file an object fails closed"            2 "not a JSON list" "${FX}/9e25bd4-0-called.json" "$(waivers '{}')"
