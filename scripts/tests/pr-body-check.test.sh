@@ -29,7 +29,7 @@ run_case "missing Trade-offs"                            1 "missing heading: ## 
 run_case "missing Rollout and verification"              1 "missing heading: ## Rollout and verification" "${FX}/missing-rollout.md"
 run_case "headings out of order"                         1 "out of order" "${FX}/out-of-order.md"
 run_case "a heading inside a code fence doesn't count"   1 "missing heading: ## Why" "${FX}/fenced-heading.md"
-run_case "claim item with no link"                       1 "claim item has no link" "${FX}/unlinked-claim.md"
+run_case "claim item with no link, its line named"      1 "line 11: claim item has no link" "${FX}/unlinked-claim.md"
 run_case "a SHA in backticks is not a link"              1 "claim item has no link" "${FX}/backticked-sha.md"
 run_case "a bare #N is not a link"                       1 "claim item has no link" "${FX}/issue-ref-only.md"
 run_case "an escape needs a reason"                      1 "claim item has no link" "${FX}/empty-reason-escape.md"
@@ -38,6 +38,28 @@ run_case "section with only the template's comment"      1 "empty section: ## Wh
 run_case "items inside HTML comments are ignored"        0 "pr-body-check: PASS" "${FX}/commented-item.md"
 run_case "PR #79 body (four headings) fails"             1 "missing heading: ## Rollout and verification" "${FX}/pr79.md"
 run_case "the unfilled template fails"                   1 "empty section: ## Rollout and verification" "${ROOT}/.github/pull_request_template.md"
+# Review attempt 1 (I1-I3, N1-N3): link forms, escapes, encodings, the filled template.
+perl -0pe 's/<!--.*?-->/- Filled: [source](https:\/\/example.invalid\/spec)/gs' "${ROOT}/.github/pull_request_template.md" >"${T}/filled.md"
+run_case "the template, every prompt filled, passes"      0 "pr-body-check: PASS" "${T}/filled.md"
+variant() { # name old new: good.md with the Red first item replaced
+  perl -pe "s{^- Red first: .*\$}{- $2}" "${FX}/good.md" >"${T}/$1.md"
+}
+variant paren-url  'CI run (https://github.com/ae-lexs/realtime-messaging-platform/actions/runs/1).'
+run_case "a bare URL in parentheses is a link"            0 "pr-body-check: PASS" "${T}/paren-url.md"
+variant rel-link   'See [the doc](docs/adr/ADR-001.md).'
+run_case "a relative markdown link is a link"             0 "pr-body-check: PASS" "${T}/rel-link.md"
+variant at-sha     'Base is ae-lexs/realtime-messaging-platform@c5f67a5.'
+run_case "owner/repo@sha is a link"                       0 "pr-body-check: PASS" "${T}/at-sha.md"
+variant empty-link 'See [nothing]().'
+run_case "an empty link target is not a link"             1 "claim item has no link" "${T}/empty-link.md"
+variant esc-case   'Ran by hand (No link: a local run)'
+run_case "the escape ignores case"                        0 "2 '(no link: …)' escape" "${T}/esc-case.md"
+variant esc-paren  'Ran by hand (no link: a local (docker) run).'
+run_case "an escape reason may hold parentheses"          0 "2 '(no link: …)' escape" "${T}/esc-paren.md"
+printf '\xef\xbb\xbf' >"${T}/bom.md"; cat "${FX}/good.md" >>"${T}/bom.md"
+run_case "a UTF-8 BOM is ignored"                         0 "pr-body-check: PASS" "${T}/bom.md"
+{ cat "${FX}/good.md"; printf '\xff\xfe\n'; } >"${T}/latin.md"
+run_case "a body that is not UTF-8 fails closed"          2 "not UTF-8" "${T}/latin.md"
 run_case "no body file"                                  2 "usage" "${T}/nope.md"
 out="$(cd "${ROOT}" && PR_TEMPLATE="${T}/none.md" "${HERE}/pr-body-check.sh" "${FX}/good.md" 2>&1)"; rc=$?
 if [[ ${rc} -eq 2 ]] && grep -qF "template" <<<"${out}"; then pass=$((pass+1)); s=PASS; else fail=$((fail+1)); s=FAIL; fi
