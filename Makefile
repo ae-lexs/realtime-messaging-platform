@@ -168,7 +168,7 @@ pr-title-check:
 secrets-scan:
 	scripts/gitleaks-scan.sh history
 
-## Test the scan guards, the stale-hook check, inspect.sh's impersonation and the PR body check against fixtures (host bash and git; the PR body check runs its rules in Docker)
+## Test the scan guards, the stale-hook check, inspect.sh's impersonation and the PR body, PR title and branch-name checks against fixtures (host bash and git; those three checks run their rules in Docker)
 script-test:
 	scripts/tests/gitleaks-scan.test.sh
 	scripts/tests/hook-check.test.sh
@@ -176,6 +176,7 @@ script-test:
 	scripts/tests/dashboard-check.test.sh
 	scripts/tests/pr-body-check.test.sh
 	scripts/tests/pr-title-check.test.sh
+	scripts/tests/branch-name-check.test.sh
 
 # ============================================================================
 # Terraform (Docker-only per PR0-INV-1)
