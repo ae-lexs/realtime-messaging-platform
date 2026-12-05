@@ -336,6 +336,14 @@ There are no exemptions: every PR's branch follows the rule. If a dependency bot
 
 **An exception to "every check is one make target, run by the local hook, gate-check and CI alike":** the pre-commit hook and the factory's gate-check don't run this check. CI and `make branch-name-check` do (#83, D2). A branch is named once, when it is created, and its PR is where the name counts. Agent branches get their names from the factory's standards adapter.
 
+### Assignees
+
+Every PR has at least one assignee: the person who owns it until it merges. Who it is doesn't matter to the check; that it is someone does, so the PR shows up in that person's "assigned to me" view (ae-lexs/ai-software-factory#39; #92, D2). Assign yourself when you open the PR: `gh pr create --assignee @me`, or `gh pr edit <number> --add-assignee <login>` afterwards. Agent PRs get their assignee from the factory (ae-lexs/ai-software-factory#39).
+
+**The `assignee-check` CI job enforces it** on every PR, and reruns when the PR is assigned or unassigned, so assigning a failed PR turns the check green without a new push. The rules are in [`scripts/assignee_check.py`](scripts/assignee_check.py) (decided on #92): at least one assignee, read from the event's `pull_request.assignees`, with no token or network call (D3). A payload it can't read fails closed. Run it locally with `make assignee-check PR=<number>` for an open PR (needs `gh`), or `make assignee-check ASSIGNEES_FILE=<file>` for a JSON list of user objects.
+
+**An exception to "every check is one make target, run by the local hook, gate-check and CI alike":** an assignee exists only on GitHub. So the pre-commit hook and the factory's gate-check don't run this check. CI and `make assignee-check` do (#92, D4).
+
 ### PR Description Template
 
 The template is [`.github/pull_request_template.md`](.github/pull_request_template.md); GitHub pre-fills it in every new PR. Its five headings, in order:
@@ -538,6 +546,9 @@ Every PR triggers the CI pipeline (ADR-014 §8.2). All stages must pass before m
 11. `terraform validate` — configuration validity
 12. `gitleaks` — no secrets anywhere in the git history (separate workflow, `.gitleaks.toml`). Run `make hooks` once per clone to scan staged changes before each commit. CI runs `scripts/gitleaks-scan.sh history`, the script behind `make secrets-scan`, so it fails on fewer commits scanned than history holds and on a shallow clone. The hook warns when your branch runs an older hook than `main` (`make hook-check`).
 13. `branch-name-check` — the PR's head ref is `<type>/<issue>-<slug>` (separate workflow; see [Branch Names](#branch-names)).
+14. `pr-body-check` — the PR body follows the template, every section filled, every claim linked (separate workflow, reruns on edit; see [PR Description Template](#pr-description-template)).
+15. `pr-title-check` — the PR title is a Conventional Commits subject with a known type and scope (separate workflow, reruns on edit; see [Merge Strategy](#merge-strategy)).
+16. `assignee-check` — the PR has at least one assignee (separate workflow, reruns on assign and unassign; see [Assignees](#assignees)).
 
 ### Production Apply Requirements
 
