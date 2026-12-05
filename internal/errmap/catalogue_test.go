@@ -121,6 +121,18 @@ func TestErrorCatalogueMatchesErrmap(t *testing.T) {
 		assert.Contains(t, rows, otherErrorRow, "the catalogue needs a %q row", otherErrorRow)
 	})
 
+	// An error listed as never mapped on its own must behave as the fallback
+	// row says. Without this, listing a mapped error there (or giving
+	// ErrConfigRequired a mapping later) would skip every behaviour check.
+	for name := range unmapped {
+		t.Run("unmapped/"+name, func(t *testing.T) {
+			err := domainErrors[name]
+			require.NotNil(t, err)
+			assert.Equal(t, rows[otherErrorRow], mappedRow(err),
+				"%s is listed as never mapped on its own, so it must map as %q", name, otherErrorRow)
+		})
+	}
+
 	for name, want := range rows {
 		err := domainErrors[name]
 		if name == otherErrorRow {

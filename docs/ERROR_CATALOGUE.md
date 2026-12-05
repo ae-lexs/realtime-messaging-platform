@@ -2,7 +2,7 @@
 
 The one table of error names. For each domain error it gives what every wire returns: the gRPC status, the HTTP status and REST string code, the WebSocket close code and reason, and whether a client may retry. Other documents reference this table instead of listing codes ([#44](https://github.com/ae-lexs/realtime-messaging-platform/issues/44), D2 b).
 
-**A test holds it to the code.** `TestErrorCatalogueMatchesErrmap` (`internal/errmap/catalogue_test.go`) checks every row against what `errmap.ToGRPCStatus`, `errmap.ToHTTPError`, `errmap.ToWebSocketClose` and `domain.IsRetryable` return. It fails when a row disagrees, or when an `Err*` variable in `internal/domain/errors.go` is missing from both tables below. To change an error's mapping, change the mapper and this table in the same PR.
+**A test holds it to the code.** `TestErrorCatalogueMatchesErrmap` (`internal/errmap/catalogue_test.go`) checks every row against what `errmap.ToGRPCStatus`, `errmap.ToHTTPError`, `errmap.ToWebSocketClose` and `domain.IsRetryable` return. It fails when a row disagrees, or when an `Err*` variable in `internal/domain/errors.go` is missing from both tables below. An error in the second table must map exactly as `(any other error)`. To change an error's mapping, change the mapper and this table in the same PR.
 
 ## Reading the table
 
@@ -72,3 +72,4 @@ The one table of error names. For each domain error it gives what every wire ret
 | Date | Change |
 |---|---|
 | 2026-12-05 | Created from the errmap tables at `d4266a8`, with `TestErrorCatalogueMatchesErrmap` (#73, T1 of #44). |
+| 2026-12-05 | The test also checks that errors never mapped on their own map as the fallback row (#73, review attempt 1, F1). |
