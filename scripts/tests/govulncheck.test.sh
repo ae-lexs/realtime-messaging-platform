@@ -61,6 +61,20 @@ check "an unused waiver fails (module level only)"    1 "unused" "${FX}/9e25bd4-
 check "a waiver for a tagged fix fails"               1 "has a tagged fix" "$(scan "${CONFIG}" "${TAGGED}")" \
   "$(waiver GO-2026-6443 r "${ISSUE}" 2099-12-31)"
 
+# One advisory, called in two modules (#94 review F1). The waiver is decided per
+# module: it applies only if no called finding for that ID has a tagged fix, in
+# either order, and every module is named.
+TAGGED_B='{"finding":{"osv":"GO-2026-5932","fixed_version":"v1.2.0","trace":[{"module":"example.com/b","version":"v1.1.0","package":"example.com/b","function":"Do","position":{"filename":"b.go","line":3}}]}}'
+NOFIX_B='{"finding":{"osv":"GO-2026-5932","trace":[{"module":"example.com/b","version":"v1.1.0","package":"example.com/b","function":"Do","position":{"filename":"b.go","line":3}}]}}'
+check "two modules, one with a tagged fix, waived, order A,B fails" 1 "has a tagged fix (v1.2.0)" \
+  "$(scan "${CONFIG}" "${NOFIX_PSEUDO}" "${TAGGED_B}")" "$(waivers "${W_FUTURE}")"
+check "two modules, one with a tagged fix, waived, order B,A fails" 1 "has a tagged fix (v1.2.0)" \
+  "$(scan "${CONFIG}" "${TAGGED_B}" "${NOFIX_PSEUDO}")" "$(waivers "${W_FUTURE}")"
+check "two modules, one with a tagged fix: names the other module" 1 "golang.org/x/crypto@v0.58.0" \
+  "$(scan "${CONFIG}" "${TAGGED_B}" "${NOFIX_PSEUDO}")" "$(waivers "${W_FUTURE}")"
+check "two modules, no tagged fix in either, waived passes"  0 "example.com/b@v1.1.0" \
+  "$(scan "${CONFIG}" "${NOFIX_PSEUDO}" "${NOFIX_B}")" "$(waivers "${W_FUTURE}")"
+
 # A waiver file that can't be read or isn't the known shape is a refusal, never "no waivers" (K1).
 check "waiver without an issue link fails closed"     2 "issue" "${FX}/9e25bd4-0-called.json" \
   "$(waivers '[{"id":"GO-2026-5932","reason":"r","expires":"2099-12-31"}]')"
@@ -87,6 +101,17 @@ check "output not JSON fails closed"                  2 "not JSON" "$(scan 'Your
 check "output empty fails closed"                     2 "config" "$(printf '' >"${T}/empty.json"; echo "${T}/empty.json")" "${NONE}"
 check "a finding without a trace fails closed"        2 "trace" "$(scan "${CONFIG}" '{"finding":{"osv":"GO-2026-1","trace":[]}}')" "${NONE}"
 check "scan output file missing fails closed"         2 "usage" "${T}/nope-scan.json" "${NONE}"
+
+# A temp folder that can't be made stops the script before any cleanup (#94
+# review F2, K3): run from a sentinel folder with a mktemp that always fails;
+# the script exits 2 and the sentinel is still there.
+mkdir -p "${T}/shim" "${T}/sentinel" && touch "${T}/sentinel/keep" \
+  && printf '#!/bin/sh\nexit 1\n' >"${T}/shim/mktemp" && chmod +x "${T}/shim/mktemp" \
+  || { echo "govulncheck.test: cannot set up the failing-mktemp case" >&2; exit 2; }
+out="$(cd "${T}/sentinel" && PATH="${T}/shim:${PATH}" GOVULNCHECK_WAIVERS="${NONE}" \
+  "${HERE}/govulncheck.sh" "${FX}/9e25bd4-0-called.json" 2>&1)"; rc=$?
+[[ ${rc} -eq 2 && -f "${T}/sentinel/keep" ]] && grep -qF "temp folder" <<<"${out}" && r=ok || r="rc=${rc}, sentinel $([[ -f "${T}/sentinel/keep" ]] && echo kept || echo REMOVED)"
+record "mktemp fails: exit 2, the current folder kept (want 2)" "${r}" "${out}"
 
 out="$(GOVULNCHECK_WAIVERS="${NONE}" "${HERE}/govulncheck.sh" a b 2>&1)"; rc=$?
 [[ ${rc} -eq 2 ]] && grep -qF "usage" <<<"${out}" && r=ok || r="rc=${rc}"; record "two arguments (want 2)" "${r}" "${out}"
