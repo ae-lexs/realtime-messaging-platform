@@ -392,12 +392,46 @@ This project uses [Conventional Commits](https://www.conventionalcommits.org/). 
 | `refactor` | Code change that neither fixes a bug nor adds a feature |
 | `docs` | Documentation only |
 | `test` | Adding or updating tests |
-| `chore` | Build, CI, tooling changes |
+| `chore` | Build and tooling changes |
 | `perf` | Performance improvement |
+| `ci` | CI workflows and the checks they run |
 
 ### Scopes
 
-Use the service name or component as scope:
+A scope names a part of this repo. Omit it for a change that spans several. Only the scopes in this table pass the `pr-title-check` job; a new part of the repo adds its row in the same PR.
+
+| Scope | Part of the repo |
+|-------|------------------|
+| `chatmgmt` | `cmd/chatmgmt`, `internal/chatmgmt` |
+| `fanout` | `cmd/fanout`, `internal/fanout` |
+| `gateway` | `cmd/gateway`, `internal/gateway` |
+| `ingest` | `cmd/ingest`, `internal/ingest` |
+| `schemactl` | `cmd/schemactl` |
+| `auth` | `internal/auth` |
+| `config` | `internal/config` |
+| `domain` | `internal/domain` |
+| `errmap` | `internal/errmap` |
+| `events` | `internal/events` |
+| `firestore` | `internal/firestore` |
+| `observability` | `internal/observability` |
+| `redis` | `internal/redis` |
+| `secrets` | `internal/secrets` |
+| `server` | `internal/server` |
+| `api` | `api/` |
+| `pkg` | `pkg/` |
+| `proto` | `proto/` |
+| `terraform` | `terraform/` |
+| `dashboards` | `terraform/modules/dashboards` |
+| `k8s` | `k8s/` |
+| `docker` | `docker/`, `docker-compose.yaml` |
+| `ci` | `.github/` |
+| `hooks` | `.githooks/` |
+| `scripts` | `scripts/` |
+| `gitleaks` | `.gitleaks.toml`, `scripts/gitleaks-scan.sh` |
+| `docs` | `docs/`, `README.md`, `CONTRIBUTING.md` |
+| `adr` | `docs/adr` |
+
+Examples:
 
 ```
 feat(gateway): implement WebSocket connection handler
@@ -405,11 +439,9 @@ fix(ingest): handle idempotency-key conflict on duplicate sequence
 refactor(domain): extract ChatID value object validation
 docs(adr): add ADR-018 for rate limiting strategy
 test(fanout): add integration test for Kafka consumer rebalance
-chore(ci): update golangci-lint to v2.3
+ci: update golangci-lint to v2.3
 chore(docker): optimize dev.Dockerfile layer caching
 ```
-
-For changes spanning multiple services, use a broader scope (`core`, `infra`, `proto`) or omit the scope.
 
 ### Breaking Changes
 
