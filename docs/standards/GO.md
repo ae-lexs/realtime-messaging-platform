@@ -112,7 +112,7 @@ type Service struct {
 }
 ```
 
-CI enforcement: `contextcheck` and `noctx` linters catch violations. See [golangci-lint Configuration](#golangci-lint-configuration).
+CI enforcement: `contextcheck` catches a non-inherited context that breaks the call chain, `containedctx` catches a context stored in a struct, and `noctx` catches HTTP requests sent without a context. See [golangci-lint Configuration](#golangci-lint-configuration).
 
 > See handbook: [Context and Lifecycle](https://github.com/ae-lexs/go-senior-level-handbook/blob/main/04_CONTEXT_AND_LIFECYCLE.md)
 
@@ -219,7 +219,7 @@ These mistakes appear frequently in Go codebases. The third column shows how thi
 |---------|------------------|---------------------|
 | Fire-and-forget goroutines | Every goroutine has an owner who ensures it stops | `goleak` in tests |
 | `time.Sleep` in tests | Use channels, timeouts, synchronization primitives | Code review |
-| Storing context in structs | Pass context to each method | `contextcheck` linter |
+| Storing context in structs | Pass context to each method | `containedctx` linter |
 | Logging and returning errors | Handle OR return, never both | Code review |
 | Large interfaces upfront | Discover small interfaces at consumers | Code review |
 | `pkg/` for everything | Use `internal/`; anything outside is implicitly public | Project convention |
@@ -279,6 +279,7 @@ The project targets **golangci-lint v2** with a strict configuration. The full c
 | `govet` | Catches subtle issues (struct tags, printf args, composites) | — |
 | `gosec` | Security vulnerabilities | ADR-013 |
 | `contextcheck` | Missing or wrong context propagation | ADR-009, ADR-012 |
+| `containedctx` | `context.Context` stored in a struct | ADR-018 |
 | `bodyclose` | HTTP response body leaks | — |
 | `noctx` | HTTP requests missing context | ADR-009 |
 

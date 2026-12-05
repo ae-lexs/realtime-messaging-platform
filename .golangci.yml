@@ -24,6 +24,7 @@ linters:
     - bodyclose     # HTTP response body leaks
     - noctx         # HTTP requests missing context (ADR-009)
     - contextcheck  # Non-inherited context breaks the call chain (ADR-018, GO.md)
+    - containedctx  # context.Context stored in a struct (GO.md)
 
     # Strongly recommended
     - errname       # Error type naming conventions

@@ -271,21 +271,27 @@ func shutdownFunc(
 			logger.Info("gRPC server stopped")
 		}
 
-		httpCtx, httpCancel := context.WithTimeout(context.Background(), domain.ShutdownHTTPTimeout)
+		// ctx is already cancelled: that is what started shutdown. The shutdown
+		// phase must outlive it (ADR-018 §Context Flow, v1.1), so each step's
+		// timeout derives from context.WithoutCancel(ctx): it keeps ctx's values
+		// and drops its cancellation and deadline.
+		shutdownCtx := context.WithoutCancel(ctx)
+
+		httpCtx, httpCancel := context.WithTimeout(shutdownCtx, domain.ShutdownHTTPTimeout)
 		defer httpCancel()
 		if shutdownErr := httpSrv.Shutdown(httpCtx); shutdownErr != nil {
 			logger.Error("HTTP server shutdown error", slog.String("error", shutdownErr.Error()))
 		}
 
 		if cleanupFn != nil {
-			cleanupCtx, cleanupCancel := context.WithTimeout(context.Background(), domain.ShutdownHTTPTimeout)
+			cleanupCtx, cleanupCancel := context.WithTimeout(shutdownCtx, domain.ShutdownHTTPTimeout)
 			defer cleanupCancel()
 			if cleanupErr := cleanupFn(cleanupCtx); cleanupErr != nil {
 				logger.Error("service cleanup error", slog.String("error", cleanupErr.Error()))
 			}
 		}
 
-		otelCtx, otelCancel := context.WithTimeout(context.Background(), domain.ShutdownOTELTimeout)
+		otelCtx, otelCancel := context.WithTimeout(shutdownCtx, domain.ShutdownOTELTimeout)
 		defer otelCancel()
 		if shutdownErr := mp.Shutdown(otelCtx); shutdownErr != nil {
 			logger.Error("failed to shutdown metrics", slog.String("error", shutdownErr.Error()))
