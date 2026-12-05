@@ -1,0 +1,39 @@
+# Assignee check on every PR, rerun when the PR is assigned or unassigned:
+# every PR has at least one assignee (ae-lexs/ai-software-factory#39; #92 D2).
+# Rules: scripts/assignee_check.py; standard: CONTRIBUTING.md, Assignees.
+# The assignee list comes from the event payload (#92 D3): no token and no
+# network call. It reaches the script through an environment variable written
+# to a file, never interpolated into the run script or make.
+name: Assignee
+
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened, assigned, unassigned]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  assignee-check:
+    name: assignee-check
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: The check passes and fails its cases
+        run: scripts/tests/assignee-check.test.sh
+
+      - name: The PR has an assignee
+        env:
+          ASSIGNEES: ${{ toJSON(github.event.pull_request.assignees) }}
+        run: |
+          printf '%s' "${ASSIGNEES}" >"${RUNNER_TEMP}/assignees.json"
+          make assignee-check ASSIGNEES_FILE="${RUNNER_TEMP}/assignees.json"
