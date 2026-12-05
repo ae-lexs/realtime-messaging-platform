@@ -314,19 +314,23 @@ make ci-local        # lint + test + build — if it passes, CI will pass
 
 ### PR Description Template
 
-```markdown
-## What
-[One sentence: what does this change?]
+The template is [`.github/pull_request_template.md`](.github/pull_request_template.md); GitHub pre-fills it in every new PR. Its five headings, in order:
 
-## Why
-[Context: why is this needed?]
+- **What**: one sentence on what the change does.
+- **Why**: the context, linking the issue or spec.
+- **How Tested**: the tests, checks and runs that prove it. Factory evidence (spec link, gate log, review) goes here.
+- **Trade-offs**: alternatives considered, costs accepted, what is left open.
+- **Rollout and verification**: the definition of done, the measurement plan, the flag (or "none" and why) and the rollback criteria, each linked to the spec.
 
-## How Tested
-[Manual steps or test coverage]
+**The `pr-body-check` CI job enforces it** on every PR, and reruns when the body is edited. The rules ([`scripts/pr_body_check.py`](scripts/pr_body_check.py), decided on #84):
 
-## Trade-offs
-[Any alternatives considered or accepted costs]
-```
+- Every heading of the template is present, in the template's order. Extra headings are allowed.
+- No section is empty. The template's prompts are HTML comments, so a section left unfilled counts as empty. A section that doesn't apply says "None" and why.
+- Every claim item (a list item under What, How Tested or Rollout and verification) has a link: a markdown link, a bare URL, or a bare commit SHA. GitHub autolinks a bare SHA, but not one in backticks, and a bare `#N` doesn't count. A fact with nothing to link, such as a local run, ends with `(no link: <reason>)`. The check prints how many escapes a body uses, so review sees them.
+
+Run it locally before opening a PR with `make pr-body-check BODY=<file>`, or `make pr-body-check PR=<number>` for an open PR (needs `gh`).
+
+**An exception to "every check is one make target, run by the local hook, gate-check and CI alike":** a PR body exists only on GitHub. So the pre-commit hook and the factory's gate-check don't run this check. CI and `make pr-body-check` do (#84, D3).
 
 ### Review Expectations
 
