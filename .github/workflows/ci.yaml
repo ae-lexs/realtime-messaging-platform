@@ -26,6 +26,20 @@ jobs:
       - name: Assert the GCP substrate boundary
         run: ./scripts/check-no-aws.sh
 
+  # Layer rules (CONTRIBUTING.md §Dependency Rule; #87). The job calls the make
+  # target, which runs scripts/arch-check.sh (arch-go v1.7.0, pinned in the script, in Docker), so
+  # this job and `make lint-arch` cannot drift apart.
+  arch:
+    name: Architecture
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Layer rules hold (arch-go)
+        run: make lint-arch
+
   # Proto validation
   proto:
     name: Proto Lint & Breaking
@@ -260,12 +274,13 @@ jobs:
   ci-passed:
     name: CI Passed
     runs-on: ubuntu-latest
-    needs: [no-aws, proto, lint, test, build, docker, terraform]
+    needs: [no-aws, arch, proto, lint, test, build, docker, terraform]
     if: always()
     steps:
       - name: Check all jobs passed
         run: |
           if [[ "${{ needs.no-aws.result }}" != "success" ]] || \
+             [[ "${{ needs.arch.result }}" != "success" ]] || \
              [[ "${{ needs.proto.result }}" != "success" ]] || \
              [[ "${{ needs.lint.result }}" != "success" ]] || \
              [[ "${{ needs.test.result }}" != "success" ]] || \

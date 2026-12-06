@@ -22,7 +22,8 @@ RUN go install github.com/bufbuild/buf/cmd/buf@latest && \
     go install github.com/grpc-ecosystem/grpc-gateway/v2/protoc-gen-grpc-gateway@latest && \
     go install github.com/grpc-ecosystem/grpc-gateway/v2/protoc-gen-openapiv2@latest
 
-# Install arch-go for architectural linting
+# Install arch-go (@latest). The layer check doesn't use it: scripts/arch-check.sh
+# pins its own arch-go (#87).
 RUN go install github.com/arch-go/arch-go@latest
 
 WORKDIR /app

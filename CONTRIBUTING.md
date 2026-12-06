@@ -29,7 +29,7 @@ Before contributing, familiarize yourself with:
 
 ## Quick Start for Contributors
 
-**What will CI block?** Lint failures (`golangci-lint`), architectural boundary violations (`go-arch-lint`), SDK isolation violations (`depguard`), failing tests (unit + integration), proto breaking changes (`buf breaking`), non-compiling code, Terraform formatting/lint/validate/security failures. Run `make ci-local` before pushing — if it passes locally, CI will pass. See [CI/CD Pipeline](#cicd-pipeline).
+**What will CI block?** Lint failures (`golangci-lint`), layer-rule violations (arch-go, CI's Architecture job), SDK isolation violations (`depguard`), failing tests (unit + integration), proto breaking changes (`buf breaking`), non-compiling code, Terraform formatting/lint/validate/security failures. Run `make ci-local` before pushing — if it passes locally, CI will pass. See [CI/CD Pipeline](#cicd-pipeline).
 
 **Where do I put Go code?** Each service has three layers: `port/` (entry points), `app/` (orchestration), `adapter/` (I/O). Business types go in `internal/domain/`. Dependencies flow inward only — `domain` imports nothing, `app` imports `domain`, ports and adapters import `app`. See [Clean Architecture](#clean-architecture).
 
@@ -45,7 +45,7 @@ Before contributing, familiarize yourself with:
 
 ### Docker-Only Toolchain
 
-Every Makefile target delegates to a Docker container. The `toolbox` service contains Go, `golangci-lint`, `buf`, `arch-go`, and Delve — all pinned to specific versions in `docker/dev.Dockerfile`.
+Every Makefile target delegates to a Docker container. The `toolbox` service (`docker/toolbox.Dockerfile`) contains Go 1.26, `golangci-lint`, `buf` and its protoc plugins, `arch-go`, `gcloud`, `kubectl` and Terraform. Only Terraform has a fixed version (`TERRAFORM_VERSION`): the Go tools are installed at `@latest` and `kubectl` at the stable release of the day the image is built, so a rebuild can change them (pinning them: #89). Delve and Air are in the service images (`docker/dev.Dockerfile`), also at `@latest`. The layer check doesn't use the toolbox's arch-go: `scripts/arch-check.sh` pins arch-go v1.7.0 (`ARCH_GO_VERSION`) and installs it on every run in a `golang:1.26-bookworm` container.
 
 ```
 make lint            # golangci-lint inside Docker
@@ -157,11 +157,13 @@ adapter → app → domain
 adapter → domain
 ```
 
-The following imports are **prohibited**. The layer rules are `go-arch-lint`'s (#87); the SDK rules are `depguard`'s, configured in `.golangci.yml` and run by `make lint` and CI's Go Lint:
+The following imports are **prohibited**. The layer rules are arch-go's, configured in `arch-go.yml` and run by `make lint-arch` (`scripts/arch-check.sh`, also in `make ci-local` and `make ci-fast`) and CI's Architecture job; arch-go reads non-test files only. The SDK rules are `depguard`'s, configured in `.golangci.yml` and run by `make lint` and CI's Go Lint:
 
-- 🚫 `domain` must not import `app`, `port`, or `adapter` — **CI-enforced**
-- 🚫 `app` must not import `port` or `adapter` — **CI-enforced**
-- 🚫 `port` must not import `adapter` directly (always goes through `app`) — **CI-enforced**
+- 🚫 `domain` must not import `app`, `port`, or `adapter` — **CI-enforced** (arch-go)
+- 🚫 `app` must not import `port` or `adapter` — **CI-enforced** (arch-go)
+- 🚫 `port` must not import `adapter` directly (always goes through `app`) — **CI-enforced** (arch-go)
+- 🚫 A service (`gateway`, `ingest`, `fanout`, `chatmgmt`) must not import another service's packages — **CI-enforced** (arch-go)
+- 🚫 `internal/events`, the Kafka event wire contract (ADR-022 D1), must not import any `internal/` package — **CI-enforced** (arch-go)
 - 🚫 **The substrate is GCP, and the code says so** — **CI-enforced** (ADR-021; `scripts/check-no-aws.sh`, run by the `no-aws` CI job and `make check-no-aws`). The gate covers Go, Terraform, shell, protobuf and manifests, and rejects prior-substrate SDK imports, CLI calls and resource ARNs **as well as prior-substrate service names in comments**. Prose counts because a comment that explains a GCP construct by what it used to be on another cloud makes the file read as though it targets that cloud — which is exactly what happened to `internal/auth/remote_keys.go` before this gate existed.
   - **The rule:** explain what a thing **is**, and cite the ADR for what it replaced. "Secret Manager IDs are flat names, so structure is encoded with hyphens" beats "the old path segments become name components" — it is shorter, it is true on its own terms, and a reader who wants the history follows the ADR reference.
   - **`docs/` and Markdown are exempt, deliberately.** The ADRs *are* the migration's record — ADR-007's superseded data model, ADR-015 Appendix F's secret mapping, the retired TF-0/TF-1 decisions — and scrubbing them would destroy the reasoning this project exists to keep. README's "migrated from AWS to GCP" is the headline, not a leak.
@@ -274,7 +276,7 @@ For the complete Go standards — invariants, decision matrices, common mistakes
 | Concurrency | Every goroutine has an owner; use `errgroup` |
 | Testing | Fakes over mocks; behavioral contracts over call order |
 
-Enforcement: `golangci-lint` (v2, strict config), `go-arch-lint`, `depguard` — all CI-blocking.
+Enforcement: `golangci-lint` (v2, strict config), arch-go (`make lint-arch`), `depguard` — all CI-blocking.
 
 ## Pull Request Process
 
@@ -536,7 +538,7 @@ Every PR triggers the CI pipeline (ADR-014 §8.2). All stages must pass before m
 
 1. `buf lint` + `buf breaking` — proto style and backward compatibility
 2. `golangci-lint run` — static analysis (all linters above)
-3. `go-arch-lint` — architectural boundary enforcement
+3. `make lint-arch` — arch-go layer rules (`arch-go.yml`; CI's Architecture job)
 4. `go test -race` — unit tests with race detection
 5. `go test -tags=integration` — integration tests against docker-compose
 6. `go build ./cmd/...` — compilation check
