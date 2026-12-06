@@ -29,13 +29,13 @@ Before contributing, familiarize yourself with:
 
 ## Quick Start for Contributors
 
-**What will CI block?** Lint failures (`golangci-lint`), layer-rule violations (arch-go, CI's Architecture job), SDK isolation violations (`depguard`), failing tests (unit + integration), proto breaking changes (`buf breaking`), non-compiling code, Terraform formatting/lint/validate/security failures. Run `make ci-local` before pushing — if it passes locally, CI will pass. See [CI/CD Pipeline](#cicd-pipeline).
+**What will CI block?** Lint failures (`golangci-lint`), layer-rule violations (arch-go, CI's Architecture job), SDK isolation violations (`depguard`), failing unit tests, proto breaking changes (`buf breaking`), non-compiling code, Terraform formatting/lint/validate/security failures. Run `make ci-local` before pushing — if it passes locally, CI will pass. See [CI/CD Pipeline](#cicd-pipeline).
 
 **Where do I put Go code?** Each service has three layers: `port/` (entry points), `app/` (orchestration), `adapter/` (I/O). Business types go in `internal/domain/`. Dependencies flow inward only — `domain` imports nothing, `app` imports `domain`, ports and adapters import `app`. See [Clean Architecture](#clean-architecture).
 
 **Where do I put Terraform?** Reusable modules in `terraform/modules/`, environment-specific configuration in `terraform/environments/{dev,prod}`. Providers are configured only in environments, never in modules. See [Terraform Standards](#terraform-standards).
 
-**What must every Go function that does I/O accept?** `context.Context` as its first parameter. No exceptions — this is CI-enforced. See [Go Conventions](docs/standards/GO.md#go-conventions).
+**What must every Go function that does I/O accept?** `context.Context` as its first parameter. No exceptions. Partly CI-enforced: `revive`'s `context-as-argument` rule checks that a context, when present, comes first; `contextcheck` and `noctx` catch a broken context chain and an HTTP request without one. That every I/O function takes a context at all is up to review. See [Go Conventions](docs/standards/GO.md#go-conventions).
 
 **Where do ADRs live?** In `docs/adr/ADR-NNN.md`. There are currently 17. Read them before proposing changes to architecture, data flow, or consistency guarantees. See [ADR Process](#adr-process).
 
@@ -262,7 +262,7 @@ These patterns may become valuable post-MVP if business rules grow in complexity
 
 ## Go Standards
 
-This project follows the [Go Senior-Level Handbook](https://github.com/ae-lexs/go-senior-level-handbook) as our authoritative Go style guide, enforced by strict CI tooling.
+This project follows the [Go Senior-Level Handbook](https://github.com/ae-lexs/go-senior-level-handbook) as our authoritative Go style guide. `golangci-lint` (strict config) enforces the parts a linter can check; review covers the rest.
 
 For the complete Go standards — invariants, decision matrices, common mistakes, code conventions, golangci-lint configuration, proto/API conventions, and testing philosophy — see **[docs/standards/GO.md](docs/standards/GO.md)**.
 
@@ -382,7 +382,7 @@ Run it locally before opening a PR with `make pr-body-check BODY=<file>`, or `ma
 
 **Reviewers:**
 - Be specific: "This could leak goroutines because..." not "This looks wrong"
-- Distinguish blocking issues from suggestions
+- Distinguish blocking issues from suggestions <!-- claims-check: not-a-claim -->
 - Review within 24 hours when possible
 
 ## Code Review Checklist
@@ -540,7 +540,7 @@ Every PR triggers the CI pipeline (ADR-014 §8.2). All stages must pass before m
 2. `golangci-lint run` — static analysis (all linters above)
 3. `make lint-arch` — arch-go layer rules (`arch-go.yml`; CI's Architecture job)
 4. `go test -race` — unit tests with race detection
-5. `go test -tags=integration` — integration tests against docker-compose
+5. Integration tests (`go test -tags=integration`) are **not** a CI stage: no workflow runs them. Run `make test-integration` (after `make up`) before a PR that changes an adapter
 6. `go build ./cmd/...` — compilation check
 7. `docker build` — production image build verification
 8. `terraform fmt -check -recursive` — formatting
@@ -554,6 +554,15 @@ Every PR triggers the CI pipeline (ADR-014 §8.2). All stages must pass before m
 16. `assignee-check` — the PR has at least one assignee (separate workflow, reruns on assign and unassign; see [Assignees](#assignees)).
 17. `govulncheck` — RMP code calls no known vulnerability from the Go vulnerability database, unless a waiver allows it (separate workflow, also on every push to `main` and weekly; see [govulncheck](#govulncheck)).
 18. `shared-scripts` — the shared copies match their factory source at the commit they pin, and every temp path fails closed (`scripts/tests/tmp.test.sh`) (separate workflow; see [Shared scripts](#shared-scripts) and [Temp paths](#temp-paths)).
+
+### Enforcement claims
+
+A line in this file or in `docs/standards/*.md` that says a rule is "enforced", "CI-enforced", "checked" or "blocking" names the linter, script or CI job that enforces it, and that tool runs (#89). [`scripts/claims-check.sh`](scripts/claims-check.sh) fails on a line that names none, or names a tool that doesn't run (`NOT_RUN` in the script, one reason per entry). Run it with `make claims-check`; it is part of `ci-local` and `ci-fast`, and CI runs it in the `claims-check` job on every PR and push to `main`. Its fixtures are in `scripts/tests/claims-check.test.sh` (`make script-test`).
+
+- **What runs** is read from the config, not a hand-kept list: the linters and formatters enabled in `.golangci.yml`, the job ids and names, `run:` commands, scripts and actions in `.github/workflows/`, and the rules in `terraform/.tflint.hcl`. A job counts when it is written in backticks or as "`name` job". What config can't show (arch-go behind `make lint-arch`, gitleaks behind its script, the compiler behind the Build job) is in `REVIEWED` in [`scripts/claims_check.py`](scripts/claims_check.py), one reason per entry.
+- **Exempt:** a line that says "Review-enforced", fenced code, and a line that isn't a claim but uses one of the words, marked `<!-- claims-check: not-a-claim -->` at its end or on the line before it.
+- **Fails closed:** a missing or unreadable `.golangci.yml`, workflow folder, `.tflint.hcl` or `docs/standards/` folder, or a `.golangci.yml` with no enabled linter, is exit 2.
+- The `claims-check` job is not a required check yet; an admin adds it after this lands.
 
 ### govulncheck
 

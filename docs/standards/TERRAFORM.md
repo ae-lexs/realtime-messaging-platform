@@ -151,7 +151,7 @@ Rules:
 
 ## Variable Strategy
 
-- No `terraform.tfvars` committed to version control — `.gitignore` enforced
+- No `terraform.tfvars` committed to version control. Review-enforced: `.gitignore` keeps them out of `git add`, but no check fails a commit that forces one in
 - `terraform.tfvars.example` committed for documentation
 - Per-environment values in `environments/{env}/terraform.tfvars.example`
 - Sensitive values come from GCP Secret Manager, never from `.tfvars` files
