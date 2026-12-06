@@ -172,7 +172,7 @@ In this project, this is especially relevant to domain value objects (e.g., chat
 | Dependencies point inward: boundary -> core | Domain logic must not import HTTP, database drivers, etc. |
 | `internal/` protects your right to change | Compiler-enforced privacy. Use it aggressively |
 
-Inward dependencies between layers are the layer rules of `go-arch-lint` (#87). `depguard` does not check layers: it confines each infrastructure SDK to its one package (SDK isolation). See [Clean Architecture](../../CONTRIBUTING.md#clean-architecture) and [Architectural Enforcement](#architectural-enforcement).
+Inward dependencies between layers are checked by arch-go (`arch-go.yml`, run by `make lint-arch` and CI's Architecture job). `depguard` does not check layers: it confines each infrastructure SDK to its one package (SDK isolation). See [Clean Architecture](../../CONTRIBUTING.md#clean-architecture) and [Architectural Enforcement](#architectural-enforcement).
 
 > See handbook: [Package and Project Design](https://github.com/ae-lexs/go-senior-level-handbook/blob/main/08_PACKAGE_AND_PROJECT_DESIGN.md)
 
@@ -224,7 +224,7 @@ These mistakes appear frequently in Go codebases. The third column shows how thi
 | Large interfaces upfront | Discover small interfaces at consumers | Code review |
 | `pkg/` for everything | Use `internal/`; anything outside is implicitly public | Project convention |
 | Packages named `utils`, `models` | Name by responsibility: `order`, `auth`, `postgres` | `revive` linter |
-| Core importing boundary | Dependencies point inward only | `go-arch-lint` layer rules (#87) |
+| Core importing boundary | Dependencies point inward only | arch-go (`make lint-arch`) |
 | Closing channels from receiver | Sender owns the channel lifecycle | Code review |
 | Mock-heavy tests | Fakes verify contracts; mocks verify implementation | Code review |
 | Returning internal slices/maps | Return copies to prevent caller mutation | Code review |
@@ -282,6 +282,7 @@ The project targets **golangci-lint v2** with a strict configuration. The full c
 | `containedctx` | `context.Context` stored in a struct | ADR-018 |
 | `bodyclose` | HTTP response body leaks | — |
 | `noctx` | HTTP requests missing context | ADR-009 |
+| `depguard` | SDK isolation: each infrastructure SDK may be imported only by its own package | — |
 
 **Strongly recommended (enabled):**
 
@@ -295,7 +296,6 @@ The project targets **golangci-lint v2** with a strict configuration. The full c
 | `misspell` | Typos in strings, comments, identifiers |
 | `unconvert` | Unnecessary type conversions |
 | `unparam` | Unused function parameters |
-| `depguard` | SDK isolation: each infrastructure SDK may be imported only by its own package |
 
 **Complexity thresholds:**
 
@@ -324,11 +324,11 @@ Test files get relaxed complexity and error-checking rules. Generated code in `g
 
 Two tools cover different parts of the dependency rule:
 
-**`go-arch-lint`** validates the Clean Architecture layer boundaries using `.arch-go.yml`. It checks that import paths follow the allowed dependency directions (e.g., `port` may import `app` but not `adapter`). Runs per-service via the monorepo workaround (dynamically adjusting `workdir` per changed service).
+**arch-go** checks the layer rules in `arch-go.yml`: `domain` must not import `app`, `port` or `adapter`; `app` must not import `port` or `adapter`; `port` must not import `adapter`; no service imports another service's packages; `internal/events` imports no `internal/` package. They are deny rules only, and every one must pass (`threshold.compliance: 100`). arch-go reads non-test files only, so a `_test.go` import is not checked. `scripts/arch-check.sh` runs arch-go v1.7.0 in a pinned Docker image and fails closed when arch-go runs no rule. It is called by `make lint-arch`, `make ci-local`, `make ci-fast` and CI's Architecture job. See [Dependency Rule](../../CONTRIBUTING.md#dependency-rule).
 
 **`depguard`** (via golangci-lint) enforces SDK isolation only, not layers: each infrastructure SDK may be imported only by its own package, test files included. The rules live in `.golangci.yml`, one per SDK: `go-redis` (only `internal/redis/`), `franz-go-kgo` (only `internal/kafka/` may import `github.com/twmb/franz-go/pkg/kgo`), `franz-go-sr` (only `internal/events/` may import `github.com/twmb/franz-go/pkg/sr`), `firestore` (only `internal/firestore/`) and `secretmanager` (only `internal/secrets/`). A new SDK gets its own rule in the same block when its package lands. It runs in `make lint` and CI's Go Lint job, so a violation blocks the PR. See [Dependency Rule](../../CONTRIBUTING.md#dependency-rule) and [Shared Packages](../../CONTRIBUTING.md#shared-packages).
 
-The layer rules (`domain` must not import `app`, and so on) are not depguard's; they belong to `go-arch-lint`, and how it runs in CI is #87's.
+The layer rules are not depguard's; they belong to arch-go (above).
 
 ## Proto and API Conventions
 
