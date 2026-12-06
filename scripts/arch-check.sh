@@ -21,9 +21,12 @@
 # than EXPECTED_RULES: a config arch-go can't read gives "Total Rules: 0" (#87
 # E1), a deleted rule gives fewer and an added one more, so each is a refusal,
 # not a pass. Adding a rule to arch-go.yml means raising EXPECTED_RULES in the
-# same change, on purpose (#87 review attempt 1). The count does not catch a
-# misspelt package pattern: that rule still counts, matches no package and
-# passes (#87 review attempt 2; tracked in #112).
+# same change, on purpose (#87 review attempt 1). A rule whose `package`
+# pattern matches no package (a misspelt pattern) is also exit 2 (#112): arch-go
+# prints, under each rule's [PASS]/[FAIL] line, one "Package '...'" line per
+# package it matched, so a rule with none was switched off. The report's rule
+# lines must number Total Rules, or its format changed and the check refuses.
+# Patterns under shouldNotDependsOn are not checked (#112 scope).
 set -euo pipefail
 # shellcheck source=scripts/lib/tmp.sh
 . "${BASH_SOURCE%/*}/lib/tmp.sh" || exit 2
@@ -90,6 +93,31 @@ if [[ "${rules}" -eq 0 ]]; then
 fi
 if [[ "${rules}" -ne "${EXPECTED_RULES}" ]]; then
   echo "arch-check: FAILED CLOSED, arch-go ran ${rules} rules, expected ${EXPECTED_RULES} (a rule added or removed in arch-go.yml must change EXPECTED_RULES in scripts/arch-check.sh)" >&2
+  exit 2
+fi
+# Each rule must match at least one package (#112). Colour codes are stripped
+# first, in case arch-go colours its report.
+empty="$(sed $'s/\x1b\\[[0-9;]*m//g' "${work}/arch-go.log" | awk '
+  /^\[(PASS|FAIL)\] - / {
+    if (n_rules > 0 && pkgs == 0) print pat
+    n_rules++; pkgs = 0; pat = $0
+    if (match($0, /pattern \047[^\047]*\047/)) pat = substr($0, RSTART + 8, RLENGTH - 8)
+    next
+  }
+  /^\tPackage \047/ { pkgs++ }
+  END {
+    if (n_rules > 0 && pkgs == 0) print pat
+    print "RULES " n_rules
+  }')"
+rule_lines="$(sed -n 's/^RULES //p' <<<"${empty}")"
+if [[ "${rule_lines}" != "${rules}" ]]; then
+  echo "arch-check: FAILED CLOSED, ${rule_lines:-0} rule line(s) in arch-go's report, but Total Rules is ${rules} (has arch-go's report format changed?)" >&2
+  exit 2
+fi
+if grep -qv '^RULES ' <<<"${empty}"; then
+  while IFS= read -r p; do
+    echo "arch-check: FAILED CLOSED, the rule for ${p} matches no package (a misspelt pattern in arch-go.yml switches the rule off)" >&2
+  done < <(grep -v '^RULES ' <<<"${empty}")
   exit 2
 fi
 case "${arch_rc}" in
