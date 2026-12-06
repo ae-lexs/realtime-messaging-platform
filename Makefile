@@ -190,6 +190,7 @@ script-test:
 	scripts/tests/tmp.test.sh
 	scripts/tests/mktemp-check.test.sh
 	scripts/tests/claims-check.test.sh
+	scripts/tests/arch-check.test.sh
 
 # ============================================================================
 # Terraform (Docker-only per PR0-INV-1)
