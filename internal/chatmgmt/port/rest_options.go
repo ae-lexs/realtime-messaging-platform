@@ -9,7 +9,7 @@ import (
 //
 // Both options correct a default whose failure mode is silence — the response
 // or the request looks fine and simply lacks something.
-func ServeMuxOptions() []runtime.ServeMuxOption {
+func ServeMuxOptions(_ bool) []runtime.ServeMuxOption {
 	return []runtime.ServeMuxOption{
 		runtime.WithIncomingHeaderMatcher(IncomingHeaderMatcher),
 		// A replay's x-idempotent-replay metadata becomes X-Idempotent-Replay,

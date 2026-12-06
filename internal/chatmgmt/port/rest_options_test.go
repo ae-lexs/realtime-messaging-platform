@@ -19,7 +19,7 @@ import (
 func marshalerFor(t *testing.T) runtime.Marshaler {
 	t.Helper()
 
-	mux := runtime.NewServeMux(ServeMuxOptions()...)
+	mux := runtime.NewServeMux(ServeMuxOptions(false)...)
 
 	req := httptest.NewRequestWithContext(context.Background(), http.MethodPost, "/v1/auth/otp/verify", nil)
 	req.Header.Set("Accept", "application/json")
@@ -76,5 +76,5 @@ func TestUnknownRequestFieldsAreIgnored(t *testing.T) {
 // label on REST metrics (ADR-012 v1.2 §1.3). Each option's behaviour is tested
 // on its own; this pins the set, now five.
 func TestServeMuxOptionsIncludesTheHeaderMatcher(t *testing.T) {
-	assert.Len(t, ServeMuxOptions(), 5)
+	assert.Len(t, ServeMuxOptions(false), 5)
 }
