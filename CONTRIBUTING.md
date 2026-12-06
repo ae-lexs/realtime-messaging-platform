@@ -596,7 +596,7 @@ The scan runs in a pinned image ([`scripts/govulncheck.sh`](scripts/govulncheck.
 
 The check fails on an expired waiver (after its `expires` day, UTC), an unused one (no called finding has that ID), and one for a finding with a tagged fix. A waiver missing a key, with an unknown key, or with an `issue` that isn't a GitHub issue link fails closed (#94, D2).
 
-**An exception to "every check is one make target, run by the local hook, gate-check and CI alike":** the pre-commit hook and the factory's gate-check don't run this check. CI and `make govulncheck` do (#94, D5). It is a networked scan of a few minutes, and its result can change without a commit, when the database adds an advisory. ADR-013 §7.3 still names Dependabot, Snyk, ECR scanning and AWS Inspector; #103 brings it up to date (#94, D6).
+**An exception to "every check is one make target, run by the local hook, gate-check and CI alike":** the pre-commit hook and the factory's gate-check don't run this check. CI and `make govulncheck` do (#94, D5). It is a networked scan of a few minutes, and its result can change without a commit, when the database adds an advisory. [ADR-013 §7.3](docs/adr/ADR-013.md#73-dependency-security) (v1.1, #103) names govulncheck as the only dependency scanner, on the Go code; trivy scans the Terraform code for misconfigurations in CI's `Terraform Validate` job, and container images are not scanned (considered and deferred) (#94, D6).
 
 ### Shared scripts
 
