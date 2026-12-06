@@ -115,7 +115,7 @@ func Run(ctx context.Context, p Params, lns Listeners) error {
 	}
 
 	httpSrv := &http.Server{
-		Handler:      instrumentHTTP(mux, otel.GetMeterProvider(), serverName(p.Name, httpLn)),
+		Handler:      httpHandler(mux, otel.GetMeterProvider(), serverName(p.Name, httpLn)),
 		ReadTimeout:  10 * time.Second,
 		WriteTimeout: 10 * time.Second,
 		IdleTimeout:  60 * time.Second,
