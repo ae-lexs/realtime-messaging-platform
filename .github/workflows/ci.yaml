@@ -27,7 +27,7 @@ jobs:
         run: ./scripts/check-no-aws.sh
 
   # Layer rules (CONTRIBUTING.md §Dependency Rule; #87). The job calls the make
-  # target, which runs scripts/arch-check.sh (arch-go pinned, in Docker), so
+  # target, which runs scripts/arch-check.sh (arch-go v1.7.0, pinned in the script, in Docker), so
   # this job and `make lint-arch` cannot drift apart.
   arch:
     name: Architecture

@@ -55,7 +55,8 @@ RUN ARCH="$(dpkg --print-architecture)" \
     && chmod +x /usr/local/bin/terraform
 
 # Go-based tooling: buf + protoc plugins (proto gen), golangci-lint v2 (built
-# from source to match Go 1.26), arch-go (architectural linting).
+# from source to match Go 1.26), arch-go. All at @latest (pinning: #89). The
+# layer check doesn't use this arch-go: scripts/arch-check.sh pins its own (#87).
 RUN go install github.com/bufbuild/buf/cmd/buf@latest && \
     go install google.golang.org/protobuf/cmd/protoc-gen-go@latest && \
     go install google.golang.org/grpc/cmd/protoc-gen-go-grpc@latest && \

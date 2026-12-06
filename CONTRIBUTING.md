@@ -45,7 +45,7 @@ Before contributing, familiarize yourself with:
 
 ### Docker-Only Toolchain
 
-Every Makefile target delegates to a Docker container. The `toolbox` service contains Go, `golangci-lint`, `buf`, `arch-go`, and Delve — all pinned to specific versions in `docker/dev.Dockerfile`. The layer check doesn't use the toolbox's arch-go: `scripts/arch-check.sh` runs arch-go v1.7.0 in its own pinned image.
+Every Makefile target delegates to a Docker container. The `toolbox` service (`docker/toolbox.Dockerfile`) contains Go 1.26, `golangci-lint`, `buf` and its protoc plugins, `arch-go`, `gcloud`, `kubectl` and Terraform. Only Terraform has a fixed version (`TERRAFORM_VERSION`): the Go tools are installed at `@latest` and `kubectl` at the stable release of the day the image is built, so a rebuild can change them (pinning them: #89). Delve and Air are in the service images (`docker/dev.Dockerfile`), also at `@latest`. The layer check doesn't use the toolbox's arch-go: `scripts/arch-check.sh` pins arch-go v1.7.0 (`ARCH_GO_VERSION`) and installs it on every run in a `golang:1.26-bookworm` container.
 
 ```
 make lint            # golangci-lint inside Docker

@@ -40,7 +40,7 @@ fmt:
 	docker compose run --rm toolbox \
 		golangci-lint fmt
 
-## Run the layer check: arch-go v1.7.0 against arch-go.yml in a pinned image, as CI's Architecture job does (#87)
+## Run the layer check: arch-go v1.7.0 (pinned in scripts/arch-check.sh) against arch-go.yml in a golang:1.26-bookworm container, as CI's Architecture job does (#87)
 lint-arch:
 	scripts/arch-check.sh
 
