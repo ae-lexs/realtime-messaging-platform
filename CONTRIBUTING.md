@@ -29,13 +29,13 @@ Before contributing, familiarize yourself with:
 
 ## Quick Start for Contributors
 
-**What will CI block?** Lint failures (`golangci-lint`), layer-rule violations (arch-go, CI's Architecture job), SDK isolation violations (`depguard`), failing tests (unit + integration), proto breaking changes (`buf breaking`), non-compiling code, Terraform formatting/lint/validate/security failures. Run `make ci-local` before pushing — if it passes locally, CI will pass. See [CI/CD Pipeline](#cicd-pipeline).
+**What will CI block?** Lint failures (`golangci-lint`), layer-rule violations (arch-go, CI's Architecture job), SDK isolation violations (`depguard`), failing unit tests, proto breaking changes (`buf breaking`), non-compiling code, Terraform formatting/lint/validate/security failures. Run `make ci-local` before pushing — if it passes locally, CI will pass. See [CI/CD Pipeline](#cicd-pipeline).
 
 **Where do I put Go code?** Each service has three layers: `port/` (entry points), `app/` (orchestration), `adapter/` (I/O). Business types go in `internal/domain/`. Dependencies flow inward only — `domain` imports nothing, `app` imports `domain`, ports and adapters import `app`. See [Clean Architecture](#clean-architecture).
 
 **Where do I put Terraform?** Reusable modules in `terraform/modules/`, environment-specific configuration in `terraform/environments/{dev,prod}`. Providers are configured only in environments, never in modules. See [Terraform Standards](#terraform-standards).
 
-**What must every Go function that does I/O accept?** `context.Context` as its first parameter. No exceptions — this is CI-enforced. See [Go Conventions](docs/standards/GO.md#go-conventions).
+**What must every Go function that does I/O accept?** `context.Context` as its first parameter. No exceptions. Partly CI-enforced, by the `Go Lint` job: `revive`'s `context-as-argument` rule checks that a context, when present, comes first; `contextcheck` and `noctx` catch a broken context chain and an HTTP request without one. That every I/O function takes a context at all is up to review. See [Go Conventions](docs/standards/GO.md#go-conventions).
 
 **Where do ADRs live?** In `docs/adr/ADR-NNN.md`. There are currently 17. Read them before proposing changes to architecture, data flow, or consistency guarantees. See [ADR Process](#adr-process).
 
@@ -159,17 +159,17 @@ adapter → domain
 
 The following imports are **prohibited**. The layer rules are arch-go's, configured in `arch-go.yml` and run by `make lint-arch` (`scripts/arch-check.sh`, also in `make ci-local` and `make ci-fast`) and CI's Architecture job; arch-go reads non-test files only. The SDK rules are `depguard`'s, configured in `.golangci.yml` and run by `make lint` and CI's Go Lint:
 
-- 🚫 `domain` must not import `app`, `port`, or `adapter` — **CI-enforced** (arch-go)
-- 🚫 `app` must not import `port` or `adapter` — **CI-enforced** (arch-go)
-- 🚫 `port` must not import `adapter` directly (always goes through `app`) — **CI-enforced** (arch-go)
-- 🚫 A service (`gateway`, `ingest`, `fanout`, `chatmgmt`) must not import another service's packages — **CI-enforced** (arch-go)
-- 🚫 `internal/events`, the Kafka event wire contract (ADR-022 D1), must not import any `internal/` package — **CI-enforced** (arch-go)
+- 🚫 `domain` must not import `app`, `port`, or `adapter` — **CI-enforced** (arch-go, through `make lint-arch` in the `Architecture` job)
+- 🚫 `app` must not import `port` or `adapter` — **CI-enforced** (arch-go, through `make lint-arch` in the `Architecture` job)
+- 🚫 `port` must not import `adapter` directly (always goes through `app`) — **CI-enforced** (arch-go, through `make lint-arch` in the `Architecture` job)
+- 🚫 A service (`gateway`, `ingest`, `fanout`, `chatmgmt`) must not import another service's packages — **CI-enforced** (arch-go, through `make lint-arch` in the `Architecture` job)
+- 🚫 `internal/events`, the Kafka event wire contract (ADR-022 D1), must not import any `internal/` package — **CI-enforced** (arch-go, through `make lint-arch` in the `Architecture` job)
 - 🚫 **The substrate is GCP, and the code says so** — **CI-enforced** (ADR-021; `scripts/check-no-aws.sh`, run by the `no-aws` CI job and `make check-no-aws`). The gate covers Go, Terraform, shell, protobuf and manifests, and rejects prior-substrate SDK imports, CLI calls and resource ARNs **as well as prior-substrate service names in comments**. Prose counts because a comment that explains a GCP construct by what it used to be on another cloud makes the file read as though it targets that cloud — which is exactly what happened to `internal/auth/remote_keys.go` before this gate existed.
   - **The rule:** explain what a thing **is**, and cite the ADR for what it replaced. "Secret Manager IDs are flat names, so structure is encoded with hyphens" beats "the old path segments become name components" — it is shorter, it is true on its own terms, and a reader who wants the history follows the ADR reference.
   - **`docs/` and Markdown are exempt, deliberately.** The ADRs *are* the migration's record — ADR-007's superseded data model, ADR-015 Appendix F's secret mapping, the retired TF-0/TF-1 decisions — and scrubbing them would destroy the reasoning this project exists to keep. README's "migrated from AWS to GCP" is the headline, not a leak.
-- 🚫 Only `internal/kafka/` may import the franz-go client (`github.com/twmb/franz-go/pkg/kgo`) — **CI-enforced** (depguard rule `franz-go-kgo`)
-- 🚫 Only `internal/events/` may import the franz-go schema registry client (`github.com/twmb/franz-go/pkg/sr`) — **CI-enforced** (depguard rule `franz-go-sr`)
-- 🚫 Only `internal/redis/` may import `go-redis` — **CI-enforced** (depguard rule `go-redis`)
+- 🚫 Only `internal/kafka/` may import the franz-go client (`github.com/twmb/franz-go/pkg/kgo`) — **CI-enforced** (depguard rule `franz-go-kgo`, the `Go Lint` job)
+- 🚫 Only `internal/events/` may import the franz-go schema registry client (`github.com/twmb/franz-go/pkg/sr`) — **CI-enforced** (depguard rule `franz-go-sr`, the `Go Lint` job)
+- 🚫 Only `internal/redis/` may import `go-redis` — **CI-enforced** (depguard rule `go-redis`, the `Go Lint` job)
 
 ### Interface Placement
 
@@ -183,7 +183,7 @@ Constructor injection in `main.go` wires adapters to application services. No de
 
 ### Shared Packages
 
-`internal/domain/`, `internal/firestore/`, `internal/redis/`, `internal/auth/`, `internal/secrets/`, and `internal/observability/` are shared across services. These are infrastructure adapters and cross-cutting concerns that multiple services depend on. They live outside individual service directories to avoid duplication but remain in `internal/` to prevent external import. (The former `internal/dynamo/` was removed in the AWS→GCP migration. Its first successor, **`internal/firestore/`**, landed with M1.1 and holds the identity-tier client, documents and stores; the Cloud SQL successor arrives with Module 2.) The same SDK-isolation rule `internal/dynamo` had applies to every cloud SDK: **only `internal/firestore/` may import `cloud.google.com/go/firestore`**, and **only `internal/secrets/` may import `cloud.google.com/go/secretmanager`** — enforced by the depguard rules `firestore` and `secretmanager` in `.golangci.yml` (run by `make lint` and CI's Go Lint), rather than by review. Each new GCP SDK gets the same treatment when its package lands: a depguard rule in the same block.
+`internal/domain/`, `internal/firestore/`, `internal/redis/`, `internal/auth/`, `internal/secrets/`, and `internal/observability/` are shared across services. These are infrastructure adapters and cross-cutting concerns that multiple services depend on. They live outside individual service directories to avoid duplication but remain in `internal/` to prevent external import. (The former `internal/dynamo/` was removed in the AWS→GCP migration. Its first successor, **`internal/firestore/`**, landed with M1.1 and holds the identity-tier client, documents and stores; the Cloud SQL successor arrives with Module 2.) The same SDK-isolation rule `internal/dynamo` had applies to every cloud SDK: **only `internal/firestore/` may import `cloud.google.com/go/firestore`**, and **only `internal/secrets/` may import `cloud.google.com/go/secretmanager`** — enforced by the depguard rules `firestore` and `secretmanager` in `.golangci.yml` (run by `make lint` locally and by CI's `Go Lint` job), rather than by review. Each new GCP SDK gets the same treatment when its package lands: a depguard rule in the same block.
 
 ### Domain Modeling (DDD Lite)
 
@@ -262,7 +262,7 @@ These patterns may become valuable post-MVP if business rules grow in complexity
 
 ## Go Standards
 
-This project follows the [Go Senior-Level Handbook](https://github.com/ae-lexs/go-senior-level-handbook) as our authoritative Go style guide, enforced by strict CI tooling.
+This project follows the [Go Senior-Level Handbook](https://github.com/ae-lexs/go-senior-level-handbook) as our authoritative Go style guide. `golangci-lint` (strict config) enforces the parts a linter can check; review covers the rest.
 
 For the complete Go standards — invariants, decision matrices, common mistakes, code conventions, golangci-lint configuration, proto/API conventions, and testing philosophy — see **[docs/standards/GO.md](docs/standards/GO.md)**.
 
@@ -382,7 +382,7 @@ Run it locally before opening a PR with `make pr-body-check BODY=<file>`, or `ma
 
 **Reviewers:**
 - Be specific: "This could leak goroutines because..." not "This looks wrong"
-- Distinguish blocking issues from suggestions
+- Distinguish blocking issues from suggestions <!-- claims-check: not-a-claim -->
 - Review within 24 hours when possible
 
 ## Code Review Checklist
@@ -540,7 +540,7 @@ Every PR triggers the CI pipeline (ADR-014 §8.2). All stages must pass before m
 2. `golangci-lint run` — static analysis (all linters above)
 3. `make lint-arch` — arch-go layer rules (`arch-go.yml`; CI's Architecture job)
 4. `go test -race` — unit tests with race detection
-5. `go test -tags=integration` — integration tests against docker-compose
+5. Integration tests (`go test -tags=integration`) are **not** a CI stage: no workflow runs them. Run `make test-integration` (after `make dev` starts the compose stack) before a PR that changes an adapter
 6. `go build ./cmd/...` — compilation check
 7. `docker build` — production image build verification
 8. `terraform fmt -check -recursive` — formatting
@@ -554,6 +554,15 @@ Every PR triggers the CI pipeline (ADR-014 §8.2). All stages must pass before m
 16. `assignee-check` — the PR has at least one assignee (separate workflow, reruns on assign and unassign; see [Assignees](#assignees)).
 17. `govulncheck` — RMP code calls no known vulnerability from the Go vulnerability database, unless a waiver allows it (separate workflow, also on every push to `main` and weekly; see [govulncheck](#govulncheck)).
 18. `shared-scripts` — the shared copies match their factory source at the commit they pin, and every temp path fails closed (`scripts/tests/tmp.test.sh`) (separate workflow; see [Shared scripts](#shared-scripts) and [Temp paths](#temp-paths)).
+
+### Enforcement claims
+
+A line in this file or in `docs/standards/*.md` that says a rule is "enforced", "CI-enforced", "checked" or "blocking" names, in backticks, the CI job or the make target that enforces it (#89). A bare tool or command never counts on its own, even if the tool runs somewhere in CI: "CI-enforced (depguard)", "CI-enforced (`go test -tags=integration`)" and "the Go Lint job runs it" all fail; "CI-enforced (depguard, the `Go Lint` job)" passes. [`scripts/claims-check.sh`](scripts/claims-check.sh) fails on a line that names none, or names a tool that doesn't run (`NOT_RUN` in the script, one reason per entry). Run it with `make claims-check`; it is part of `ci-local` and `ci-fast`, and CI runs it in the `claims-check` job on every PR and push to `main`. Its fixtures are in `scripts/tests/claims-check.test.sh` (`make script-test`).
+
+- **What counts** is a backtick span whose whole text is a job id or job name from `.github/workflows/` (`lint`, `Go Lint`), or `make <target>` where the target is in the `Makefile` and a workflow's `run:` line calls `make <target>`. A make target no workflow calls (`make test-integration`) fails: it exists, but nothing in CI runs it.
+- **Exempt:** a line that says "Review-enforced", fenced code, and a line that isn't a claim but uses one of the words, marked `<!-- claims-check: not-a-claim -->` at its end or on the line before it.
+- **Fails closed:** a missing or unreadable `Makefile`, workflow or doc, a `Makefile` with no target, a workflow folder with no workflow, or no `docs/standards/` folder, is exit 2.
+- The `claims-check` job is not a required check yet; an admin adds it after this lands.
 
 ### govulncheck
 

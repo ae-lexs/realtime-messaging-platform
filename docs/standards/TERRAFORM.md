@@ -135,7 +135,7 @@ variable "environment" {
 ```
 
 Rules:
-- Every variable MUST have `description` and `type` — CI-enforced via tflint
+- Every variable MUST have `description` and `type` — CI-enforced via tflint in the `Terraform Validate` job (when `terraform/` changes)
 - Use `validation` blocks for variables with constrained value sets
 - Name boolean variables positively: `enable_container_insights`, not `disable_insights`
 - Include units in numeric variable names: `timeout_seconds`, `disk_size_gb`
@@ -144,14 +144,14 @@ Rules:
 
 ## Output Design
 
-- Every output MUST have a `description` — CI-enforced via tflint
+- Every output MUST have a `description` — CI-enforced via tflint in the `Terraform Validate` job (when `terraform/` changes)
 - Outputs MUST reference resource attributes, not input variables (ensures dependency graph)
 - Mark sensitive outputs with `sensitive = true`
 - Export at least one output per resource created in a module
 
 ## Variable Strategy
 
-- No `terraform.tfvars` committed to version control — `.gitignore` enforced
+- No `terraform.tfvars` committed to version control. Review-enforced: `.gitignore` keeps them out of `git add`, but no check fails a commit that forces one in
 - `terraform.tfvars.example` committed for documentation
 - Per-environment values in `environments/{env}/terraform.tfvars.example`
 - Sensitive values come from GCP Secret Manager, never from `.tfvars` files

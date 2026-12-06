@@ -170,7 +170,7 @@ In this project, this is especially relevant to domain value objects (e.g., chat
 |------|-----------|
 | Name packages by responsibility, not by type | `order`, not `models`. Purpose over form |
 | Dependencies point inward: boundary -> core | Domain logic must not import HTTP, database drivers, etc. |
-| `internal/` protects your right to change | Compiler-enforced privacy. Use it aggressively |
+| `internal/` protects your right to change | Compiler-enforced privacy (the `Build` job compiles every command). Use it aggressively |
 
 Inward dependencies between layers are checked by arch-go (`arch-go.yml`, run by `make lint-arch` and CI's Architecture job). `depguard` does not check layers: it confines each infrastructure SDK to its one package (SDK isolation). See [Clean Architecture](../../CONTRIBUTING.md#clean-architecture) and [Architectural Enforcement](#architectural-enforcement).
 
@@ -186,7 +186,7 @@ These quick-reference tables help choose between common Go patterns. Each maps t
 |----------------|--------|--------|
 | Coordination between goroutines | Channels | Shared memory + mutex |
 | Protection of shared state | Mutex | Channel (overkill) |
-| Cancellation propagation | `context.Context` — enforced by `contextcheck` linter | Custom done channels |
+| Cancellation propagation | `context.Context` — enforced by the `contextcheck` linter in the `Go Lint` job | Custom done channels |
 | Multiple implementations | Interface at consumer | Interface at producer |
 | Optional parameters | Functional options | Config struct with zero-value ambiguity |
 | Required parameters | Explicit constructor args | Functional options |
@@ -236,13 +236,15 @@ These mistakes appear frequently in Go codebases. The third column shows how thi
 
 Throughout this section, each rule is marked with its enforcement level:
 
-- **CI-enforced** — Automated tooling blocks the PR. No exceptions without changing the tool config.
+- **CI-enforced** — Automated tooling blocks the PR. No exceptions without changing the tool config. <!-- claims-check: not-a-claim -->
 - **Review-enforced** — Not caught by CI, but expected in code review. Reviewers should flag violations.
 - **Guideline** — Architectural intent. Follow unless you have a clear reason not to, and document the exception.
 
+A line that says CI-enforced names, in backticks, the CI job or the make target that does it; a bare tool or command doesn't count. `make claims-check` (CI's `claims-check` job) fails on a line that says "enforced", "CI-enforced", "checked" or "blocking" without naming one that runs (#89; see CONTRIBUTING.md, [Enforcement claims](../../CONTRIBUTING.md#enforcement-claims)).
+
 ### Go Conventions
 
-**Formatting:** `gofmt` via `golangci-lint fmt`. No exceptions. CI-enforced.
+**Formatting:** `gofmt`, enabled as a formatter in `.golangci.yml`. No exceptions. CI-enforced: the `Go Lint` job's `golangci-lint run` reports an unformatted file as a `gofmt` issue and fails. `make fmt` (`golangci-lint fmt`) fixes it locally.
 
 **Naming:** Follow [Effective Go](https://go.dev/doc/effective_go) and the Go standard library as the primary style guide. Review-enforced.
 
@@ -264,7 +266,7 @@ Throughout this section, each rule is marked with its enforcement level:
 
 **Context propagation:** Every function that performs I/O or calls downstream services must accept `context.Context` as its first parameter. This is critical for timeout enforcement (ADR-009), graceful shutdown (ADR-014 §4.1), and trace propagation (ADR-012). Partly CI-enforced: `contextcheck` reports a function that breaks an existing context chain with a non-inherited context, and `noctx` reports HTTP requests sent without a context. No linter checks that every I/O function accepts a context; that part is review-enforced. (A context stored in a struct is `containedctx`'s job, not `contextcheck`'s.)
 
-**Struct initialization:** Use named fields. Positional initialization is prohibited by `govet`'s `composites` check. CI-enforced.
+**Struct initialization:** Use named fields. Positional initialization is prohibited by `govet`'s `composites` check. CI-enforced (the `Go Lint` job).
 
 ### golangci-lint Configuration
 
@@ -374,14 +376,16 @@ This project follows the [Go Senior-Level Handbook](https://github.com/ae-lexs/g
 
 ADR-017 defines a four-layer test pyramid. Each layer lives in a specific location:
 
-| Layer | Location | Build Tag | Trigger | Blocking? |
-|-------|----------|-----------|---------|-----------|
-| Unit tests | `*_test.go` alongside source | none | Every PR | Yes |
-| L1: Protocol conformance | `test/conformance/` | `conformance` | Every PR | Yes |
-| L2: Contract tests | `test/contract/` | `contract` | Every PR | Yes |
-| L3: End-to-end | `test/e2e/` | `e2e` | Every PR | Yes |
-| L4: Chaos tests | `test/chaos/` | `chaos` | Nightly + pre-release | Pre-release only |
-| Integration tests | `*_test.go` alongside source | `integration` | Every PR | Yes |
+| Layer | Location | Build Tag | Planned trigger | Runs in CI today? |
+|-------|----------|-----------|-----------------|-------------------|
+| Unit tests | `*_test.go` alongside source | none | Every PR | Yes: the Unit Tests job (`go test -race ./...`) |
+| L1: Protocol conformance | `test/conformance/` | `conformance` | Every PR | No: the folder doesn't exist yet |
+| L2: Contract tests | `test/contract/` | `contract` | Every PR | No: the folder doesn't exist yet |
+| L3: End-to-end | `test/e2e/` | `e2e` | Every PR | No: the folder doesn't exist yet |
+| L4: Chaos tests | `test/chaos/` | `chaos` | Nightly + pre-release | No: the folder doesn't exist yet |
+| Integration tests | `*_test.go` alongside source | `integration` | Every PR | No: local only, `make test-integration` |
+
+The planned triggers are ADR-017's; until a CI job runs a layer, it blocks nothing (#89).
 
 ### Unit Test Conventions
 
@@ -466,7 +470,7 @@ Use **table-driven** when many inputs share identical assertion logic. Use **nes
 
 **Testify** (`github.com/stretchr/testify`) for assertions. Use `require` for fatal assertions (stop the test) and `assert` for non-fatal assertions (continue and report). Review-enforced.
 
-**Integration tests** use the `//go:build integration` build tag and run against the docker-compose infrastructure (`make test-integration` requires `make up` first). CI-enforced (build tag enforced by CI — integration tests do not run during `make test`.)
+**Integration tests** use the `//go:build integration` build tag and run against the docker-compose infrastructure (`make test-integration` requires `make dev` first, which starts the compose stack). They don't run during `make test`, and no CI job runs them: run them locally before a PR that changes an adapter (#89).
 
 ### What to Test
 
