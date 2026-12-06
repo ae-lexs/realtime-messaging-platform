@@ -361,7 +361,7 @@ The template is [`.github/pull_request_template.md`](.github/pull_request_templa
 
 - Every heading of the template is present, in the template's order. Extra headings are allowed.
 - No section is empty. The template's prompts are HTML comments, so a section left unfilled counts as empty. A section that doesn't apply says "None" and why.
-- Every claim item (a list item under What, How Tested or Rollout and verification) has a link. Any of four forms counts:
+- Every claim item (a list item under What, How Tested, Trade-offs or Rollout and verification) has a link. Any of four forms counts:
   - an inline markdown link with a target, `[text](target)`;
   - a bare `https://` URL, in parentheses too;
   - an issue or PR reference, `#N` or `owner/repo#N`;
