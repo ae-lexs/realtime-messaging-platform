@@ -3,6 +3,7 @@ package port
 import (
 	"context"
 	"encoding/json"
+	"io"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -139,3 +140,25 @@ func TestRESTErrorBody(t *testing.T) {
 		assert.Equal(t, "INVALID_ARGUMENT", body.Error["code"])
 	})
 }
+
+// TestEnvelopeMarshalerRefusesANonObject is K1: a body the marshaler cannot add
+// `error` to is an error (grpc-gateway answers 500 and logs), never a body
+// silently missing the key.
+func TestEnvelopeMarshalerRefusesANonObject(t *testing.T) {
+	for _, raw := range []string{`null`, `[1]`, `"x"`, `{not json`} {
+		m := envelopeMarshaler{Marshaler: rawMarshaler(raw), env: restError{Code: "NOT_MEMBER"}}
+
+		_, err := m.Marshal(nil)
+
+		assert.Error(t, err, "body %s", raw)
+	}
+}
+
+// rawMarshaler returns its bytes for any value.
+type rawMarshaler string
+
+func (r rawMarshaler) Marshal(any) ([]byte, error)        { return []byte(r), nil }
+func (rawMarshaler) Unmarshal([]byte, any) error          { return nil }
+func (rawMarshaler) NewDecoder(io.Reader) runtime.Decoder { return nil }
+func (rawMarshaler) NewEncoder(io.Writer) runtime.Encoder { return nil }
+func (rawMarshaler) ContentType(any) string               { return "application/json" }

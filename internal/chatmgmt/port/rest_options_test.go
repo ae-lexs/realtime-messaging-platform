@@ -73,8 +73,9 @@ func TestUnknownRequestFieldsAreIgnored(t *testing.T) {
 // travelling together: a mux built without ServeMuxOptions would silently lose
 // the Authorization, X-Device-Id and Idempotency-Key plumbing, the marshaling
 // fix, M1.4's replay header and 201 mapping (ADR-006 §10.3), and the rpc.method
-// label on REST metrics (ADR-012 v1.2 §1.3). Each option's behaviour is tested
-// on its own; this pins the set, now five.
+// label on REST metrics (ADR-012 v1.2 §1.3), and the REST error handler (#44
+// T2, rest_error.go). Each option's behaviour is tested
+// on its own; this pins the set, now six.
 func TestServeMuxOptionsIncludesTheHeaderMatcher(t *testing.T) {
-	assert.Len(t, ServeMuxOptions(false), 5)
+	assert.Len(t, ServeMuxOptions(false), 6)
 }
