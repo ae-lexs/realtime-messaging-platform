@@ -35,10 +35,10 @@ The one table of error names. For each domain error it gives what every wire ret
 | `ErrEmptyID` | `INVALID_ARGUMENT` | 400 | `INVALID_ARGUMENT` | 4000 | `invalid_message` | no |
 | `ErrInvalidID` | `INVALID_ARGUMENT` | 400 | `INVALID_ARGUMENT` | 4000 | `invalid_message` | no |
 | `ErrInvalidPhoneNumber` | `INVALID_ARGUMENT` | 400 | `INVALID_ARGUMENT` | 4000 | `invalid_phone_number` | no |
-| `ErrInvalidOperation` | `FAILED_PRECONDITION` | 400 | `INVALID_OPERATION` | 1011 | `internal_error` | no |
-| `ErrChatFull` | `FAILED_PRECONDITION` | 400 | `CHAT_FULL` | 1011 | `internal_error` | no |
-| `ErrAlreadyMember` | `ALREADY_EXISTS` | 409 | `ALREADY_A_MEMBER` | 1011 | `internal_error` | no |
-| `ErrIdempotencyKeyReused` | `ALREADY_EXISTS` | 409 | `IDEMPOTENCY_KEY_REUSED` | 1011 | `internal_error` | no |
+| `ErrInvalidOperation` | `FAILED_PRECONDITION` | 400 | `INVALID_OPERATION` | 4000 | `invalid_operation` | no |
+| `ErrChatFull` | `FAILED_PRECONDITION` | 400 | `CHAT_FULL` | 4000 | `chat_full` | no |
+| `ErrAlreadyMember` | `ALREADY_EXISTS` | 409 | `ALREADY_A_MEMBER` | 4009 | `already_a_member` | no |
+| `ErrIdempotencyKeyReused` | `ALREADY_EXISTS` | 409 | `IDEMPOTENCY_KEY_REUSED` | 4009 | `idempotency_key_reused` | no |
 | `ErrRateLimited` | `RESOURCE_EXHAUSTED` | 429 | `RATE_LIMITED` | 4029 | `rate_limited` | yes |
 | `ErrPhoneRateLimited` | `RESOURCE_EXHAUSTED` | 429 | `PHONE_RATE_LIMITED` | 4029 | `phone_rate_limited` | yes |
 | `ErrIPRateLimited` | `RESOURCE_EXHAUSTED` | 429 | `IP_RATE_LIMITED` | 4029 | `ip_rate_limited` | yes |
@@ -50,7 +50,7 @@ The one table of error names. For each domain error it gives what every wire ret
 **Notes on rows:**
 
 - `ErrDuplicateMessage` is a deduplication signal, not a failure (`internal/domain/errors.go`): HTTP 200 with the original message.
-- `ErrInvalidOperation`, `ErrChatFull`, `ErrAlreadyMember` and `ErrIdempotencyKeyReused` have **no WebSocket mapping**, so a WebSocket close would carry `1011 internal_error`. They come from chat-management operations, which today are REST and gRPC only. The table records the behaviour as it is; adding mappings is a change to `websocket.go`, outside #73.
+- `ErrInvalidOperation`, `ErrChatFull`, `ErrAlreadyMember` and `ErrIdempotencyKeyReused` come from chat-management operations, which today are REST and gRPC only: no WebSocket path raises them yet. Their WebSocket mappings exist (#80) so that a future path never reports them as `1011 internal_error`; the codes follow the others, 4000 + (HTTP status - 400), and the reasons are the REST codes in snake case.
 - `(any other error)` is the fallback of all three mappers. Internal detail never reaches a client.
 
 ## Domain errors never mapped on their own
@@ -73,3 +73,4 @@ The one table of error names. For each domain error it gives what every wire ret
 |---|---|
 | 2026-12-05 | Created from the errmap tables at `d4266a8`, with `TestErrorCatalogueMatchesErrmap` (#73, T1 of #44). |
 | 2026-12-05 | The test also checks that errors never mapped on their own map as the fallback row (#73, review attempt 1, F1). |
+| 2026-12-06 | WebSocket mappings for `ErrInvalidOperation`, `ErrChatFull` (4000) and `ErrAlreadyMember`, `ErrIdempotencyKeyReused` (4009); the note on their missing mapping replaced (#80). |
