@@ -1,0 +1,53 @@
+Running arch-go command
+Using configuration file: /src/arch-go.yml
+[32m[PASS] - Packages matching pattern '**.internal.domain.**' should ['not depend on internal packages that matches [[**.internal.*.app.** **.internal.*.port.** **.internal.*.adapter.**]]'][0m
+[32m	Package 'github.com/aelexs/realtime-messaging-platform/internal/domain' passes[0m
+[32m	Package 'github.com/aelexs/realtime-messaging-platform/internal/domain/domaintest' passes[0m
+[32m[PASS] - Packages matching pattern '**.internal.*.app.**' should ['not depend on internal packages that matches [[**.internal.*.port.** **.internal.*.adapter.**]]'][0m
+[32m	Package 'github.com/aelexs/realtime-messaging-platform/internal/chatmgmt/app' passes[0m
+[32m	Package 'github.com/aelexs/realtime-messaging-platform/internal/fanout/app' passes[0m
+[32m	Package 'github.com/aelexs/realtime-messaging-platform/internal/gateway/app' passes[0m
+[32m	Package 'github.com/aelexs/realtime-messaging-platform/internal/ingest/app' passes[0m
+[32m[PASS] - Packages matching pattern '**.internal.*.port.**' should ['not depend on internal packages that matches [[**.internal.*.adapter.**]]'][0m
+[32m	Package 'github.com/aelexs/realtime-messaging-platform/internal/chatmgmt/port' passes[0m
+[32m	Package 'github.com/aelexs/realtime-messaging-platform/internal/fanout/port' passes[0m
+[32m	Package 'github.com/aelexs/realtime-messaging-platform/internal/gateway/port' passes[0m
+[32m	Package 'github.com/aelexs/realtime-messaging-platform/internal/ingest/port' passes[0m
+[32m[PASS] - Packages matching pattern '**.internal.gateway.**' should ['not depend on internal packages that matches [[**.internal.ingest.** **.internal.fanout.** **.internal.chatmgmt.**]]'][0m
+[32m	Package 'github.com/aelexs/realtime-messaging-platform/internal/gateway/adapter' passes[0m
+[32m	Package 'github.com/aelexs/realtime-messaging-platform/internal/gateway/app' passes[0m
+[32m	Package 'github.com/aelexs/realtime-messaging-platform/internal/gateway/port' passes[0m
+[32m[PASS] - Packages matching pattern '**.internal.ingest.**' should ['not depend on internal packages that matches [[**.internal.gateway.** **.internal.fanout.** **.internal.chatmgmt.**]]'][0m
+[32m	Package 'github.com/aelexs/realtime-messaging-platform/internal/ingest/adapter' passes[0m
+[32m	Package 'github.com/aelexs/realtime-messaging-platform/internal/ingest/app' passes[0m
+[32m	Package 'github.com/aelexs/realtime-messaging-platform/internal/ingest/port' passes[0m
+[32m[PASS] - Packages matching pattern '**.internal.fanout.**' should ['not depend on internal packages that matches [[**.internal.gateway.** **.internal.ingest.** **.internal.chatmgmt.**]]'][0m
+[32m	Package 'github.com/aelexs/realtime-messaging-platform/internal/fanout/adapter' passes[0m
+[32m	Package 'github.com/aelexs/realtime-messaging-platform/internal/fanout/app' passes[0m
+[32m	Package 'github.com/aelexs/realtime-messaging-platform/internal/fanout/port' passes[0m
+[32m[PASS] - Packages matching pattern '**.internal.chatmgmt.**' should ['not depend on internal packages that matches [[**.internal.gateway.** **.internal.ingest.** **.internal.fanout.**]]'][0m
+[32m	Package 'github.com/aelexs/realtime-messaging-platform/internal/chatmgmt/adapter' passes[0m
+[32m	Package 'github.com/aelexs/realtime-messaging-platform/internal/chatmgmt/app' passes[0m
+[32m	Package 'github.com/aelexs/realtime-messaging-platform/internal/chatmgmt/port' passes[0m
+[32m[PASS] - Packages matching pattern '**.internal.events.**' should ['not depend on internal packages that matches [[**.internal.**]]'][0m
+[32m	Package 'github.com/aelexs/realtime-messaging-platform/internal/events' passes[0m
++---+--------------------+-------------+-------------+-------------+
+| # | RULE TYPE          |       TOTAL |      PASSED |      FAILED |
++---+--------------------+-------------+-------------+-------------+
+| 1 | Dependencies Rules |           8 |           8 |           0 |
+| 2 | Functions Rules    |           0 |           0 |           0 |
+| 3 | Contents Rules     |           0 |           0 |           0 |
+| 4 | Naming Rules       |           0 |           0 |           0 |
++---+--------------------+-------------+-------------+-------------+
+|   | COMPLIANCE RATE    | 100% [PASS]                             |
+|   | COVERAGE RATE      |  50% [PASS]                             |
++---+--------------------+-----------------------------------------+
+--------------------------------------
+	Execution Summary
+--------------------------------------
+Total Rules: 	8
+Succeeded: 	8
+Failed: 	0
+--------------------------------------
+Compliance:      100% (PASS)
+Coverage:         50% (PASS)

@@ -157,7 +157,7 @@ adapter → app → domain
 adapter → domain
 ```
 
-The following imports are **prohibited**. The layer rules are arch-go's, configured in `arch-go.yml` and run by `make lint-arch` (`scripts/arch-check.sh`, also in `make ci-local` and `make ci-fast`) and CI's Architecture job; arch-go reads non-test files only. The SDK rules are `depguard`'s, configured in `.golangci.yml` and run by `make lint` and CI's Go Lint:
+The following imports are **prohibited**. The layer rules are arch-go's, configured in `arch-go.yml` and run by `make lint-arch` (`scripts/arch-check.sh`, also in `make ci-local` and `make ci-fast`) and CI's Architecture job, which refuses a rule whose `package` pattern matches no package (#112); arch-go reads non-test files only. The SDK rules are `depguard`'s, configured in `.golangci.yml` and run by `make lint` and CI's Go Lint:
 
 - 🚫 `domain` must not import `app`, `port`, or `adapter` — **CI-enforced** (arch-go, through `make lint-arch` in the `Architecture` job)
 - 🚫 `app` must not import `port` or `adapter` — **CI-enforced** (arch-go, through `make lint-arch` in the `Architecture` job)
