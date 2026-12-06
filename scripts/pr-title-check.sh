@@ -32,7 +32,8 @@ if [[ ! -f "${RULES}" ]]; then
 fi
 
 # Copy both into one resolved directory, so Docker can mount it (macOS /var -> /private/var).
-tmp_dir work   # resolved by the helper (scripts/lib/tmp.sh); fails closed
+# Resolved by the helper (scripts/lib/tmp.sh), which fails closed.
+tmp_dir work
 trap 'rm -rf "${work}"' EXIT
 cp "${RULES}" "${work}/rules.md"
 cp "$1" "${work}/title.txt"
