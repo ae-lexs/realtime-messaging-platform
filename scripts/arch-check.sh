@@ -19,9 +19,11 @@
 # Exit 0: every rule passes. Exit 1: a rule fails (arch-go names the rule and
 # the package). Exit 2: the check could not run, or ran a number of rules other
 # than EXPECTED_RULES: a config arch-go can't read gives "Total Rules: 0" (#87
-# E1), and a deleted or misspelt rule gives fewer, so both are refusals, not a
-# pass. Adding a rule to arch-go.yml means raising EXPECTED_RULES in the same
-# change, on purpose (#87 review attempt 1).
+# E1), a deleted rule gives fewer and an added one more, so each is a refusal,
+# not a pass. Adding a rule to arch-go.yml means raising EXPECTED_RULES in the
+# same change, on purpose (#87 review attempt 1). The count does not catch a
+# misspelt package pattern: that rule still counts, matches no package and
+# passes (#87 review attempt 2; tracked in #112).
 set -euo pipefail
 
 GO_IMAGE="golang:1.26-bookworm"
