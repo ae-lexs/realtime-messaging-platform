@@ -1,4 +1,4 @@
-# shared-from: ae-lexs/ai-software-factory@b93c3dffa5aaddaa6d94daec88c6dec17e59dd4b scripts/lib/tmp.sh
+# shared-from: ae-lexs/ai-software-factory@668d37f2ded8c37d7f787db0271e00ab83fd72f3 scripts/lib/tmp.sh
 # shellcheck shell=bash
 # Temp paths for every factory script and suite (factory#68, standards/hooks-and-checks.md).
 # The only file that may name the system temp command (scripts/mktemp-check.sh).
