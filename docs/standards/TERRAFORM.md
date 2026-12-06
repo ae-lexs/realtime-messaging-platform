@@ -135,7 +135,7 @@ variable "environment" {
 ```
 
 Rules:
-- Every variable MUST have `description` and `type` — CI-enforced via tflint
+- Every variable MUST have `description` and `type` — CI-enforced via tflint in the `Terraform Validate` job (when `terraform/` changes)
 - Use `validation` blocks for variables with constrained value sets
 - Name boolean variables positively: `enable_container_insights`, not `disable_insights`
 - Include units in numeric variable names: `timeout_seconds`, `disk_size_gb`
@@ -144,7 +144,7 @@ Rules:
 
 ## Output Design
 
-- Every output MUST have a `description` — CI-enforced via tflint
+- Every output MUST have a `description` — CI-enforced via tflint in the `Terraform Validate` job (when `terraform/` changes)
 - Outputs MUST reference resource attributes, not input variables (ensures dependency graph)
 - Mark sensitive outputs with `sensitive = true`
 - Export at least one output per resource created in a module

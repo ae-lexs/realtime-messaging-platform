@@ -1,7 +1,7 @@
 # Claims check on every PR and every push to main (#89). Every line of
 # CONTRIBUTING.md and docs/standards/*.md that says a rule is "enforced",
-# "CI-enforced", "checked" or "blocking" must name a linter, script or CI job
-# that runs. Rules: scripts/claims_check.py; standard: CONTRIBUTING.md,
+# "CI-enforced", "checked" or "blocking" must name, in backticks, a CI job or a
+# make target a CI job runs; a bare tool or command never counts. Rules: scripts/claims_check.py; standard: CONTRIBUTING.md,
 # Enforcement claims.
 name: Claims Check
 
@@ -27,5 +27,5 @@ jobs:
       - name: The check refuses what it should (fixtures)
         run: scripts/tests/claims-check.test.sh
 
-      - name: Every enforcement claim names a tool that runs
+      - name: Every enforcement claim names a backticked CI job or make target
         run: make claims-check

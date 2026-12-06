@@ -44,7 +44,7 @@ fmt:
 lint-arch:
 	scripts/arch-check.sh
 
-## Check that every "enforced", "CI-enforced", "checked" or "blocking" line in CONTRIBUTING.md and docs/standards/ names a tool that runs, as CI's claims-check job does (#89)
+## Check that every "enforced", "CI-enforced", "checked" or "blocking" line in CONTRIBUTING.md and docs/standards/ names a CI job or a CI-run make target in backticks, as CI's claims-check job does (#89)
 claims-check:
 	scripts/claims-check.sh
 
@@ -357,7 +357,7 @@ help:
 	@echo "  make lint             Run golangci-lint"
 	@echo "  make fmt              Run gofmt on all Go files"
 	@echo "  make lint-arch        Run the layer check (arch-go)"
-	@echo "  make claims-check     Check that every enforcement claim in the docs names a tool that runs"
+	@echo "  make claims-check     Check that every enforcement claim in the docs names a CI job or make target"
 	@echo "  make lint-all         Run all linters"
 	@echo ""
 	@echo "Testing:"

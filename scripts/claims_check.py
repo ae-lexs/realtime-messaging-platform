@@ -9,28 +9,28 @@ Usage: claims_check.py ROOT
 Reads every line of ROOT/CONTRIBUTING.md and ROOT/docs/standards/*.md that
 says a rule is "enforced", "CI-enforced", "checked" or "blocking"
 (case-insensitive, whole words; "Compiler-enforced" counts). Such a line is a
-claim, and it fails (exit 1) unless it names a tool that runs, and names no
-tool that is known not to run (#89 D1-D3).
+claim, and it fails (exit 1) unless it names, in backticks, a specific CI job
+or a make target that a CI job runs, and names no tool known not to run.
 
-What runs is derived from the repo's config (D2 (c)), not a hand-kept list:
-  - linters and formatters enabled in ROOT/.golangci.yml;
-  - in ROOT/.github/workflows/*.y*ml: job ids and job names (they count only
-    in backticks or followed by "job" or "CI job", since "lint" or "Build" are
-    ordinary words), the commands of `run:` lines (the command, and the command
-    with its first argument that is not a flag, e.g. `go test`), scripts and
-    make targets a `run:` line calls, and actions in `uses:` (trivy-action
-    names `trivy`);
-  - rule names in ROOT/terraform/.tflint.hcl.
-REVIEWED adds what config can't show, one reason per entry; NOT_RUN lists tools
-the docs have named that don't run.
+The rule (#89 review attempt 1 F2, F3; Alexis, 2026-12-05): a bare tool or
+command never counts on its own, even if the tool runs somewhere in CI, so
+"depguard", `go test -tags=integration` and "the Go Lint job" all fail. What
+counts is a backtick span whose whole text is:
+  - a job id or job name from ROOT/.github/workflows/*.y*ml (`lint`,
+    `Go Lint`); or
+  - `make <target>`, where <target> is a target in ROOT/Makefile and a
+    workflow's `run:` line calls `make <target>`.
+NOT_RUN lists tools the docs have named that don't run; naming one fails the
+line even next to a job.
 
 Exempt (D3 (a)): a line with "Review-enforced", and a line carrying the marker
 `<!-- claims-check: not-a-claim -->` (or with the marker alone on the line
 before it). Fenced code blocks are skipped.
 
-Fails closed (K1): a missing or unreadable config or doc, a .golangci.yml with
-no enabled linter, a workflows folder with no workflow, or no doc to read, is
-exit 2 with its own message. Exit 0: every claim names a tool that runs.
+Fails closed (K1): a missing or unreadable Makefile, workflow or doc, a
+Makefile with no target, a workflows folder with no workflow, or no
+docs/standards folder, is exit 2 with its own message. Exit 0: every claim
+names a backticked CI job or make target that runs.
 """
 
 import re
@@ -40,25 +40,15 @@ from pathlib import Path
 CLAIM = re.compile(r"(?<![A-Za-z0-9_])(ci-enforced|enforced|checked|blocking)(?![A-Za-z0-9_])", re.I)
 MARKER = "<!-- claims-check: not-a-claim -->"
 FENCE = re.compile(r"^[ \t]{0,3}(`{3,}|~{3,})")
-# A tool name: a plain word, or a command and one plain argument.
-PLAIN = re.compile(r"^[a-z0-9][a-z0-9._/-]*( [a-z0-9][a-z0-9._/-]*)?$")
-
-# What config can't show that a tool runs. Each entry: name -> reason.
-REVIEWED = {
-    "arch-go": "scripts/arch-check.sh runs it; the Architecture job calls make lint-arch, which runs that script",
-    "compiler": "the Build job runs go build ./cmd/..., and go test compiles every package",
-    "gitleaks": "scripts/gitleaks-scan.sh runs it; the gitleaks workflow calls that script",
-}
 # Tools the docs have named that don't run. Naming one fails the line.
 NOT_RUN = {
     "go-arch-lint": "never installed or run; the layer rules are arch-go's (#87)",
 }
-# Commands too generic to count as naming a tool on their own.
-GENERIC = {"go", "cd", "git", "make", "echo", "docker", "terraform", "buf", "for", "do", "done",
-           "if", "then", "else", "fi", "set", "export", "test", "[", "[[", "uv", "bash", "sh",
-           "run", "true", "false", "exit", "curl", "gh", "cat", "printf", "mkdir", "cp", "rm"}
-# Enabled linters that are also English words: they count only in backticks.
-WORDS = {"exhaustive", "revive"}
+# A backtick span: one or more backticks, the text, the same number again.
+SPAN = re.compile(r"(`+)(.+?)\1")
+MAKE_SPAN = re.compile(r"^make\s+([A-Za-z0-9_.-]+)$")
+# A Makefile rule line: a target name, then ":" that isn't ":=".
+TARGET = re.compile(r"^([A-Za-z0-9_.-]+)\s*:(?!=)")
 
 
 class Refusal(Exception):
@@ -74,71 +64,31 @@ def read(path):
         raise Refusal(f"can't read {path}: not UTF-8") from e
 
 
-def golangci_names(root):
-    """Linters and formatters under `enable:` in .golangci.yml."""
-    text = read(root / ".golangci.yml")
-    names, section, in_enable, enable_indent = set(), None, False, 0
-    for raw in text.splitlines():
-        line = raw.split("#", 1)[0].rstrip()
-        if not line.strip():
-            continue
-        indent = len(line) - len(line.lstrip())
-        if indent == 0:
-            section = line.rstrip(":").strip()
-            in_enable = False
-            continue
-        if line.strip() == "enable:" and section in ("linters", "formatters"):
-            in_enable, enable_indent = True, indent
-            continue
-        if in_enable:
-            m = re.match(r"^\s*-\s*([A-Za-z0-9_-]+)\s*$", line)
-            if m and indent >= enable_indent:
-                names.add(m.group(1).lower())
-            elif indent <= enable_indent:
-                in_enable = False
-    if not names:
-        raise Refusal(f"{root / '.golangci.yml'}: no linter or formatter under enable: (unexpected shape)")
-    return names
-
-
-def command_names(cmd):
-    """The command of a shell line, and the command with its first non-flag argument."""
+def make_calls(cmd):
+    """Targets of every `make` command on a shell line."""
     out = set()
     for part in re.split(r"&&|\|\||;|\|", cmd):
         toks = part.strip().split()
         while toks and re.match(r"^[A-Za-z_][A-Za-z0-9_]*=", toks[0]):
             toks = toks[1:]
-        if not toks:
+        if not toks or toks[0] != "make":
             continue
-        first = toks[0].lower()
-        if first.startswith("./"):
-            first = first[2:]
-        if first not in GENERIC:
-            out.add(first)
-        args = [t for t in toks[1:] if not t.startswith("-")]
-        if args:
-            out.add(f"{first} {args[0].lower()}")
-            if first == "make":
-                out.add(f"make {args[0].lower()}")
-        for t in toks:
-            t = t.strip("\"'")
-            if t.startswith("./"):
-                t = t[2:]
-            if re.match(r"^scripts/[\w.-]+\.(sh|py)$", t):
-                out.add(t.lower())
-                out.add(t.split("/", 1)[1].lower())
+        for t in toks[1:]:
+            if t.startswith("-") or "=" in t:
+                continue
+            out.add(t.lower())
     return out
 
 
 def workflow_names(root):
-    """(tools, jobs) from the workflows."""
+    """(make targets a run: line calls, job ids and names) from the workflows."""
     wf = root / ".github" / "workflows"
     if not wf.is_dir():
         raise Refusal(f"{wf}: not a folder")
     files = sorted(list(wf.glob("*.yaml")) + list(wf.glob("*.yml")))
     if not files:
         raise Refusal(f"{wf}: no workflow")
-    tools, jobs = set(), set()
+    called, jobs = set(), set()
     for f in files:
         lines = read(f).splitlines()
         in_jobs, block, block_indent = False, False, 0
@@ -151,7 +101,7 @@ def workflow_names(root):
                     block = False
                 else:
                     if stripped and not stripped.startswith("#"):
-                        tools |= command_names(stripped)
+                        called |= make_calls(stripped)
                     continue
             if indent == 0 and stripped:
                 in_jobs = stripped == "jobs:"
@@ -160,7 +110,9 @@ def workflow_names(root):
                 jobs.add(stripped[:-1].lower())
                 continue
             if in_jobs and indent == 4 and stripped.startswith("name:"):
-                jobs.add(stripped[5:].strip().strip("\"'").lower())
+                name = stripped[5:].strip().strip("\"'")
+                if name and "${{" not in name:
+                    jobs.add(name.lower())
                 continue
             m = re.match(r"^(?:-\s*)?run:\s*(.*)$", stripped)
             if m:
@@ -168,23 +120,45 @@ def workflow_names(root):
                 if val in ("|", ">", "|-", ">-", ""):
                     block, block_indent = True, indent
                 else:
-                    tools |= command_names(val)
-                continue
-            m = re.match(r"^(?:-\s*)?uses:\s*([\w.-]+)/([\w.-]+)", stripped)
-            if m:
-                action = m.group(2).lower()
-                tools.add(action)
-                for suffix in ("-action", "/action"):
-                    if action.endswith(suffix):
-                        tools.add(action[: -len(suffix)])
-                if action.startswith("setup-"):
-                    tools.add(action[len("setup-"):])
-    return tools, jobs
+                    called |= make_calls(val)
+    return called, jobs
 
 
-def tflint_names(root):
-    text = read(root / "terraform" / ".tflint.hcl")
-    return {m.lower() for m in re.findall(r'^\s*rule\s+"([^"]+)"', text, re.M)}
+def makefile_targets(root):
+    """Targets defined in ROOT/Makefile (special targets like .PHONY left out)."""
+    path = root / "Makefile"
+    names = set()
+    for raw in read(path).splitlines():
+        if raw.startswith(("\t", " ", "#")):
+            continue
+        m = TARGET.match(raw)
+        if m and not m.group(1).startswith("."):
+            names.add(m.group(1).lower())
+    if not names:
+        raise Refusal(f"{path}: no target (unexpected shape)")
+    return names
+
+
+def check_line(line, targets, called, jobs):
+    """None when the claim holds, else the reason it fails."""
+    for name, why in NOT_RUN.items():
+        if re.search(r"(?<![A-Za-z0-9_-])" + re.escape(name) + r"(?![A-Za-z0-9_-])", line, re.I):
+            return f"names {name}, which doesn't run ({why})"
+    why = None
+    for _, text in SPAN.findall(line):
+        text = " ".join(text.split()).lower()
+        if text in jobs:
+            return None
+        m = MAKE_SPAN.match(text)
+        if m:
+            target = m.group(1)
+            if target not in targets:
+                why = why or f"names `make {target}`, which is not a make target"
+            elif target not in called:
+                why = why or f"names `make {target}`, which no CI job runs"
+            else:
+                return None
+    return why or "names no CI job or make target in backticks"
 
 
 def doc_files(root):
@@ -200,47 +174,14 @@ def doc_files(root):
     return files
 
 
-def word_in(name, text, backticked_only=False):
-    esc = re.escape(name)
-    if re.search(r"`[^`]*(?<![A-Za-z0-9_-])" + esc + r"(?![A-Za-z0-9_-])[^`]*`", text, re.I):
-        return True
-    if backticked_only:
-        return False
-    # "Compiler-enforced": a hyphen before "enforced" ends the name.
-    return re.search(r"(?<![A-Za-z0-9_/-])" + esc + r"(?=-enforced|(?![A-Za-z0-9_-]))", text, re.I) is not None
-
-
-def job_named(job, text):
-    esc = re.escape(job)
-    if re.search(r"`" + esc + r"`", text, re.I):
-        return True
-    return re.search(r"(?<![A-Za-z0-9_-])" + esc + r"(?:`)?\s+(?:CI\s+)?job\b", text, re.I) is not None
-
-
-def check_line(line, tools, jobs):
-    """None when the claim holds, else the reason it fails."""
-    for name, why in NOT_RUN.items():
-        if word_in(name, line):
-            return f"names {name}, which doesn't run ({why})"
-    for name in tools:
-        if word_in(name, line, backticked_only=name in WORDS):
-            return None
-    for job in jobs:
-        if job_named(job, line):
-            return None
-    return "names no linter, script or CI job that runs"
-
-
 def main(argv):
     if len(argv) != 2:
         print("claims-check: usage: claims_check.py ROOT", file=sys.stderr)
         return 2
     root = Path(argv[1])
     try:
-        tools = golangci_names(root) | tflint_names(root) | set(REVIEWED)
-        wf_tools, jobs = workflow_names(root)
-        tools |= wf_tools
-        tools = {x for x in tools if x not in GENERIC and PLAIN.match(x)}
+        targets = makefile_targets(root)
+        called, jobs = workflow_names(root)
         files = doc_files(root)
         texts = [(f, read(f)) for f in files]
     except Refusal as e:
@@ -263,7 +204,7 @@ def main(argv):
                 prev = line
                 continue
             claims += 1
-            why = check_line(line, tools, jobs)
+            why = check_line(line, targets, called, jobs)
             if why:
                 failures.append(f"{rel}:{n}: {why}: {line.strip()[:160]}")
             prev = line

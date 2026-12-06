@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
 # Claims check (#89). Fails when a line of CONTRIBUTING.md or
 # docs/standards/*.md says a rule is "enforced", "CI-enforced", "checked" or
-# "blocking" but names no linter, script or CI job that runs, or names a tool
-# that doesn't run. What runs is read from .golangci.yml, the workflows and
-# terraform/.tflint.hcl. Rules and exemptions: scripts/claims_check.py;
+# "blocking" but names no CI job, and no make target a CI job runs, in
+# backticks, or names a tool that doesn't run. A bare tool or command never
+# counts. Jobs and make calls are read from the workflows, targets from the
+# Makefile. Rules and exemptions: scripts/claims_check.py;
 # standard: CONTRIBUTING.md, Enforcement claims.
 #
 # Usage: scripts/claims-check.sh [ROOT]
