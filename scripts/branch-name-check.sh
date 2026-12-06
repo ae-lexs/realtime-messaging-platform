@@ -14,6 +14,8 @@
 # checks do. Exit 0: pass. Exit 1: the name fails. Exit 2: usage, rules without
 # the table, or the container could not run.
 set -euo pipefail
+# shellcheck source=scripts/lib/tmp.sh
+. "${BASH_SOURCE%/*}/lib/tmp.sh" || exit 2
 
 UV_IMAGE="ghcr.io/astral-sh/uv:0.9.5-python3.12-alpine"
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
@@ -30,7 +32,7 @@ if [[ ! -f "${RULES}" ]]; then
 fi
 
 # Copy the rules into one resolved directory, so Docker can mount it (macOS /var -> /private/var).
-work="$(cd "$(mktemp -d)" && pwd -P)"
+tmp_dir work   # resolved by the helper (scripts/lib/tmp.sh); fails closed
 trap 'rm -rf "${work}"' EXIT
 cp "${RULES}" "${work}/rules.md"
 

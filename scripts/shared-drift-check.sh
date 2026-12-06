@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# shared-from: ae-lexs/ai-software-factory@3aa2d0b35e4cdf1872aaed7994200d9063d2c3c6 scripts/shared-drift-check.sh
+# shared-from: ae-lexs/ai-software-factory@b93c3dffa5aaddaa6d94daec88c6dec17e59dd4b scripts/shared-drift-check.sh
 # Shared scripts have one source, ae-lexs/ai-software-factory. A repo that uses
 # one keeps a copy with a header line naming the source commit and path:
 #   # shared-from: ae-lexs/ai-software-factory@<40-hex commit> <path>
@@ -20,11 +20,14 @@
 # '.', '..' or '%' (it must stay inside the source repo); a source that
 # can't be fetched; or no file to check at all: an empty run is not a pass.
 set -euo pipefail
+# shellcheck source=scripts/lib/tmp.sh  # followed with -x (make lint)
+. "${BASH_SOURCE%/*}/lib/tmp.sh" || exit 2
 
 SOURCE_REPO="ae-lexs/ai-software-factory"
 hdr_re='^# shared-from: ([A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+)@([^ ]+) ([^ ]+)$'
 die() { echo "shared-drift-check: FAILED CLOSED. $*" >&2; exit 2; }
-tmp="$(mktemp -d)" || die "cannot create a temporary directory"
+tmp=""
+tmp_dir tmp
 trap 'rm -rf "${tmp}"' EXIT
 
 files=()

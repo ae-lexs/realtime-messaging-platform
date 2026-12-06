@@ -168,7 +168,7 @@ branch-name-check:
 secrets-scan:
 	scripts/gitleaks-scan.sh history
 
-## Test the scan guards, the stale-hook check, inspect.sh's impersonation and the PR body, PR title, branch-name, assignee and govulncheck checks against fixtures (host bash and git; those five checks run their rules in Docker)
+## Test the scan guards, the stale-hook check, inspect.sh's impersonation and the PR body, PR title, branch-name, assignee and govulncheck checks against fixtures, and every temp path under a failing temp command (tmp.test.sh) (host bash and git; those five checks run their rules in Docker)
 script-test:
 	scripts/tests/gitleaks-scan.test.sh
 	scripts/tests/hook-check.test.sh
@@ -179,6 +179,7 @@ script-test:
 	scripts/tests/branch-name-check.test.sh
 	scripts/tests/assignee-check.test.sh
 	scripts/tests/govulncheck.test.sh
+	scripts/tests/tmp.test.sh
 
 # ============================================================================
 # Terraform (Docker-only per PR0-INV-1)

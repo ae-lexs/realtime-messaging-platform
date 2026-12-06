@@ -3,11 +3,14 @@
 # Types and Scopes tables. Each case is a title the check must pass or fail.
 # Usage: scripts/tests/pr-title-check.test.sh (run by `make script-test` and the pr-title-check CI job)
 set -uo pipefail
+# shellcheck source=scripts/lib/tmp.sh
+. "${BASH_SOURCE%/*}/../lib/tmp.sh" || exit 2
 
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)"
 ROOT="$(cd "${HERE}/.." && pwd -P)"
 FX="${HERE}/tests/fixtures/pr-title"
-T="$(cd "$(mktemp -d)" && pwd -P)"; trap 'rm -rf "${T}"' EXIT
+tmp_dir T
+trap 'rm -rf "${T}"' EXIT
 
 pass=0; fail=0
 record() { # name ok output

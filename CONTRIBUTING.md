@@ -553,6 +553,7 @@ Every PR triggers the CI pipeline (ADR-014 §8.2). All stages must pass before m
 15. `pr-title-check` — the PR title is a Conventional Commits subject with a known type and scope (separate workflow, reruns on edit; see [Merge Strategy](#merge-strategy)).
 16. `assignee-check` — the PR has at least one assignee (separate workflow, reruns on assign and unassign; see [Assignees](#assignees)).
 17. `govulncheck` — RMP code calls no known vulnerability from the Go vulnerability database, unless a waiver allows it (separate workflow, also on every push to `main` and weekly; see [govulncheck](#govulncheck)).
+18. `shared-scripts` — the shared copies match their factory source at the commit they pin, and every temp path fails closed (`scripts/tests/tmp.test.sh`) (separate workflow; see [Shared scripts](#shared-scripts) and [Temp paths](#temp-paths)).
 
 ### govulncheck
 
@@ -580,6 +581,23 @@ The scan runs in a pinned image ([`scripts/govulncheck.sh`](scripts/govulncheck.
 The check fails on an expired waiver (after its `expires` day, UTC), an unused one (no called finding has that ID), and one for a finding with a tagged fix. A waiver missing a key, with an unknown key, or with an `issue` that isn't a GitHub issue link fails closed (#94, D2).
 
 **An exception to "every check is one make target, run by the local hook, gate-check and CI alike":** the pre-commit hook and the factory's gate-check don't run this check. CI and `make govulncheck` do (#94, D5). It is a networked scan of a few minutes, and its result can change without a commit, when the database adds an advisory. ADR-013 §7.3 still names Dependabot, Snyk, ECR scanning and AWS Inspector; #103 brings it up to date (#94, D6).
+
+### Shared scripts
+
+Some scripts are copies of the AI Software Factory's own, so a fix lands once and both repos run the same code. Each copy carries one header line naming its source, `# shared-from: ae-lexs/ai-software-factory@<40-hex commit> <path>`: on line 2 after a shebang, otherwise on line 1. With that line removed, the copy is byte-identical to the source at that commit. `scripts/shared-drift-check.sh` checks every copy against its own pin, on every PR and push to `main` (the `shared-scripts` job). Copies may sit at different pins.
+
+**Never edit a copy.** Change the factory's source first, then re-pin: copy the source at the new commit and update the header (#105). Standard: [Shared scripts](https://github.com/ae-lexs/ai-software-factory/blob/b93c3dffa5aaddaa6d94daec88c6dec17e59dd4b/standards/hooks-and-checks.md#shared-scripts).
+
+### Temp paths
+
+Every temp file or folder a script or test suite makes comes from the helper [`scripts/lib/tmp.sh`](scripts/lib/tmp.sh), a shared copy, and nothing else calls the system temp command (#105, from ae-lexs/ai-software-factory#68). Before #105, nine places nested the temp call inside `cd`'s arguments: when it failed, bash 3.2 (macOS `/bin/bash`) ran `cd ""` as a no-op and the cleanup trap removed the folder the script was started from.
+
+- Source it once, near the top: `. "${BASH_SOURCE%/*}/lib/tmp.sh" || exit 2` (`../lib/tmp.sh` from `scripts/tests/`).
+- `tmp_dir VAR` makes a new empty folder; `tmp_file VAR [PARENT]` a new empty file. Each call stands alone on its own line, never inside `$( )`, backticks or a pipeline. Set the cleanup trap on the next line.
+- On any failure the helper prints `tmp: FAILED CLOSED. <why>` and exits 2, so a trap never removes a path the helper didn't create.
+- `scripts/tests/tmp.test.sh` runs every file that sources the helper with a temp command that always fails, from a sentinel folder, and requires a non-zero exit, that message and the sentinel unchanged. A new file that sources the helper needs a target there; the suite counts them. It runs in `make script-test` and the `shared-scripts` job.
+
+**Exceptions:** the three single-file uses in the `Makefile` (`pr-body-check`, `pr-title-check` and `assignee-check` targets) keep `f="$$(mktemp)"; trap 'rm -f "$$f"' EXIT`. When the command fails, `rm -f ""` removes nothing (#105, D4).
 
 ### Production Apply Requirements
 

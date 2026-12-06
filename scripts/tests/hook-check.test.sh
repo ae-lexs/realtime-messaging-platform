@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# shared-from: ae-lexs/ai-software-factory@3aa2d0b35e4cdf1872aaed7994200d9063d2c3c6 scripts/tests/hook-check.test.sh
+# shared-from: ae-lexs/ai-software-factory@b93c3dffa5aaddaa6d94daec88c6dec17e59dd4b scripts/tests/hook-check.test.sh
 # Tests for scripts/hook-check.sh. Each case is a fixture: an "origin" whose
 # main gains a new hook, and a clone with a branch cut before or after it.
 # The fixtures have no hooks of their own; no real repo's hooks are touched.
@@ -7,7 +7,10 @@
 set -uo pipefail
 
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)"
-T="$(mktemp -d)"; trap 'rm -rf "${T}"' EXIT
+# shellcheck source=scripts/lib/tmp.sh  # followed with -x (make lint)
+. "${BASH_SOURCE%/*}/../lib/tmp.sh" || exit 2
+tmp_dir T
+trap 'rm -rf "${T}"' EXIT
 g() { git -C "$1" -c user.name=fixture -c user.email=fixture@example.invalid -c commit.gpgsign=false -c advice.ignoredHook=false "${@:2}"; }
 commit() { g "$1" add -A; g "$1" commit -q -m "$2"; }
 

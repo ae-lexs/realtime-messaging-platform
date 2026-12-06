@@ -26,3 +26,6 @@ jobs:
 
       - name: Copies match their factory source
         run: scripts/shared-drift-check.sh
+
+      - name: Every temp path fails closed (scripts/lib/tmp.sh, #105)
+        run: scripts/tests/tmp.test.sh

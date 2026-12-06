@@ -4,10 +4,13 @@
 # --jq .assignees`) that the check must pass or fail.
 # Usage: scripts/tests/assignee-check.test.sh (run by `make script-test` and the assignee-check CI job)
 set -uo pipefail
+# shellcheck source=scripts/lib/tmp.sh
+. "${BASH_SOURCE%/*}/../lib/tmp.sh" || exit 2
 
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)"
 FX="${HERE}/tests/fixtures/assignee"
-T="$(cd "$(mktemp -d)" && pwd -P)"; trap 'rm -rf "${T}"' EXIT
+tmp_dir T
+trap 'rm -rf "${T}"' EXIT
 
 pass=0; fail=0
 record() { # name ok output

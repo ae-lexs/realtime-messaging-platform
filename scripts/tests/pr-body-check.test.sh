@@ -4,11 +4,14 @@
 # against the repo's own .github/pull_request_template.md.
 # Usage: scripts/tests/pr-body-check.test.sh (run by `make script-test` and the pr-body-check CI job)
 set -uo pipefail
+# shellcheck source=scripts/lib/tmp.sh
+. "${BASH_SOURCE%/*}/../lib/tmp.sh" || exit 2
 
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)"
 ROOT="$(cd "${HERE}/.." && pwd -P)"
 FX="${HERE}/tests/fixtures/pr-body"
-T="$(cd "$(mktemp -d)" && pwd -P)"; trap 'rm -rf "${T}"' EXIT
+tmp_dir T
+trap 'rm -rf "${T}"' EXIT
 
 pass=0; fail=0
 run_case() { # name expected-exit expected-text body-file

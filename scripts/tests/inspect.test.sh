@@ -7,10 +7,13 @@
 # Usage: scripts/tests/inspect.test.sh (run by `make script-test`)
 #   INSPECT=<path> runs the cases against another copy of the script.
 set -uo pipefail
+# shellcheck source=scripts/lib/tmp.sh
+. "${BASH_SOURCE%/*}/../lib/tmp.sh" || exit 2
 
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)"
 INSPECT="${INSPECT:-${HERE}/inspect.sh}"
-T="$(mktemp -d)"; trap 'rm -rf "${T}"' EXIT
+tmp_dir T
+trap 'rm -rf "${T}"' EXIT
 LOG="${T}/calls.log"; mkdir -p "${T}/bin"
 
 # gcloud: a token, an empty log list, and the effective impersonation property
