@@ -16,7 +16,7 @@ CONTRIBUTING.md defines the headings but nothing checks them.
 
 ## Trade-offs
 
-- An item here needs no link.
+- A cost accepted ([decision](https://example.invalid/decision)).
 
 ## Extra heading
 
