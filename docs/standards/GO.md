@@ -244,7 +244,7 @@ A line that says CI-enforced names the linter, script or CI job that does it. `m
 
 ### Go Conventions
 
-**Formatting:** `gofmt` via `golangci-lint fmt`. No exceptions. CI-enforced.
+**Formatting:** `gofmt`, enabled as a formatter in `.golangci.yml`. No exceptions. CI-enforced: the Go Lint job's `golangci-lint run` reports an unformatted file as a `gofmt` issue and fails. `make fmt` (`golangci-lint fmt`) fixes it locally.
 
 **Naming:** Follow [Effective Go](https://go.dev/doc/effective_go) and the Go standard library as the primary style guide. Review-enforced.
 
