@@ -1,0 +1,28 @@
+# Script tests on every PR and every push to main (#52): `make script-test`
+# runs every suite under scripts/tests/, including those no check's own
+# workflow runs (gitleaks-scan, hook-check, inspect, dashboard-check). The
+# suites stub their tools or run them in Docker, which the runner has.
+# Standard: CONTRIBUTING.md, CI/CD Pipeline.
+name: Script Tests
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  script-test:
+    name: script-test
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Every script suite passes (make script-test)
+        run: make script-test
