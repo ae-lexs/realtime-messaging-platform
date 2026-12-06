@@ -27,7 +27,7 @@ func TestRESTRequestsCarryTheRPCName(t *testing.T) {
 	mp := sdkmetric.NewMeterProvider(sdkmetric.WithReader(reader))
 	t.Cleanup(func() { _ = mp.Shutdown(context.Background()) })
 
-	mux := runtime.NewServeMux(ServeMuxOptions()...)
+	mux := runtime.NewServeMux(ServeMuxOptions(false)...)
 	require.NoError(t, mux.HandlePath(http.MethodGet, "/v1/chats", func(w http.ResponseWriter, r *http.Request, _ map[string]string) {
 		_, err := runtime.AnnotateIncomingContext(r.Context(), mux, r, "/messaging.v1.ChatMgmtService/ListChats")
 		require.NoError(t, err)

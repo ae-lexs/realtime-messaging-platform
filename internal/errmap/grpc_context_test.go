@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 
@@ -107,4 +108,39 @@ func TestToGRPCStatusNilContextIsLive(t *testing.T) {
 	//nolint:staticcheck // SA1012: the nil context is the case under test.
 	got := errmap.ToGRPCStatus(nil, fmt.Errorf("x: %w", status.Error(codes.Canceled, "downstream")))
 	assert.Equal(t, codes.Internal, got.Code())
+}
+
+// TestToGRPCErrorKeepsTheDomainError is the contract #44 T2's REST error
+// handler reads: a domain-mapped error keeps its status exactly (the gRPC wire
+// and grpc-gateway's default body are unchanged) and unwraps to the domain
+// error; a status the request context decided unwraps to nothing.
+func TestToGRPCErrorKeepsTheDomainError(t *testing.T) {
+	t.Run("domain mapped", func(t *testing.T) {
+		err := errmap.ToGRPCError(context.Background(), domain.ErrNotMember)
+
+		st, ok := status.FromError(err)
+		require.True(t, ok)
+		assert.Equal(t, codes.PermissionDenied, st.Code())
+		assert.Equal(t, domain.ErrNotMember.Error(), st.Message())
+		assert.Equal(t, status.New(codes.PermissionDenied, domain.ErrNotMember.Error()).Err().Error(), err.Error())
+		assert.ErrorIs(t, err, domain.ErrNotMember)
+		assert.Equal(t, "NOT_MEMBER", errmap.ToHTTPError(err).Code)
+	})
+
+	t.Run("decided by the request context", func(t *testing.T) {
+		ctx, cancel := context.WithCancel(context.Background())
+		cancel()
+
+		err := errmap.ToGRPCError(ctx, fmt.Errorf("%w: %w", domain.ErrNotMember, context.Canceled))
+
+		assert.Equal(t, codes.Canceled, status.Code(err))
+		assert.NotErrorIs(t, err, domain.ErrNotMember)
+	})
+
+	t.Run("internal", func(t *testing.T) {
+		err := errmap.ToGRPCError(context.Background(), errors.New("db down"))
+
+		assert.Equal(t, codes.Internal, status.Code(err))
+		assert.Nil(t, errors.Unwrap(err))
+	})
 }

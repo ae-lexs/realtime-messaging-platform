@@ -82,28 +82,35 @@ var grpcMappings = []struct {
 // A nil ctx is treated as live. No downstream code other than these two is
 // passed through, and the message never carries downstream detail.
 func ToGRPCStatus(ctx context.Context, err error) *status.Status {
+	st, _ := toGRPCStatus(ctx, err)
+	return st
+}
+
+// toGRPCStatus is ToGRPCStatus, also reporting whether the status came from a
+// domain mapping (rather than the request context, a deadline or INTERNAL).
+func toGRPCStatus(ctx context.Context, err error) (st *status.Status, domainMapped bool) {
 	if err == nil {
-		return status.New(codes.OK, "")
+		return status.New(codes.OK, ""), false
 	}
 	cancelled, deadline := cancellationOrDeadline(err)
 	if ctx != nil && ctx.Err() != nil {
 		if cancelled {
-			return status.New(codes.Canceled, "request cancelled")
+			return status.New(codes.Canceled, "request cancelled"), false
 		}
 		if deadline {
-			return status.New(codes.DeadlineExceeded, "deadline exceeded")
+			return status.New(codes.DeadlineExceeded, "deadline exceeded"), false
 		}
 	}
 	for _, m := range grpcMappings {
 		if errors.Is(err, m.err) {
-			return status.New(m.code, err.Error())
+			return status.New(m.code, err.Error()), true
 		}
 	}
 	if deadline {
-		return status.New(codes.DeadlineExceeded, "deadline exceeded")
+		return status.New(codes.DeadlineExceeded, "deadline exceeded"), false
 	}
 	// Never expose internal error details to clients
-	return status.New(codes.Internal, "internal error")
+	return status.New(codes.Internal, "internal error"), false
 }
 
 // cancellationOrDeadline reports whether err carries a cancellation or a
@@ -124,9 +131,32 @@ func cancellationOrDeadline(err error) (cancelled, deadline bool) {
 // ToGRPCError converts a domain error to a gRPC error (implements error
 // interface), deciding cancellations and deadlines by the request context ctx
 // (see ToGRPCStatus).
+//
+// When the status comes from a domain mapping, the returned error also
+// unwraps to err: its GRPCStatus is the same status, so the gRPC wire and
+// grpc-gateway's default REST body are unchanged, while an in-process caller
+// (the REST bridge's error handler, #44 T2) can still find the domain error
+// with errors.Is and name it with ToHTTPError. A status decided by the request
+// context, a deadline or INTERNAL carries nothing to unwrap, so no caller
+// names a code the client was not given.
 func ToGRPCError(ctx context.Context, err error) error {
-	return ToGRPCStatus(ctx, err).Err()
+	st, domainMapped := toGRPCStatus(ctx, err)
+	if !domainMapped {
+		return st.Err()
+	}
+	return &domainStatusError{st: st, err: err}
 }
+
+// domainStatusError is a gRPC status error that keeps the domain error it was
+// mapped from.
+type domainStatusError struct {
+	st  *status.Status
+	err error
+}
+
+func (e *domainStatusError) Error() string              { return e.st.Err().Error() }
+func (e *domainStatusError) GRPCStatus() *status.Status { return e.st }
+func (e *domainStatusError) Unwrap() error              { return e.err }
 
 // FromGRPCError extracts the gRPC status code from an error.
 // Returns codes.Unknown if the error is not a gRPC status error.

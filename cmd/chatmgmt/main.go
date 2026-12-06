@@ -190,7 +190,7 @@ func setup(ctx context.Context, deps server.SetupDeps) (func(context.Context) er
 	// fewer thing to fail. ServeMuxOptions is not optional — it carries the
 	// header plumbing and the marshaling corrections, both of which fail
 	// silently by default (see internal/chatmgmt/port/rest_options.go).
-	gwMux := runtime.NewServeMux(port.ServeMuxOptions()...)
+	gwMux := runtime.NewServeMux(port.ServeMuxOptions(cfg.ChatMgmt.REST.Error.Envelope)...)
 	if regErr := messagingv1.RegisterAuthServiceHandlerServer(ctx, gwMux, handler); regErr != nil {
 		stopRefresher()
 		return abort(fmt.Errorf("register REST handlers: %w", regErr))
