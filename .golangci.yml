@@ -23,8 +23,8 @@ linters:
     - gosec         # Security vulnerabilities (ADR-013)
     - bodyclose     # HTTP response body leaks
     - noctx         # HTTP requests missing context (ADR-009)
-    - contextcheck  # Non-inherited context breaks the call chain (ADR-018, GO.md)
-    - containedctx  # context.Context stored in a struct (GO.md)
+    - contextcheck  # Non-inherited context breaks the call chain (ADR-009, ADR-012, ADR-018)
+    - containedctx  # context.Context stored in a struct (ADR-018)
 
     # Strongly recommended
     - errname       # Error type naming conventions

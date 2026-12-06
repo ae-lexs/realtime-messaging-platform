@@ -262,7 +262,7 @@ Throughout this section, each rule is marked with its enforcement level:
 
 **Error handling:** Always check errors. `errcheck` is enabled in CI and blocks PRs on unchecked errors. CI-enforced. Wrap errors with `fmt.Errorf("context: %w", err)` to preserve the error chain. Review-enforced. Use sentinel errors (defined in `domain/`) for expected failure conditions that callers need to match. Use `errors.Is()` and `errors.As()` for matching — never compare error strings. CI-enforced (`errorlint` enforces this.)
 
-**Context propagation:** Every function that performs I/O or calls downstream services must accept `context.Context` as its first parameter. This is critical for timeout enforcement (ADR-009), graceful shutdown (ADR-014 §4.1), and trace propagation (ADR-012). CI-enforced (`contextcheck` and `noctx` linters catch violations.)
+**Context propagation:** Every function that performs I/O or calls downstream services must accept `context.Context` as its first parameter. This is critical for timeout enforcement (ADR-009), graceful shutdown (ADR-014 §4.1), and trace propagation (ADR-012). Partly CI-enforced: `contextcheck` reports a function that breaks an existing context chain with a non-inherited context, and `noctx` reports HTTP requests sent without a context. No linter checks that every I/O function accepts a context; that part is review-enforced. (A context stored in a struct is `containedctx`'s job, not `contextcheck`'s.)
 
 **Struct initialization:** Use named fields. Positional initialization is prohibited by `govet`'s `composites` check. CI-enforced.
 
@@ -278,7 +278,7 @@ The project targets **golangci-lint v2** with a strict configuration. The full c
 | `staticcheck` | Gold standard Go static analysis | — |
 | `govet` | Catches subtle issues (struct tags, printf args, composites) | — |
 | `gosec` | Security vulnerabilities | ADR-013 |
-| `contextcheck` | Missing or wrong context propagation | ADR-009, ADR-012 |
+| `contextcheck` | Non-inherited context breaks the call chain | ADR-009, ADR-012, ADR-018 |
 | `containedctx` | `context.Context` stored in a struct | ADR-018 |
 | `bodyclose` | HTTP response body leaks | — |
 | `noctx` | HTTP requests missing context | ADR-009 |
