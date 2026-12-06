@@ -5,7 +5,7 @@
 // Only this package may import cloud.google.com/go/secretmanager; consumers
 // take the narrow interfaces they need, exactly as service adapters consume
 // internal/firestore rather than the Firestore SDK (CONTRIBUTING.md §Shared
-// packages). `make check-secretmanager-boundary` enforces it.
+// packages). The depguard rule `secretmanager` in .golangci.yml enforces it.
 //
 // Secret Manager has no path hierarchy: an ID is a flat name, so the naming
 // scheme encodes structure with hyphens (jwt-signing-key-{KEY_ID}) rather than

@@ -2,7 +2,7 @@
 # All targets delegate to Docker containers per ADR-014 (PR0-INV-1).
 # No Go, buf, or lint tools are invoked directly on the host.
 
-.PHONY: all dev down logs lint fmt test adr-check test-integration proto proto-lint proto-breaking build docker ci-local ci-fast check-no-aws check-firestore-boundary check-secretmanager-boundary clean help hooks hook-check secrets-scan script-test pr-body-check pr-title-check branch-name-check assignee-check govulncheck \
+.PHONY: all dev down logs lint fmt test adr-check test-integration proto proto-lint proto-breaking build docker ci-local ci-fast check-no-aws clean help hooks hook-check secrets-scan script-test pr-body-check pr-title-check branch-name-check assignee-check govulncheck \
 	terraform-fmt terraform-fmt-fix terraform-validate terraform-lint terraform-security terraform-docs terraform-docs-check \
 	gcp-auth gcp-bootstrap-state deploy teardown schema-register schema-verify schema-test firestore-up firestore-test firestore-down \
 	auth-up auth-test auth-negative-control auth-flow auth-down
@@ -107,28 +107,12 @@ docker:
 # ============================================================================
 
 ## Run full CI pipeline locally
-ci-local: secrets-scan check-no-aws check-firestore-boundary check-secretmanager-boundary proto-lint lint test build docker
+ci-local: secrets-scan check-no-aws proto-lint lint test build docker
 	@echo "✅ CI pipeline passed"
 
 ## Run CI pipeline without Docker build (faster)
-ci-fast: check-no-aws check-firestore-boundary check-secretmanager-boundary proto-lint lint test
+ci-fast: check-no-aws proto-lint lint test
 	@echo "✅ Fast CI passed"
-
-## Gate: only internal/firestore may import the Firestore SDK (CONTRIBUTING §Shared packages)
-check-firestore-boundary:
-	@if grep -rln '"cloud.google.com/go/firestore"' --include="*.go" . | grep -v '^./internal/firestore/' ; then \
-		echo "❌ the Firestore SDK may only be imported by internal/firestore"; exit 1; \
-	else \
-		echo "✅ Firestore SDK confined to internal/firestore"; \
-	fi
-
-## Gate: only internal/secrets may import the Secret Manager SDK (CONTRIBUTING §Shared packages)
-check-secretmanager-boundary:
-	@if grep -rln 'cloud.google.com/go/secretmanager' --include="*.go" . | grep -v '^./internal/secrets/' ; then \
-		echo "❌ the Secret Manager SDK may only be imported by internal/secrets"; exit 1; \
-	else \
-		echo "✅ Secret Manager SDK confined to internal/secrets"; \
-	fi
 
 ## Gate: the substrate is GCP — no prior-substrate imports, calls or vocabulary outside docs/ (ADR-021)
 check-no-aws:
@@ -397,7 +381,6 @@ help:
 	@echo "  make hooks            Enable the gitleaks pre-commit hook (once per clone)"
 	@echo "  make hook-check       Warn if this branch runs an older hook than main"
 	@echo "  make script-test      Test the scan guards, stale-hook, inspect, dashboard, PR body, PR title, branch-name and assignee checks"
-	@echo "  make check-firestore-boundary  Assert the Firestore SDK stays in internal/firestore"
 	@echo ""
 	@echo "Terraform:"
 	@echo "  make terraform-fmt      Check Terraform formatting"
