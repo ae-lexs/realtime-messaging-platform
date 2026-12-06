@@ -20,13 +20,14 @@ least one digit and one letter, alone or as owner/repo@sha. GitHub autolinks
 all of these outside backticks; text in backticks doesn't count, nor does a
 reference-style link ([text][ref]). The escape is case-insensitive. The number of escapes
 is printed so a reviewer sees them. Decisions: Alexis, 2026-12-05, #84 D1-D2.
+Trade-offs joined the claim sections in #109: a link must be present, not resolve.
 Exit 2: usage, an unreadable file, or a template missing a claim section.
 """
 
 import re
 import sys
 
-CLAIM_SECTIONS = ("What", "How Tested", "Rollout and verification")
+CLAIM_SECTIONS = ("What", "How Tested", "Trade-offs", "Rollout and verification")
 
 HEADING = re.compile(r"^##[ \t]+(.+?)[ \t]*#*[ \t]*$")
 FENCE = re.compile(r"^[ \t]{0,3}(`{3,}|~{3,})")

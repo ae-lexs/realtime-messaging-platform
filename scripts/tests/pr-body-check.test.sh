@@ -33,6 +33,7 @@ run_case "missing Rollout and verification"              1 "missing heading: ## 
 run_case "headings out of order"                         1 "out of order" "${FX}/out-of-order.md"
 run_case "a heading inside a code fence doesn't count"   1 "missing heading: ## Why" "${FX}/fenced-heading.md"
 run_case "claim item with no link, its line named"      1 "line 11: claim item has no link" "${FX}/unlinked-claim.md"
+run_case "an unlinked Trade-offs item fails (#109)"     1 "line 15: claim item has no link (## Trade-offs)" "${FX}/unlinked-trade-off.md"
 run_case "a SHA in backticks is not a link"              1 "claim item has no link" "${FX}/backticked-sha.md"
 run_case "a bare #N is a link"                           0 "pr-body-check: PASS" "${FX}/issue-ref-only.md"
 run_case "an escape needs a reason"                      1 "claim item has no link" "${FX}/empty-reason-escape.md"

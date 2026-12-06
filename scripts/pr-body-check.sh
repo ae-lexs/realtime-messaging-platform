@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # PR body check (#84). Fails when a PR body is missing a heading of
 # .github/pull_request_template.md, has an empty section, or has a claim item
-# (a list item under What, How Tested or Rollout and verification) with no
+# (a list item under What, How Tested, Trade-offs or Rollout and verification) with no
 # link. Prints how many "(no link: <reason>)" escapes the body uses.
 # Rules: scripts/pr_body_check.py; standard: CONTRIBUTING.md, PR Description Template.
 #

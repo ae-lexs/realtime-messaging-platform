@@ -12,7 +12,7 @@
 
 ## Trade-offs
 
-<!-- Alternatives considered, costs accepted, what is left open. -->
+<!-- Alternatives considered, costs accepted, what is left open: one list item each, each linked to its decision or evidence, or ending with "(no link: <reason>)". -->
 
 ## Rollout and verification
 

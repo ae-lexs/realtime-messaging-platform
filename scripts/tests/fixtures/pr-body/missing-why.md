@@ -12,7 +12,7 @@
 
 ## Trade-offs
 
-- An item here needs no link.
+- A cost accepted ([decision](https://example.invalid/decision)).
 
 ## Rollout and verification
 
