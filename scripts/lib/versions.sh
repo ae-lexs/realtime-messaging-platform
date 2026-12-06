@@ -10,21 +10,28 @@
 # accepts). A missing or unreadable FILE, no such line, or NAME defined more
 # than once (review F2), prints a refusal on stderr and returns 2 (K1).
 version() {
-  local file=$1 name=$2 line
+  local file=$1 name=$2 l value="" count=0
   if [[ ! -f "${file}" || ! -r "${file}" ]]; then
     echo "versions: FAILED CLOSED. can't read ${file}" >&2
     return 2
   fi
-  local count
-  count="$(grep -c -E "^${name}=" "${file}")" || true
-  if [[ "${count}" =~ ^[0-9]+$ ]] && ((count > 1)); then
+  # Plain bash, no grep or sed: no external tool can fail and be misread as
+  # "no such line" (#113, with #112's failing-tool cases).
+  while IFS= read -r l || [[ -n "${l}" ]]; do
+    [[ "${l}" == "${name}="* ]] || continue
+    count=$((count + 1))
+    value="${l#"${name}="}"
+  done <"${file}" || {
+    echo "versions: FAILED CLOSED. can't read ${file}" >&2
+    return 2
+  }
+  if ((count > 1)); then
     echo "versions: FAILED CLOSED. ${name} is defined twice in ${file}" >&2
     return 2
   fi
-  line="$(grep -E "^${name}=[A-Za-z0-9._+-]+$" "${file}")" || true
-  if [[ -z "${line}" ]]; then
+  if ((count == 0)) || [[ ! "${value}" =~ ^[A-Za-z0-9._+-]+$ ]]; then
     echo "versions: FAILED CLOSED. no ${name}=<version> line in ${file}" >&2
     return 2
   fi
-  printf '%s\n' "${line#*=}"
+  printf '%s\n' "${value}"
 }
