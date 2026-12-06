@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Tests for scripts/lib/versions.sh (#113), against the pin check's committed
 # fixtures: a value is read; a missing file, a name with no line, a line in
-# another shape and a value that would run a command if sourced each refuse
+# another shape, a name defined twice (review F2) and a value that would run
+# a command if sourced each refuse
 # with status 2 (K1). No temp path is made.
 set -uo pipefail
 
@@ -30,6 +31,7 @@ expect "a missing file refuses" "${FIX}/missing-versions/versions.env" BUF_VERSI
 expect "a name with no line refuses" "${FIX}/pass/versions.env" AIR_VERSION 2 'FAILED CLOSED. no AIR_VERSION=<version> line'
 expect "a line in another shape refuses" "${FIX}/bad-versions/versions.env" AIR_VERSION 2 'FAILED CLOSED. no AIR_VERSION=<version> line'
 expect "a value that would run a command refuses" "${FIX}/unsafe-versions/versions.env" BUF_VERSION 2 'FAILED CLOSED. no BUF_VERSION=<version> line'
+expect "a name defined twice refuses" "${FIX}/duplicate-name/versions.env" BUF_VERSION 2 'FAILED CLOSED. BUF_VERSION is defined twice in'
 expect "a folder in place of the file refuses" "${FIX}/pass" BUF_VERSION 2 "FAILED CLOSED. can't read"
 
 echo "versions: ${pass} passed, ${fail} failed"
