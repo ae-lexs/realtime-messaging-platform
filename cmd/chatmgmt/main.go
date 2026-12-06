@@ -112,7 +112,9 @@ func setup(ctx context.Context, deps server.SetupDeps) (func(context.Context) er
 
 	// The key refresher is a goroutine this function owns: started here,
 	// stopped and joined in cleanup, so shutdown leaves nothing outstanding.
-	refreshCtx, stopRefresh := context.WithCancel(context.Background())
+	// Its lifetime is cleanup's, not ctx's: context.WithoutCancel(ctx) keeps
+	// ctx's values and drops its cancellation, so only stopRefresh ends it.
+	refreshCtx, stopRefresh := context.WithCancel(context.WithoutCancel(ctx))
 	var refresherWG sync.WaitGroup
 	refresherWG.Add(1)
 	go func() {
