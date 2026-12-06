@@ -17,7 +17,7 @@
 # The scan runs in a pinned image (#94 D1 (a)): Go 1.26 floating, like the
 # images RMP ships, because source mode judges the standard library by the Go
 # that runs it (govulncheck doc.go); govulncheck and the proto generators at
-# the versions below. gen/ is not committed, so a copy of the tree, made
+# the versions in versions.env (#113). gen/ is not committed, so a copy of the tree, made
 # inside the container, is generated first; the working tree is never
 # written. The judging runs in a pinned uv container (standard library only),
 # as the other checks do.
@@ -29,15 +29,18 @@ set -euo pipefail
 
 GO_IMAGE="golang:1.26-bookworm"
 UV_IMAGE="ghcr.io/astral-sh/uv:0.9.5-python3.12-alpine"
-GOVULNCHECK_VERSION="v1.10.0"
-BUF_VERSION="v1.76.0"
-PROTOC_GEN_GO_VERSION="v1.36.12"         # google.golang.org/protobuf in go.mod
-PROTOC_GEN_GO_GRPC_VERSION="v1.6.2"
-PROTOC_GEN_GRPC_GATEWAY_VERSION="v2.30.0" # grpc-gateway/v2 in go.mod
 CACHE_VOLUME="rmp-govulncheck-go-cache"   # module and build cache, local runs only
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
 ROOT="$(cd "${SCRIPT_DIR}/.." && pwd -P)"
+# shellcheck source=scripts/lib/versions.sh
+. "${SCRIPT_DIR}/lib/versions.sh" || exit 2
+# govulncheck and the proto generators, from versions.env (#113).
+GOVULNCHECK_VERSION="$(version "${ROOT}/versions.env" GOVULNCHECK_VERSION)" || exit 2
+BUF_VERSION="$(version "${ROOT}/versions.env" BUF_VERSION)" || exit 2
+PROTOC_GEN_GO_VERSION="$(version "${ROOT}/versions.env" PROTOC_GEN_GO_VERSION)" || exit 2
+PROTOC_GEN_GO_GRPC_VERSION="$(version "${ROOT}/versions.env" PROTOC_GEN_GO_GRPC_VERSION)" || exit 2
+PROTOC_GEN_GRPC_GATEWAY_VERSION="$(version "${ROOT}/versions.env" PROTOC_GEN_GRPC_GATEWAY_VERSION)" || exit 2
 WAIVERS="${GOVULNCHECK_WAIVERS:-${SCRIPT_DIR}/govulncheck-waivers.json}"
 
 if [[ $# -gt 1 || ( $# -eq 1 && ! -f "$1" ) ]]; then

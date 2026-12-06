@@ -9,9 +9,9 @@
 #   `make lint-arch` runs it; so do `make ci-local`, `make ci-fast` and CI's
 #   Architecture job (#87 D3).
 #
-# arch-go is pinned here (ARCH_GO_VERSION, #87 D4) and installed on every run
-# in the golang:1.26-bookworm image, not taken from the toolbox, which installs
-# it at @latest. The image is a tag: Go's minor version is fixed, its patch
+# arch-go is pinned (ARCH_GO_VERSION in versions.env, #87 D4, #113) and
+# installed on every run in the golang:1.26-bookworm image, not taken from the
+# toolbox. The image is a tag: Go's minor version is fixed, its patch
 # release and the Debian layers move. The tree is mounted read-only and copied inside
 # the container without .git and gen/, so the working tree is never written.
 # arch-go reads imports from the source, so gen/ (not committed) isn't needed.
@@ -32,7 +32,6 @@ set -euo pipefail
 . "${BASH_SOURCE%/*}/lib/tmp.sh" || exit 2
 
 GO_IMAGE="golang:1.26-bookworm"
-ARCH_GO_VERSION="v1.7.0"
 # arch-go.yml's dependenciesRules: the three layer rules, one no-cross-service
 # rule per service (gateway, ingest, fanout, chatmgmt) and the events leaf rule.
 EXPECTED_RULES=8
@@ -40,6 +39,9 @@ CACHE_VOLUME="rmp-arch-check-go-cache"   # module and build cache; a named volum
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
 ROOT="$(cd "${SCRIPT_DIR}/.." && pwd -P)"
+# shellcheck source=scripts/lib/versions.sh
+. "${SCRIPT_DIR}/lib/versions.sh" || exit 2
+ARCH_GO_VERSION="$(version "${ROOT}/versions.env" ARCH_GO_VERSION)" || exit 2
 
 if [[ $# -ne 0 ]]; then
   echo "arch-check: usage: scripts/arch-check.sh (got: $*)" >&2

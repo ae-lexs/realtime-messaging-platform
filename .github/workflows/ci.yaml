@@ -27,7 +27,7 @@ jobs:
         run: ./scripts/check-no-aws.sh
 
   # Layer rules (CONTRIBUTING.md §Dependency Rule; #87). The job calls the make
-  # target, which runs scripts/arch-check.sh (arch-go v1.7.0, pinned in the script, in Docker), so
+  # target, which runs scripts/arch-check.sh (arch-go at ARCH_GO_VERSION from versions.env, in Docker), so
   # this job and `make lint-arch` cannot drift apart.
   arch:
     name: Architecture
@@ -53,9 +53,19 @@ jobs:
         if: github.event_name == 'pull_request'
         run: git fetch origin main:refs/heads/main
 
+      # buf-action takes the release without its "v" and falls back to the latest
+      # buf when the input is empty, so an empty value fails here (K1).
+      - name: Load tool versions (versions.env, #113)
+        run: |
+          grep -E '^[A-Z][A-Z0-9_]*=' versions.env >> "$GITHUB_ENV"
+          buf_cli="$(grep -E '^BUF_VERSION=v[0-9]' versions.env | cut -d= -f2)"
+          test -n "${buf_cli}"
+          echo "BUF_CLI_VERSION=${buf_cli#v}" >> "$GITHUB_ENV"
+
       - uses: bufbuild/buf-action@v1
         with:
           setup_only: true
+          version: ${{ env.BUF_CLI_VERSION }}
           github_token: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Buf lint
@@ -77,16 +87,26 @@ jobs:
           go-version: '1.26'
           cache: true
 
+      # buf-action takes the release without its "v" and falls back to the latest
+      # buf when the input is empty, so an empty value fails here (K1).
+      - name: Load tool versions (versions.env, #113)
+        run: |
+          grep -E '^[A-Z][A-Z0-9_]*=' versions.env >> "$GITHUB_ENV"
+          buf_cli="$(grep -E '^BUF_VERSION=v[0-9]' versions.env | cut -d= -f2)"
+          test -n "${buf_cli}"
+          echo "BUF_CLI_VERSION=${buf_cli#v}" >> "$GITHUB_ENV"
+
       - uses: bufbuild/buf-action@v1
         with:
           setup_only: true
+          version: ${{ env.BUF_CLI_VERSION }}
           github_token: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Install protoc plugins
         run: |
-          go install google.golang.org/protobuf/cmd/protoc-gen-go@latest
-          go install google.golang.org/grpc/cmd/protoc-gen-go-grpc@latest
-          go install github.com/grpc-ecosystem/grpc-gateway/v2/protoc-gen-grpc-gateway@latest
+          go install google.golang.org/protobuf/cmd/protoc-gen-go@${PROTOC_GEN_GO_VERSION}
+          go install google.golang.org/grpc/cmd/protoc-gen-go-grpc@${PROTOC_GEN_GO_GRPC_VERSION}
+          go install github.com/grpc-ecosystem/grpc-gateway/v2/protoc-gen-grpc-gateway@${PROTOC_GEN_GRPC_GATEWAY_VERSION}
 
       - name: Generate proto stubs
         run: cd proto && buf generate
@@ -94,7 +114,7 @@ jobs:
       # Build golangci-lint v2 from source to support Go 1.26
       # Pre-built binaries may be built with older Go versions
       - name: Install golangci-lint
-        run: go install github.com/golangci/golangci-lint/v2/cmd/golangci-lint@latest
+        run: go install github.com/golangci/golangci-lint/v2/cmd/golangci-lint@${GOLANGCI_LINT_VERSION}
 
       - name: Run golangci-lint
         run: golangci-lint run ./...
@@ -111,16 +131,26 @@ jobs:
           go-version: '1.26'
           cache: true
 
+      # buf-action takes the release without its "v" and falls back to the latest
+      # buf when the input is empty, so an empty value fails here (K1).
+      - name: Load tool versions (versions.env, #113)
+        run: |
+          grep -E '^[A-Z][A-Z0-9_]*=' versions.env >> "$GITHUB_ENV"
+          buf_cli="$(grep -E '^BUF_VERSION=v[0-9]' versions.env | cut -d= -f2)"
+          test -n "${buf_cli}"
+          echo "BUF_CLI_VERSION=${buf_cli#v}" >> "$GITHUB_ENV"
+
       - uses: bufbuild/buf-action@v1
         with:
           setup_only: true
+          version: ${{ env.BUF_CLI_VERSION }}
           github_token: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Install protoc plugins
         run: |
-          go install google.golang.org/protobuf/cmd/protoc-gen-go@latest
-          go install google.golang.org/grpc/cmd/protoc-gen-go-grpc@latest
-          go install github.com/grpc-ecosystem/grpc-gateway/v2/protoc-gen-grpc-gateway@latest
+          go install google.golang.org/protobuf/cmd/protoc-gen-go@${PROTOC_GEN_GO_VERSION}
+          go install google.golang.org/grpc/cmd/protoc-gen-go-grpc@${PROTOC_GEN_GO_GRPC_VERSION}
+          go install github.com/grpc-ecosystem/grpc-gateway/v2/protoc-gen-grpc-gateway@${PROTOC_GEN_GRPC_GATEWAY_VERSION}
 
       - name: Generate proto stubs
         run: cd proto && buf generate
@@ -146,16 +176,26 @@ jobs:
           go-version: '1.26'
           cache: true
 
+      # buf-action takes the release without its "v" and falls back to the latest
+      # buf when the input is empty, so an empty value fails here (K1).
+      - name: Load tool versions (versions.env, #113)
+        run: |
+          grep -E '^[A-Z][A-Z0-9_]*=' versions.env >> "$GITHUB_ENV"
+          buf_cli="$(grep -E '^BUF_VERSION=v[0-9]' versions.env | cut -d= -f2)"
+          test -n "${buf_cli}"
+          echo "BUF_CLI_VERSION=${buf_cli#v}" >> "$GITHUB_ENV"
+
       - uses: bufbuild/buf-action@v1
         with:
           setup_only: true
+          version: ${{ env.BUF_CLI_VERSION }}
           github_token: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Install protoc plugins
         run: |
-          go install google.golang.org/protobuf/cmd/protoc-gen-go@latest
-          go install google.golang.org/grpc/cmd/protoc-gen-go-grpc@latest
-          go install github.com/grpc-ecosystem/grpc-gateway/v2/protoc-gen-grpc-gateway@latest
+          go install google.golang.org/protobuf/cmd/protoc-gen-go@${PROTOC_GEN_GO_VERSION}
+          go install google.golang.org/grpc/cmd/protoc-gen-go-grpc@${PROTOC_GEN_GO_GRPC_VERSION}
+          go install github.com/grpc-ecosystem/grpc-gateway/v2/protoc-gen-grpc-gateway@${PROTOC_GEN_GRPC_GATEWAY_VERSION}
 
       - name: Generate proto stubs
         run: cd proto && buf generate
@@ -178,16 +218,26 @@ jobs:
           go-version: '1.26'
           cache: true
 
+      # buf-action takes the release without its "v" and falls back to the latest
+      # buf when the input is empty, so an empty value fails here (K1).
+      - name: Load tool versions (versions.env, #113)
+        run: |
+          grep -E '^[A-Z][A-Z0-9_]*=' versions.env >> "$GITHUB_ENV"
+          buf_cli="$(grep -E '^BUF_VERSION=v[0-9]' versions.env | cut -d= -f2)"
+          test -n "${buf_cli}"
+          echo "BUF_CLI_VERSION=${buf_cli#v}" >> "$GITHUB_ENV"
+
       - uses: bufbuild/buf-action@v1
         with:
           setup_only: true
+          version: ${{ env.BUF_CLI_VERSION }}
           github_token: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Install protoc plugins
         run: |
-          go install google.golang.org/protobuf/cmd/protoc-gen-go@latest
-          go install google.golang.org/grpc/cmd/protoc-gen-go-grpc@latest
-          go install github.com/grpc-ecosystem/grpc-gateway/v2/protoc-gen-grpc-gateway@latest
+          go install google.golang.org/protobuf/cmd/protoc-gen-go@${PROTOC_GEN_GO_VERSION}
+          go install google.golang.org/grpc/cmd/protoc-gen-go-grpc@${PROTOC_GEN_GO_GRPC_VERSION}
+          go install github.com/grpc-ecosystem/grpc-gateway/v2/protoc-gen-grpc-gateway@${PROTOC_GEN_GRPC_GATEWAY_VERSION}
 
       - name: Generate proto stubs
         run: cd proto && buf generate
