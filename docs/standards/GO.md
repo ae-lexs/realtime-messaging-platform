@@ -186,7 +186,7 @@ These quick-reference tables help choose between common Go patterns. Each maps t
 |----------------|--------|--------|
 | Coordination between goroutines | Channels | Shared memory + mutex |
 | Protection of shared state | Mutex | Channel (overkill) |
-| Cancellation propagation | `context.Context` — enforced by the `contextcheck` linter in the `Go Lint` job | Custom done channels |
+| Cancellation propagation | `context.Context`. Partly CI-enforced: the `contextcheck` linter (the `Go Lint` job) reports a context that isn't inherited from the caller, which breaks the call chain. Choosing a context over done channels is Review-enforced (#108) | Custom done channels |
 | Multiple implementations | Interface at consumer | Interface at producer |
 | Optional parameters | Functional options | Config struct with zero-value ambiguity |
 | Required parameters | Explicit constructor args | Functional options |
