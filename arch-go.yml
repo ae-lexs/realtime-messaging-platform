@@ -62,7 +62,7 @@ dependenciesRules:
 
   # The Kafka event wire contract (ADR-022 D1) is a leaf: every plane encodes
   # against it, so it imports nothing internal.
-  - package: "**.internal.evnets.**"
+  - package: "**.internal.events.**"
     shouldNotDependsOn:
       internal:
         - "**.internal.**"
