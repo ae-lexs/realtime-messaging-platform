@@ -1,5 +1,5 @@
 # Contributing
 
-- Imports are CI-enforced (depguard).
-- The guard is CI-enforced (`scripts/guard.sh`).
-- The Go Lint rules are blocking (the `lint` job).
+- Lint rules are CI-enforced (the `lint` job).
+- The guard is CI-enforced (the `Go Lint` job runs `scripts/guard.sh`).
+- Lint rules are blocking (`make lint`).
