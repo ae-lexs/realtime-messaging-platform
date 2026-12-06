@@ -7,15 +7,21 @@
 #
 # version FILE NAME prints NAME's value from FILE, a line NAME=value where the
 # value is only letters, digits and . _ + - (the shape scripts/pin-check.sh
-# accepts). A missing or unreadable FILE, or no such line, prints a refusal on
-# stderr and returns 2 (K1).
+# accepts). A missing or unreadable FILE, no such line, or NAME defined more
+# than once (review F2), prints a refusal on stderr and returns 2 (K1).
 version() {
   local file=$1 name=$2 line
   if [[ ! -f "${file}" || ! -r "${file}" ]]; then
     echo "versions: FAILED CLOSED. can't read ${file}" >&2
     return 2
   fi
-  line="$(grep -E "^${name}=[A-Za-z0-9._+-]+$" "${file}" | head -n 1)" || true
+  local count
+  count="$(grep -c -E "^${name}=" "${file}")" || true
+  if [[ "${count}" =~ ^[0-9]+$ ]] && ((count > 1)); then
+    echo "versions: FAILED CLOSED. ${name} is defined twice in ${file}" >&2
+    return 2
+  fi
+  line="$(grep -E "^${name}=[A-Za-z0-9._+-]+$" "${file}")" || true
   if [[ -z "${line}" ]]; then
     echo "versions: FAILED CLOSED. no ${name}=<version> line in ${file}" >&2
     return 2

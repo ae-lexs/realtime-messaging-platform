@@ -2,8 +2,7 @@
 # Tests for scripts/lib/versions.sh (#113), against the pin check's committed
 # fixtures: a value is read; a missing file, a name with no line, a line in
 # another shape, a name defined twice (review F2) and a value that would run
-# a command if sourced each refuse
-# with status 2 (K1). No temp path is made.
+# a command if sourced each refuse with status 2 (K1). No temp path is made.
 set -uo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"

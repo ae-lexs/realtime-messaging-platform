@@ -15,10 +15,14 @@ refuses a line (exit 1) that (#89 D6 (a)):
   - runs `go install PKG` where PKG's version is not `@${NAME}` or `@$NAME`
     with NAME defined in versions.env. A missing version, a literal version
     (`@v1.2.3`) and an unknown NAME are refused: the one file is the source.
-Comment lines (`#` first) and the text after ` #` are not read.
+Comment lines (`#` first) are not read. `@latest` and `stable.txt` are refused
+anywhere else on a line, a trailing comment included (fails safe). A trailing
+comment is cut before `go install` is parsed only at a `#` that starts a word
+outside quotes, as the shell reads it: `echo "see #1" && go install x@latest`
+is read whole (review F1).
 
 Fails closed (K1): a missing or unreadable versions.env, one with no NAME=value
-line or a line in another shape, a missing docker/ or workflows folder, a folder
+line, a line in another shape or a NAME defined twice (review F2), a missing docker/ or workflows folder, a folder
 with no file, or an unreadable file, is exit 2 with its own message.
 Exit 0: every install is pinned through versions.env.
 """
@@ -50,6 +54,7 @@ def read(path):
 def versions(root):
     path = root / "versions.env"
     names = {}
+    first = {}
     for n, raw in enumerate(read(path).splitlines(), 1):
         line = raw.strip()
         if not line or line.startswith("#"):
@@ -57,7 +62,11 @@ def versions(root):
         m = ENTRY.match(line)
         if not m:
             raise Refusal(f"{path}:{n}: not a NAME=value line (unexpected shape)")
-        names[m.group(1)] = m.group(2)
+        name = m.group(1)
+        if name in names:
+            raise Refusal(f"{path}:{n}: {name} is defined twice (first on line {first[name]})")
+        names[name] = m.group(2)
+        first[name] = n
     if not names:
         raise Refusal(f"{path}: no NAME=value line")
     return names
@@ -75,6 +84,32 @@ def files(root):
     return out
 
 
+def strip_comment(line):
+    """LINE without a trailing comment: cut at a `#` that starts a word outside
+    single or double quotes, as the shell reads it (a backslash escapes the next
+    character outside single quotes). A line whose quotes don't close is
+    returned whole (fails safe: more is read, not less)."""
+    quote = None
+    word_start = True  # the last character read was unquoted, unescaped space
+    i = 0
+    while i < len(line):
+        c = line[i]
+        if c == "\\" and quote != "'":
+            i += 2
+            word_start = False
+            continue
+        if quote:
+            if c == quote:
+                quote = None
+        elif c in "'\"":
+            quote = c
+        elif c == "#" and word_start:
+            return line[:i]
+        word_start = quote is None and c.isspace()
+        i += 1
+    return line
+
+
 def check_line(line, names):
     """The reasons a line is refused (empty when it passes)."""
     reasons = []
@@ -82,7 +117,7 @@ def check_line(line, names):
         reasons.append("installs @latest")
     if "stable.txt" in line:
         reasons.append("reads a floating release (stable.txt)")
-    for m in INSTALL.finditer(line):
+    for m in INSTALL.finditer(strip_comment(line)):
         pkg = m.group(2).rstrip(";&|\\")
         if "@" not in pkg:
             reasons.append(f"go install {pkg} has no version")
@@ -117,7 +152,6 @@ def main(argv):
             line = raw.strip()
             if line.startswith("#"):
                 continue
-            line = re.split(r"\s#", line, maxsplit=1)[0]
             for why in check_line(line, names):
                 refused.append(f"{rel}:{n}: {why}")
     for x in refused:
