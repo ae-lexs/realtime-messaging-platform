@@ -9,19 +9,27 @@
 #   `make lint-arch` runs it; so do `make ci-local`, `make ci-fast` and CI's
 #   Architecture job (#87 D3).
 #
-# arch-go runs at the version below in a pinned Go image (#87 D4), not the
-# toolbox's floating install. The tree is mounted read-only and copied inside
+# arch-go is pinned here (ARCH_GO_VERSION, #87 D4) and installed on every run
+# in the golang:1.26-bookworm image, not taken from the toolbox, which installs
+# it at @latest. The image is a tag: Go's minor version is fixed, its patch
+# release and the Debian layers move. The tree is mounted read-only and copied inside
 # the container without .git and gen/, so the working tree is never written.
 # arch-go reads imports from the source, so gen/ (not committed) isn't needed.
 #
 # Exit 0: every rule passes. Exit 1: a rule fails (arch-go names the rule and
-# the package). Exit 2: the check could not run, or ran no rule: a config arch-go
-# can't read gives "Total Rules: 0", which is a refusal, not a pass (#87 E1).
+# the package). Exit 2: the check could not run, or ran a number of rules other
+# than EXPECTED_RULES: a config arch-go can't read gives "Total Rules: 0" (#87
+# E1), and a deleted or misspelt rule gives fewer, so both are refusals, not a
+# pass. Adding a rule to arch-go.yml means raising EXPECTED_RULES in the same
+# change, on purpose (#87 review attempt 1).
 set -euo pipefail
 
 GO_IMAGE="golang:1.26-bookworm"
 ARCH_GO_VERSION="v1.7.0"
-CACHE_VOLUME="rmp-arch-check-go-cache"   # module and build cache, local runs only
+# arch-go.yml's dependenciesRules: the three layer rules, one no-cross-service
+# rule per service (gateway, ingest, fanout, chatmgmt) and the events leaf rule.
+EXPECTED_RULES=8
+CACHE_VOLUME="rmp-arch-check-go-cache"   # module and build cache; a named volume, fresh on each CI runner
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
 ROOT="$(cd "${SCRIPT_DIR}/.." && pwd -P)"
@@ -76,6 +84,10 @@ if [[ -z "${rules}" ]]; then
 fi
 if [[ "${rules}" -eq 0 ]]; then
   echo "arch-check: FAILED CLOSED, arch-go ran 0 rules (is arch-go.yml in arch-go's schema?)" >&2
+  exit 2
+fi
+if [[ "${rules}" -ne "${EXPECTED_RULES}" ]]; then
+  echo "arch-check: FAILED CLOSED, arch-go ran ${rules} rules, expected ${EXPECTED_RULES} (a rule added or removed in arch-go.yml must change EXPECTED_RULES in scripts/arch-check.sh)" >&2
   exit 2
 fi
 case "${arch_rc}" in
