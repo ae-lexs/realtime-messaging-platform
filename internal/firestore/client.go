@@ -4,8 +4,8 @@
 //
 // Only this package may import cloud.google.com/go/firestore; service adapters
 // consume the stores defined here, exactly as they consumed the retired
-// internal/dynamo (CONTRIBUTING.md §Shared packages). `make
-// check-firestore-boundary` enforces it.
+// internal/dynamo (CONTRIBUTING.md §Shared packages). The depguard rule
+// `firestore` in .golangci.yml enforces it.
 //
 // Two conventions run through the package:
 //

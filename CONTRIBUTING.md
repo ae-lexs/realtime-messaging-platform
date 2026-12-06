@@ -29,7 +29,7 @@ Before contributing, familiarize yourself with:
 
 ## Quick Start for Contributors
 
-**What will CI block?** Lint failures (`golangci-lint`), architectural boundary violations (`go-arch-lint`, `depguard`), failing tests (unit + integration), proto breaking changes (`buf breaking`), non-compiling code, Terraform formatting/lint/validate/security failures. Run `make ci-local` before pushing — if it passes locally, CI will pass. See [CI/CD Pipeline](#cicd-pipeline).
+**What will CI block?** Lint failures (`golangci-lint`), architectural boundary violations (`go-arch-lint`), SDK isolation violations (`depguard`), failing tests (unit + integration), proto breaking changes (`buf breaking`), non-compiling code, Terraform formatting/lint/validate/security failures. Run `make ci-local` before pushing — if it passes locally, CI will pass. See [CI/CD Pipeline](#cicd-pipeline).
 
 **Where do I put Go code?** Each service has three layers: `port/` (entry points), `app/` (orchestration), `adapter/` (I/O). Business types go in `internal/domain/`. Dependencies flow inward only — `domain` imports nothing, `app` imports `domain`, ports and adapters import `app`. See [Clean Architecture](#clean-architecture).
 
@@ -157,7 +157,7 @@ adapter → app → domain
 adapter → domain
 ```
 
-The following imports are **prohibited** and enforced by `go-arch-lint` + `depguard` in CI:
+The following imports are **prohibited**. The layer rules are `go-arch-lint`'s (#87); the SDK rules are `depguard`'s, configured in `.golangci.yml` and run by `make lint` and CI's Go Lint:
 
 - 🚫 `domain` must not import `app`, `port`, or `adapter` — **CI-enforced**
 - 🚫 `app` must not import `port` or `adapter` — **CI-enforced**
@@ -165,8 +165,9 @@ The following imports are **prohibited** and enforced by `go-arch-lint` + `depgu
 - 🚫 **The substrate is GCP, and the code says so** — **CI-enforced** (ADR-021; `scripts/check-no-aws.sh`, run by the `no-aws` CI job and `make check-no-aws`). The gate covers Go, Terraform, shell, protobuf and manifests, and rejects prior-substrate SDK imports, CLI calls and resource ARNs **as well as prior-substrate service names in comments**. Prose counts because a comment that explains a GCP construct by what it used to be on another cloud makes the file read as though it targets that cloud — which is exactly what happened to `internal/auth/remote_keys.go` before this gate existed.
   - **The rule:** explain what a thing **is**, and cite the ADR for what it replaced. "Secret Manager IDs are flat names, so structure is encoded with hyphens" beats "the old path segments become name components" — it is shorter, it is true on its own terms, and a reader who wants the history follows the ADR reference.
   - **`docs/` and Markdown are exempt, deliberately.** The ADRs *are* the migration's record — ADR-007's superseded data model, ADR-015 Appendix F's secret mapping, the retired TF-0/TF-1 decisions — and scrubbing them would destroy the reasoning this project exists to keep. README's "migrated from AWS to GCP" is the headline, not a leak.
-- 🚫 Only `internal/kafka/` may import `franz-go` — **CI-enforced**
-- 🚫 Only `internal/redis/` may import `go-redis` — **CI-enforced**
+- 🚫 Only `internal/kafka/` may import the franz-go client (`github.com/twmb/franz-go/pkg/kgo`) — **CI-enforced** (depguard rule `franz-go-kgo`)
+- 🚫 Only `internal/events/` may import the franz-go schema registry client (`github.com/twmb/franz-go/pkg/sr`) — **CI-enforced** (depguard rule `franz-go-sr`)
+- 🚫 Only `internal/redis/` may import `go-redis` — **CI-enforced** (depguard rule `go-redis`)
 
 ### Interface Placement
 
@@ -180,7 +181,7 @@ Constructor injection in `main.go` wires adapters to application services. No de
 
 ### Shared Packages
 
-`internal/domain/`, `internal/firestore/`, `internal/redis/`, `internal/auth/`, `internal/secrets/`, and `internal/observability/` are shared across services. These are infrastructure adapters and cross-cutting concerns that multiple services depend on. They live outside individual service directories to avoid duplication but remain in `internal/` to prevent external import. (The former `internal/dynamo/` was removed in the AWS→GCP migration. Its first successor, **`internal/firestore/`**, landed with M1.1 and holds the identity-tier client, documents and stores; the Cloud SQL successor arrives with Module 2.) The same SDK-isolation rule `internal/dynamo` had applies to every cloud SDK: **only `internal/firestore/` may import `cloud.google.com/go/firestore`**, and **only `internal/secrets/` may import `cloud.google.com/go/secretmanager`** — enforced by `make check-firestore-boundary` and `make check-secretmanager-boundary`, plus CI steps, rather than by review. Each new GCP SDK gets the same treatment when its package lands.
+`internal/domain/`, `internal/firestore/`, `internal/redis/`, `internal/auth/`, `internal/secrets/`, and `internal/observability/` are shared across services. These are infrastructure adapters and cross-cutting concerns that multiple services depend on. They live outside individual service directories to avoid duplication but remain in `internal/` to prevent external import. (The former `internal/dynamo/` was removed in the AWS→GCP migration. Its first successor, **`internal/firestore/`**, landed with M1.1 and holds the identity-tier client, documents and stores; the Cloud SQL successor arrives with Module 2.) The same SDK-isolation rule `internal/dynamo` had applies to every cloud SDK: **only `internal/firestore/` may import `cloud.google.com/go/firestore`**, and **only `internal/secrets/` may import `cloud.google.com/go/secretmanager`** — enforced by the depguard rules `firestore` and `secretmanager` in `.golangci.yml` (run by `make lint` and CI's Go Lint), rather than by review. Each new GCP SDK gets the same treatment when its package lands: a depguard rule in the same block.
 
 ### Domain Modeling (DDD Lite)
 
