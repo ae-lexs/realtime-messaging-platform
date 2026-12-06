@@ -176,9 +176,19 @@ govulncheck:
 branch-name-check:
 	@b="$${BRANCH:-$$(git rev-parse --abbrev-ref HEAD)}"; scripts/branch-name-check.sh "$$b"
 
+.PHONY: scan scan-staged
+
 ## Scan the full git history for secrets (gitleaks, .gitleaks.toml), as CI does
-secrets-scan:
+## (every check is a make target: ae-lexs/ai-software-factory#77, #114)
+scan:
 	scripts/gitleaks-scan.sh history
+
+## Scan the staged changes for secrets, as the pre-commit hook does
+scan-staged:
+	scripts/gitleaks-scan.sh staged
+
+## The same as make scan (the name ADR-014 and CONTRIBUTING have used)
+secrets-scan: scan
 
 ## Test the scan guards, the stale-hook check, inspect.sh's impersonation and the PR body, PR title, branch-name, assignee, govulncheck, claims and pin checks against fixtures, the temp-path lint rule (mktemp-check.test.sh), and every temp path under a failing temp command (tmp.test.sh) (host bash and git; those seven checks run their rules in Docker)
 script-test:
@@ -197,6 +207,7 @@ script-test:
 	scripts/tests/arch-check.test.sh
 	scripts/tests/pin-check.test.sh
 	scripts/tests/versions.test.sh
+	scripts/tests/check-entrypoints.test.sh
 
 # ============================================================================
 # Terraform (Docker-only per PR0-INV-1)
@@ -392,7 +403,8 @@ help:
 	@echo "  make ci-local         Run full CI pipeline locally"
 	@echo "  make ci-fast          Run fast CI (no Docker build)"
 	@echo "  make check-no-aws     Assert the GCP substrate boundary (ADR-021)"
-	@echo "  make secrets-scan     Scan the full git history for secrets (gitleaks)"
+	@echo "  make scan             Scan the full git history for secrets (gitleaks; also make secrets-scan)"
+	@echo "  make scan-staged      Scan the staged changes for secrets, as the pre-commit hook does"
 	@echo "  make adr-check        Check ADR amendments against main (as CI does)"
 	@echo "  make pr-body-check    Check a PR body against the template (BODY=<file> or PR=<n>; as CI does)"
 	@echo "  make pr-title-check   Check a PR title against the types and scopes (TITLE=, TITLE_FILE= or PR=; as CI does)"
