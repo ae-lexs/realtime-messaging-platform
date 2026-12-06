@@ -82,7 +82,12 @@ fi
 cat "${work}/arch-go.log"
 
 arch_rc="$(cat "${work}/rc")"
-rules="$(sed -n 's/^Total Rules:[[:space:]]*\([0-9][0-9]*\).*/\1/p' "${work}/arch-go.log" | head -n 1)"
+# Every tool call below names its own failure and exits 2 (#112 review F1, N1):
+# errexit alone would exit with the tool's status, and 1 means a broken rule.
+rules="$(sed -n 's/^Total Rules:[[:space:]]*\([0-9][0-9]*\).*/\1/p' "${work}/arch-go.log" | head -n 1)" || {
+  echo "arch-check: FAILED CLOSED, could not read arch-go's report (exit $?)" >&2
+  exit 2
+}
 if [[ -z "${rules}" ]]; then
   echo "arch-check: FAILED CLOSED, no 'Total Rules' line in arch-go's output" >&2
   exit 2
@@ -99,25 +104,43 @@ fi
 # first, in case arch-go colours its report.
 empty="$(sed $'s/\x1b\\[[0-9;]*m//g' "${work}/arch-go.log" | awk '
   /^\[(PASS|FAIL)\] - / {
-    if (n_rules > 0 && pkgs == 0) print pat
+    if (n_rules > 0 && pkgs == 0) { print "PAT " pat; n_empty++ }
     n_rules++; pkgs = 0; pat = $0
     if (match($0, /pattern \047[^\047]*\047/)) pat = substr($0, RSTART + 8, RLENGTH - 8)
     next
   }
   /^\tPackage \047/ { pkgs++ }
   END {
-    if (n_rules > 0 && pkgs == 0) print pat
-    print "RULES " n_rules
-  }')"
-rule_lines="$(sed -n 's/^RULES //p' <<<"${empty}")"
+    if (n_rules > 0 && pkgs == 0) { print "PAT " pat; n_empty++ }
+    print "RULES " (n_rules + 0)
+    print "EMPTY " (n_empty + 0)
+  }')" || {
+  echo "arch-check: FAILED CLOSED, could not read arch-go's report (exit $?)" >&2
+  exit 2
+}
+# awk decides; bash only reads its lines, so no other tool can fail here. A
+# missing or malformed RULES or EMPTY line is a refusal.
+rule_lines="" n_empty="" pats=""
+while IFS= read -r l; do
+  case "${l}" in
+    "RULES "*) rule_lines="${l#RULES }" ;;
+    "EMPTY "*) n_empty="${l#EMPTY }" ;;
+    "PAT "*) pats="${pats}${l#PAT }"$'\n' ;;
+  esac
+done <<<"${empty}"
+if [[ ! "${n_empty}" =~ ^[0-9]+$ ]]; then
+  echo "arch-check: FAILED CLOSED, could not count the rules matching no package in arch-go's report" >&2
+  exit 2
+fi
 if [[ "${rule_lines}" != "${rules}" ]]; then
   echo "arch-check: FAILED CLOSED, ${rule_lines:-0} rule line(s) in arch-go's report, but Total Rules is ${rules} (has arch-go's report format changed?)" >&2
   exit 2
 fi
-if grep -qv '^RULES ' <<<"${empty}"; then
+if [[ "${n_empty}" -ne 0 ]]; then
   while IFS= read -r p; do
+    [[ -n "${p}" ]] || continue
     echo "arch-check: FAILED CLOSED, the rule for ${p} matches no package (a misspelt pattern in arch-go.yml switches the rule off)" >&2
-  done < <(grep -v '^RULES ' <<<"${empty}")
+  done <<<"${pats}"
   exit 2
 fi
 case "${arch_rc}" in
