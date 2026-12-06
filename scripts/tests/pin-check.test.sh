@@ -37,6 +37,7 @@ expect "stable.txt is refused" stable 1 'docker/dev.Dockerfile:5: reads a floati
 expect "missing versions.env refuses" missing-versions 2 "FAILED CLOSED. can't read .*versions\.env"
 expect "versions.env with no entry refuses" empty-versions 2 'FAILED CLOSED. .*versions\.env: no NAME=value line'
 expect "versions.env line in another shape refuses" bad-versions 2 'FAILED CLOSED. .*versions\.env:4: not a NAME=value line'
+expect "a versions.env value that would run a command refuses" unsafe-versions 2 'FAILED CLOSED. .*versions\.env:2: not a NAME=value line'
 expect "missing docker/ refuses" no-docker 2 'FAILED CLOSED. .*docker: not a folder'
 expect "no workflow refuses" no-workflow 2 'FAILED CLOSED. .*workflows: no file to read'
 

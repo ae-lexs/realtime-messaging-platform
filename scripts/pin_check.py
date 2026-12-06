@@ -27,7 +27,9 @@ import re
 import sys
 from pathlib import Path
 
-ENTRY = re.compile(r"^([A-Z][A-Z0-9_]*)=(\S+)$")
+# A value is a version: no quote, space, `$` or backquote, so sourcing the file
+# (the Dockerfiles do) runs nothing but assignments.
+ENTRY = re.compile(r"^([A-Z][A-Z0-9_]*)=([A-Za-z0-9._+-]+)$")
 INSTALL = re.compile(r"\bgo\s+install\s+((?:-\S+\s+)*)(\S+)")
 PINNED = re.compile(r"@\$(?:\{([A-Z][A-Z0-9_]*)\}|([A-Z][A-Z0-9_]*))$")
 

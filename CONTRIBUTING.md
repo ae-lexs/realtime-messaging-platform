@@ -45,7 +45,7 @@ Before contributing, familiarize yourself with:
 
 ### Docker-Only Toolchain
 
-Every Makefile target delegates to a Docker container. The `toolbox` service (`docker/toolbox.Dockerfile`) contains Go 1.26, `golangci-lint`, `buf` and its protoc plugins, `arch-go`, `gcloud`, `kubectl` and Terraform. Only Terraform has a fixed version (`TERRAFORM_VERSION`): the Go tools are installed at `@latest` and `kubectl` at the stable release of the day the image is built, so a rebuild can change them (pinning them: #89). Delve and Air are in the service images (`docker/dev.Dockerfile`), also at `@latest`. The layer check doesn't use the toolbox's arch-go: `scripts/arch-check.sh` pins arch-go v1.7.0 (`ARCH_GO_VERSION`) and installs it on every run in a `golang:1.26-bookworm` container.
+Every Makefile target delegates to a Docker container. The `toolbox` service (`docker/toolbox.Dockerfile`) contains Go 1.26, `golangci-lint`, `buf` and its protoc plugins, `arch-go`, `gcloud`, `kubectl` and Terraform. Every Go tool and `kubectl` takes its version from [`versions.env`](versions.env), one line per tool; Terraform has its own `TERRAFORM_VERSION` (see [Tool versions](#tool-versions)). Delve and Air are in the service images (`docker/dev.Dockerfile`), from the same file. The layer check doesn't use the toolbox's arch-go: `scripts/arch-check.sh` installs `ARCH_GO_VERSION` from `versions.env` on every run in a `golang:1.26-bookworm` container.
 
 ```
 make lint            # golangci-lint inside Docker
@@ -565,13 +565,19 @@ A line in this file or in `docs/standards/*.md` that says a rule is "enforced", 
 - **Fails closed:** a missing or unreadable `Makefile`, workflow or doc, a `Makefile` with no target, a workflow folder with no workflow, or no `docs/standards/` folder, is exit 2.
 - The `claims-check` job is not a required check yet; an admin adds it after this lands.
 
+### Tool versions
+
+Every tool version lives in one file, [`versions.env`](versions.env) (#113): one `NAME=value` line per tool, where the value is only letters, digits and `. _ + -`. Both Dockerfiles copy it and source it in the `RUN` that installs; CI adds its lines to `$GITHUB_ENV` in each job that installs a tool, and the `buf-action` steps take `BUF_VERSION`; `scripts/govulncheck.sh` and `scripts/arch-check.sh` parse it with `scripts/lib/versions.sh`, never sourcing it. To upgrade a tool, change its line there and nowhere else.
+
+[`scripts/pin-check.sh`](scripts/pin-check.sh) (`make pin-check`, in `ci-local` and `ci-fast`, and a step of CI's `claims-check` job) reads `docker/` and `.github/workflows/` and fails on `@latest`, on `stable.txt`, and on a `go install` whose version is not a name from `versions.env`: a literal version is refused too. It fails closed on a missing, empty or malformed `versions.env` and on a missing folder. Its fixtures are in `scripts/tests/pin-check.test.sh` and `scripts/tests/versions.test.sh` (`make script-test`). Out of its scope: Go itself (`golang:1.26-*` images and `setup-go`), GitHub Action versions, gcloud (apt) and Terraform.
+
 ### govulncheck
 
 [govulncheck](https://pkg.go.dev/golang.org/x/vuln/cmd/govulncheck) reports the known vulnerabilities in the Go vulnerability database that RMP's code can reach. **A called vulnerability fails the check:** one where a call path runs from RMP code to the vulnerable function. A vulnerable module or package that is imported but never called is listed and doesn't fail, as govulncheck's own exit code does (#94, D2).
 
 **The `govulncheck` CI job enforces it** on every PR, on every push to `main`, and every Monday at 06:17 UTC, because a new advisory can arrive without a code change (#94, D4). Run it locally with `make govulncheck`. It scans a copy of the working tree, uncommitted changes included, and takes a few minutes on a cold cache; local runs keep a Docker volume, `rmp-govulncheck-go-cache` (`docker volume rm rmp-govulncheck-go-cache` frees it).
 
-The scan runs in a pinned image ([`scripts/govulncheck.sh`](scripts/govulncheck.sh), #94 D1): govulncheck v1.10.0, and buf and the protoc plugins at named versions, since `gen/` isn't committed and is generated first. Go is `1.26`, floating like the images RMP ships, because govulncheck judges the standard library by the Go that runs it. The rules are in [`scripts/govulncheck_check.py`](scripts/govulncheck_check.py); it reads `govulncheck -format json` and sets the exit code. Output it can't read fails closed.
+The scan runs in a pinned image ([`scripts/govulncheck.sh`](scripts/govulncheck.sh), #94 D1): govulncheck, buf and the protoc plugins at the versions in `versions.env` (#113), since `gen/` isn't committed and is generated first. Go is `1.26`, floating like the images RMP ships, because govulncheck judges the standard library by the Go that runs it. The rules are in [`scripts/govulncheck_check.py`](scripts/govulncheck_check.py); it reads `govulncheck -format json` and sets the exit code. Output it can't read fails closed.
 
 **To fix a finding,** upgrade the module to the fixed version the check prints (`go get MODULE@VERSION`, then `go mod tidy`, in the toolbox), as #100 did.
 

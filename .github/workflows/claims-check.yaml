@@ -31,7 +31,7 @@ jobs:
         run: make claims-check
 
       - name: Pin check refuses what it should (fixtures)
-        run: scripts/tests/pin-check.test.sh
+        run: scripts/tests/pin-check.test.sh && scripts/tests/versions.test.sh
 
       - name: Every tool install takes its version from versions.env
         run: make pin-check

@@ -196,6 +196,7 @@ script-test:
 	scripts/tests/claims-check.test.sh
 	scripts/tests/arch-check.test.sh
 	scripts/tests/pin-check.test.sh
+	scripts/tests/versions.test.sh
 
 # ============================================================================
 # Terraform (Docker-only per PR0-INV-1)
