@@ -29,3 +29,9 @@ jobs:
 
       - name: Every temp path fails closed (scripts/lib/tmp.sh, #105)
         run: scripts/tests/tmp.test.sh
+
+      - name: The temp-path lint rule refuses what it should (fixtures, #116)
+        run: scripts/tests/mktemp-check.test.sh
+
+      - name: No temp path outside the helper (make mktemp-check, #116)
+        run: make mktemp-check

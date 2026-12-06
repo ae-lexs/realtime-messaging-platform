@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# shared-from: ae-lexs/ai-software-factory@b93c3dffa5aaddaa6d94daec88c6dec17e59dd4b scripts/shared-drift-check.sh
+# shared-from: ae-lexs/ai-software-factory@668d37f2ded8c37d7f787db0271e00ab83fd72f3 scripts/shared-drift-check.sh
 # Shared scripts have one source, ae-lexs/ai-software-factory. A repo that uses
 # one keeps a copy with a header line naming the source commit and path:
 #   # shared-from: ae-lexs/ai-software-factory@<40-hex commit> <path>
