@@ -554,6 +554,7 @@ Every PR triggers the CI pipeline (ADR-014 §8.2). All stages must pass before m
 16. `assignee-check` — the PR has at least one assignee (separate workflow, reruns on assign and unassign; see [Assignees](#assignees)).
 17. `govulncheck` — RMP code calls no known vulnerability from the Go vulnerability database, unless a waiver allows it (separate workflow, also on every push to `main` and weekly; see [govulncheck](#govulncheck)).
 18. `shared-scripts` — the shared copies match their factory source at the commit they pin, and every temp path fails closed (`scripts/tests/tmp.test.sh`) (separate workflow; see [Shared scripts](#shared-scripts) and [Temp paths](#temp-paths)).
+19. `script-test` — every suite under `scripts/tests/` passes (`make script-test`), including those no other workflow runs: gitleaks-scan, hook-check, inspect and dashboard-check (separate workflow, also on every push to `main`; #52). Not a required check until an admin adds it.
 
 ### Enforcement claims
 
