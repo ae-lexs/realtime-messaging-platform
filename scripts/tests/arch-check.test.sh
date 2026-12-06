@@ -56,5 +56,26 @@ out="$(PATH="${T}/bin:${PATH}" STUB_NO_OUTPUT=1 "${HERE}/arch-check.sh" 2>&1)"; 
 if [[ ${rc} -eq 2 ]] && grep -qF "arch-go left no output" <<<"${out}"; then pass=$((pass+1)); s=PASS; else fail=$((fail+1)); s=FAIL; fi
 printf '%-4s %-58s want=2 got=%s\n' "${s}" "a container that left no output is refused" "${rc}"
 
+
+# A tool that errors is a refusal, never a pass (#112 review F1; K1, K3): a shim
+# for grep, awk or sed that exits 2, first on PATH beside the stub docker. A
+# rule matching no package must still be refused, and a clean report must not
+# pass when its parse failed.
+for tool in grep awk sed; do
+  mkdir -p "${T}/shim-${tool}"
+  printf '#!/usr/bin/env bash\necho "shim %s: forced error" >&2\nexit 2\n' "${tool}" >"${T}/shim-${tool}/${tool}"
+  chmod +x "${T}/shim-${tool}/${tool}"
+done
+run_shim() { # name tool expected-exit expected-text fixture
+  local name="$1" tool="$2" want="$3" text="$4"
+  out="$(PATH="${T}/shim-${tool}:${T}/bin:${PATH}" STUB_FIXTURE="$5" STUB_RC=0 "${HERE}/arch-check.sh" 2>&1)"; rc=$?
+  if [[ ${rc} -eq ${want} ]] && grep -qF -- "${text}" <<<"${out}"; then pass=$((pass+1)); s=PASS; else fail=$((fail+1)); s=FAIL; fi
+  printf '%-4s %-58s want=%s got=%s\n' "${s}" "${name}" "${want}" "${rc}"
+  [[ ${s} == PASS ]] || tail -5 <<<"${out}" | sed 's/^/       /'
+}
+run_shim "a failing grep can't hide a rule matching no package" grep 2 "'**.internal.evnets.**' matches no package" "${FX}/no-package.log"
+run_shim "a failing awk is refused, the error named"            awk  2 "arch-check: FAILED CLOSED, could not read arch-go's report (exit 2)" "${FX}/clean.log"
+run_shim "a failing sed is refused, the error named"            sed  2 "arch-check: FAILED CLOSED, could not read arch-go's report (exit 2)" "${FX}/clean.log"
+
 echo "arch-check: ${pass} passed, ${fail} failed"
 [[ ${fail} -eq 0 ]]
