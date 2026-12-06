@@ -29,3 +29,9 @@ jobs:
 
       - name: Every enforcement claim names a backticked CI job or make target
         run: make claims-check
+
+      - name: Pin check refuses what it should (fixtures)
+        run: scripts/tests/pin-check.test.sh
+
+      - name: Every tool install takes its version from versions.env
+        run: make pin-check

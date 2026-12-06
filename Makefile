@@ -2,7 +2,7 @@
 # All targets delegate to Docker containers per ADR-014 (PR0-INV-1).
 # No Go, buf, or lint tools are invoked directly on the host.
 
-.PHONY: all dev down logs lint fmt test adr-check test-integration proto proto-lint proto-breaking build docker ci-local ci-fast check-no-aws clean help hooks hook-check secrets-scan script-test pr-body-check pr-title-check branch-name-check assignee-check govulncheck claims-check mktemp-check \
+.PHONY: all dev down logs lint fmt test adr-check test-integration proto proto-lint proto-breaking build docker ci-local ci-fast check-no-aws clean help hooks hook-check secrets-scan script-test pr-body-check pr-title-check branch-name-check assignee-check govulncheck claims-check mktemp-check pin-check \
 	terraform-fmt terraform-fmt-fix terraform-validate terraform-lint terraform-security terraform-docs terraform-docs-check \
 	gcp-auth gcp-bootstrap-state deploy teardown schema-register schema-verify schema-test firestore-up firestore-test firestore-down \
 	auth-up auth-test auth-negative-control auth-flow auth-down
@@ -51,6 +51,10 @@ claims-check:
 ## Check that no shell file outside scripts/lib/tmp.sh names the temp command, and that every helper call is one plain call alone on its line, as CI's shared-scripts job does (#116; host bash, git and awk)
 mktemp-check:
 	scripts/mktemp-check.sh
+
+## Check that every tool install in docker/ and .github/workflows/ takes its version from versions.env (no @latest, no stable.txt), as CI's claims-check job does (#113)
+pin-check:
+	scripts/pin-check.sh
 
 ## Run all linters
 lint-all: lint lint-arch
@@ -114,11 +118,11 @@ docker:
 # ============================================================================
 
 ## Run full CI pipeline locally
-ci-local: secrets-scan check-no-aws claims-check mktemp-check proto-lint lint lint-arch test build docker
+ci-local: secrets-scan check-no-aws claims-check mktemp-check pin-check proto-lint lint lint-arch test build docker
 	@echo "✅ CI pipeline passed"
 
 ## Run CI pipeline without Docker build (faster)
-ci-fast: check-no-aws claims-check mktemp-check proto-lint lint lint-arch test
+ci-fast: check-no-aws claims-check mktemp-check pin-check proto-lint lint lint-arch test
 	@echo "✅ Fast CI passed"
 
 ## Gate: the substrate is GCP — no prior-substrate imports, calls or vocabulary outside docs/ (ADR-021)
@@ -176,7 +180,7 @@ branch-name-check:
 secrets-scan:
 	scripts/gitleaks-scan.sh history
 
-## Test the scan guards, the stale-hook check, inspect.sh's impersonation and the PR body, PR title, branch-name, assignee, govulncheck and claims checks against fixtures, the temp-path lint rule (mktemp-check.test.sh), and every temp path under a failing temp command (tmp.test.sh) (host bash and git; those six checks run their rules in Docker)
+## Test the scan guards, the stale-hook check, inspect.sh's impersonation and the PR body, PR title, branch-name, assignee, govulncheck, claims and pin checks against fixtures, the temp-path lint rule (mktemp-check.test.sh), and every temp path under a failing temp command (tmp.test.sh) (host bash and git; those seven checks run their rules in Docker)
 script-test:
 	scripts/tests/gitleaks-scan.test.sh
 	scripts/tests/hook-check.test.sh
@@ -191,6 +195,7 @@ script-test:
 	scripts/tests/mktemp-check.test.sh
 	scripts/tests/claims-check.test.sh
 	scripts/tests/arch-check.test.sh
+	scripts/tests/pin-check.test.sh
 
 # ============================================================================
 # Terraform (Docker-only per PR0-INV-1)
@@ -365,6 +370,7 @@ help:
 	@echo "  make lint-arch        Run the layer check (arch-go)"
 	@echo "  make claims-check     Check that every enforcement claim in the docs names a CI job or make target"
 	@echo "  make mktemp-check     Check that temp paths go only through scripts/lib/tmp.sh"
+	@echo "  make pin-check        Check that every tool install takes its version from versions.env"
 	@echo "  make lint-all         Run all linters"
 	@echo ""
 	@echo "Testing:"
