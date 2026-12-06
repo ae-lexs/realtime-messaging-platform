@@ -1,0 +1,31 @@
+# Claims check on every PR and every push to main (#89). Every line of
+# CONTRIBUTING.md and docs/standards/*.md that says a rule is "enforced",
+# "CI-enforced", "checked" or "blocking" must name a linter, script or CI job
+# that runs. Rules: scripts/claims_check.py; standard: CONTRIBUTING.md,
+# Enforcement claims.
+name: Claims Check
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  claims-check:
+    name: claims-check
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: The check refuses what it should (fixtures)
+        run: scripts/tests/claims-check.test.sh
+
+      - name: Every enforcement claim names a tool that runs
+        run: make claims-check

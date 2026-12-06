@@ -2,7 +2,7 @@
 # All targets delegate to Docker containers per ADR-014 (PR0-INV-1).
 # No Go, buf, or lint tools are invoked directly on the host.
 
-.PHONY: all dev down logs lint fmt test adr-check test-integration proto proto-lint proto-breaking build docker ci-local ci-fast check-no-aws clean help hooks hook-check secrets-scan script-test pr-body-check pr-title-check branch-name-check assignee-check govulncheck \
+.PHONY: all dev down logs lint fmt test adr-check test-integration proto proto-lint proto-breaking build docker ci-local ci-fast check-no-aws clean help hooks hook-check secrets-scan script-test pr-body-check pr-title-check branch-name-check assignee-check govulncheck claims-check \
 	terraform-fmt terraform-fmt-fix terraform-validate terraform-lint terraform-security terraform-docs terraform-docs-check \
 	gcp-auth gcp-bootstrap-state deploy teardown schema-register schema-verify schema-test firestore-up firestore-test firestore-down \
 	auth-up auth-test auth-negative-control auth-flow auth-down
@@ -43,6 +43,10 @@ fmt:
 ## Run the layer check: arch-go v1.7.0 (pinned in scripts/arch-check.sh) against arch-go.yml in a golang:1.26-bookworm container, as CI's Architecture job does (#87)
 lint-arch:
 	scripts/arch-check.sh
+
+## Check that every "enforced", "CI-enforced", "checked" or "blocking" line in CONTRIBUTING.md and docs/standards/ names a tool that runs, as CI's claims-check job does (#89)
+claims-check:
+	scripts/claims-check.sh
 
 ## Run all linters
 lint-all: lint lint-arch
@@ -106,11 +110,11 @@ docker:
 # ============================================================================
 
 ## Run full CI pipeline locally
-ci-local: secrets-scan check-no-aws proto-lint lint lint-arch test build docker
+ci-local: secrets-scan check-no-aws claims-check proto-lint lint lint-arch test build docker
 	@echo "✅ CI pipeline passed"
 
 ## Run CI pipeline without Docker build (faster)
-ci-fast: check-no-aws proto-lint lint lint-arch test
+ci-fast: check-no-aws claims-check proto-lint lint lint-arch test
 	@echo "✅ Fast CI passed"
 
 ## Gate: the substrate is GCP — no prior-substrate imports, calls or vocabulary outside docs/ (ADR-021)
@@ -168,7 +172,7 @@ branch-name-check:
 secrets-scan:
 	scripts/gitleaks-scan.sh history
 
-## Test the scan guards, the stale-hook check, inspect.sh's impersonation and the PR body, PR title, branch-name, assignee and govulncheck checks against fixtures, and every temp path under a failing temp command (tmp.test.sh) (host bash and git; those five checks run their rules in Docker)
+## Test the scan guards, the stale-hook check, inspect.sh's impersonation and the PR body, PR title, branch-name, assignee, govulncheck and claims checks against fixtures, and every temp path under a failing temp command (tmp.test.sh) (host bash and git; those six checks run their rules in Docker)
 script-test:
 	scripts/tests/gitleaks-scan.test.sh
 	scripts/tests/hook-check.test.sh
@@ -180,6 +184,7 @@ script-test:
 	scripts/tests/assignee-check.test.sh
 	scripts/tests/govulncheck.test.sh
 	scripts/tests/tmp.test.sh
+	scripts/tests/claims-check.test.sh
 
 # ============================================================================
 # Terraform (Docker-only per PR0-INV-1)
@@ -352,6 +357,7 @@ help:
 	@echo "  make lint             Run golangci-lint"
 	@echo "  make fmt              Run gofmt on all Go files"
 	@echo "  make lint-arch        Run the layer check (arch-go)"
+	@echo "  make claims-check     Check that every enforcement claim in the docs names a tool that runs"
 	@echo "  make lint-all         Run all linters"
 	@echo ""
 	@echo "Testing:"

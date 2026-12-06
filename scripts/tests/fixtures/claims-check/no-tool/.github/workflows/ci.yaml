@@ -1,0 +1,12 @@
+name: CI
+on:
+  pull_request:
+jobs:
+  lint:
+    name: Go Lint
+    runs-on: ubuntu-latest
+    steps:
+      - name: Lint
+        run: golangci-lint run ./...
+      - name: Guard
+        run: ./scripts/guard.sh

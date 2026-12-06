@@ -1,0 +1,8 @@
+linters:
+  default: none
+  enable:
+    - errcheck
+    - depguard
+formatters:
+  enable:
+    - gofmt
