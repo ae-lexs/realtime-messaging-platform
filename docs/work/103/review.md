@@ -7,8 +7,8 @@ created: 2026-12-06
 
 # Work item 103: review against the ticket
 
-**Spec source:** `docs/work/103/spec.md` and `docs/work/103/context.md` (spec template v0.1); issue #103 and Alexis's decision, https://github.com/ae-lexs/realtime-messaging-platform/issues/103#issuecomment-7459952754. **Diff:** PR #124, `main...ed51e235bacfafb18c5458c0fd0f1533140106f4`.
-**Reviewer:** Claude (fresh-context agent), 2026-12-06, context given: spec, context packet, issue and diff only; repo files at the PR head read to verify claims. **Attempt:** 1
+**Spec source:** `docs/work/103/spec.md` and `docs/work/103/context.md` (spec template v0.1); issue #103, Alexis's decision https://github.com/ae-lexs/realtime-messaging-platform/issues/103#issuecomment-7459952754 and review attempt 1's findings https://github.com/ae-lexs/realtime-messaging-platform/issues/103#issuecomment-7460093143. **Diff:** PR #124, `main...ec71ea85d0f0a2151bc4cf16f48d37434ddb8673`.
+**Reviewer:** Claude (fresh-context agent), 2026-12-06, context given: spec, context packet, issue and its comments, attempt 1's `review.md` and the diff; repo files at the PR head read to verify claims. **Attempt:** 2
 
 ## Step zero: grade the spec
 
@@ -18,16 +18,17 @@ created: 2026-12-06
 | Decision section: every concern cited or answered by Alexis; no needs-human-approval left | §7.3 content, the deferral sentence and "no follow-up issues" cite issuecomment-7459952754 (read with `gh api`; it says exactly that). Appetite decided by the agent, stated. None open. |
 | Definition of done: each item tagged and naming an artifact; Documents row present | Item 1 and row D, both pre-merge, both name `docs/adr/ADR-013.md`. |
 
-**Grade:** usable with the gaps below. The context packet's genealogy (§2) says "no image or infrastructure scanner in the repo"; it missed the trivy config scan of `terraform/` in `.github/workflows/ci.yaml`, and the Documents row missed `CONTRIBUTING.md`, whose govulncheck section points at #103 (F1, F2).
+**Grade:** usable. The gaps attempt 1 found are unchanged in the spec itself: the context packet's genealogy (§2) still says "no image or infrastructure scanner in the repo", and row D still names only ADR-013, not `CONTRIBUTING.md`. The PR covers both regardless (F1 and F2 of attempt 1 are resolved in the diff), so this is recorded as N2, not a blocker.
 
 ## Diff stat
 
-`git diff --stat origin/main...ed51e23`: 1 file, 18 insertions, 4 deletions. One commit, `ed51e23`.
+`git diff --stat origin/main...ec71ea8`: 3 files, 126 insertions, 5 deletions. Three commits: `ed51e23` (attempt 1's amendment), `d7ba852` (attempt 1's `review.md`), `ec71ea8` (attempt 2's fix: `CONTRIBUTING.md` 1 line, `docs/adr/ADR-013.md` 8 insertions, 6 deletions). Without `docs/work/`: 2 files, 21 insertions, 5 deletions.
 
 | Area | Files | Inside the predicted set? |
 |---|---|---|
 | ADR | `docs/adr/ADR-013.md` | yes |
-| Docs | `CONTRIBUTING.md` | not in the diff; its line 599 becomes false on merge (F2) |
+| Docs | `CONTRIBUTING.md` | yes, as attempt 1's F2 required (not yet in the spec's row D, N2) |
+| Work record | `docs/work/103/review.md` | yes (attempt 1's review; this file replaces it) |
 
 ## Red-first proof
 
@@ -39,35 +40,42 @@ created: 2026-12-06
 
 | Ticket claim | Where it holds | Result |
 |---|---|---|
-| §7.3 says govulncheck only, on the Go code, in CI | `docs/adr/ADR-013.md` §7.3, "What scans dependencies today (v1.1)" | holds |
-| Job named correctly | `.github/workflows/govulncheck.yaml`: job id `govulncheck`, name `govulncheck`, step `make govulncheck` | holds |
-| Triggers: every PR, every push to `main`, weekly | same file: `pull_request: branches: [main]`, `push: branches: [main]`, `schedule: cron '17 6 * * 1'` | holds (PRs targeting `main`, which is every PR in this repo) |
-| Waiver sentence: fails on a called known vulnerability unless a waiver for a finding with no tagged fix allows it | `scripts/govulncheck_check.py` docstring and lines 184-207 (tagged fix refused, expired and unused waivers fail); `CONTRIBUTING.md` "Waivers" | holds |
-| No Dependabot or Snyk config exists | no `.github/dependabot.yml`, no `.snyk`, no match for dependabot/snyk/renovate anywhere in `.github/`, `scripts/`, `Makefile` at the head | holds |
-| Dependabot, Snyk, ECR scanning, AWS Inspector no longer current claims; v1.0 table kept struck through (R6) | §7.3 table rows wrapped in `~~` | holds |
-| One sentence: container/image scanning (e.g. GCP Artifact Registry vulnerability scanning) considered and deferred, code only for now | §7.3, last paragraph | holds, verbatim to the decision |
-| No follow-up issues | Changelog v1.1 says none filed; issue #103 comments show none | holds |
-| "Nothing scans the container images or the infrastructure" (added by the diff, not in the decision) | `.github/workflows/ci.yaml:300-306`, job `Terraform Validate`: `aquasecurity/trivy-action` with `scan-type: 'config'`, `scan-ref: 'terraform/'`, `severity: 'HIGH,CRITICAL'`, `exit-code: '1'`; also `make terraform-security` | does not hold for the infrastructure half (F1) |
-| Header `Amended` line with v1.1; Changelog v1.1 (Reason, Evidence, Security change: yes) and v1.0 | `docs/adr/ADR-013.md` lines 5 and 1552-1557 | holds |
+| Header `Amended` line: v1.1, govulncheck only on Go code in CI; trivy IaC misconfiguration scan in `Terraform Validate`; four scanners struck; image scanning deferred; security change | `docs/adr/ADR-013.md` line 5; each part checked in the rows below | holds |
+| §7.3 opening: "None of the scanners in this table exists in this repo, and the substrate is GCP (ADR-021)" | no `.github/dependabot.yml`, no `.snyk`; no match for dependabot, snyk, renovate, ECR or Inspector scanning in `.github/`, `scripts/`, `Makefile`; `docs/adr/ADR-021.md` header (GCP substrate) | holds; attempt 1's N1 ("in this repo") applied |
+| Dependencies: govulncheck only, on the Go code; job `govulncheck` in `.github/workflows/govulncheck.yaml` runs `make govulncheck` on every PR, every push to `main` and weekly | `govulncheck.yaml`: job id and name `govulncheck`, step `make govulncheck`, `pull_request: branches: [main]`, `push: branches: [main]`, `cron: '17 6 * * 1'` | holds |
+| Fails on a called known vulnerability unless a waiver for a finding with no tagged fix allows it | `scripts/govulncheck_check.py`; `CONTRIBUTING.md` "Waivers" | holds |
+| "No other dependency scanner runs" | the 11 workflows in `.github/workflows/` and `Makefile`: trivy is the only other scanner and runs `config` only; gosec (golangci-lint) is static analysis of RMP's own code, gitleaks scans for secrets; neither scans dependencies | holds |
+| IaC: the `Terraform Validate` job in `ci.yaml` runs a trivy config scan of `terraform/` on PRs and pushes to `main` that change `terraform/`, failing on HIGH or CRITICAL | `.github/workflows/ci.yaml:258-306`: job `terraform`, name `Terraform Validate`; `on: pull_request/push branches [main]`; step `Run trivy security scan` (line 300) gated by `dorny/paths-filter` on `terraform/**`; `scan-type: 'config'`, `scan-ref: 'terraform/'`, `severity: 'HIGH,CRITICAL'`, `exit-code: '1'` | holds |
+| `make terraform-security` runs a trivy config scan of `terraform/` locally at the same threshold | `Makefile:231-233`: `$(TRIVY_IMAGE) config --severity HIGH,CRITICAL --exit-code 1 /terraform`, mounting `terraform/` | holds |
+| "It checks the Terraform code for misconfigurations; it is not a dependency scan" | `scan-type: 'config'` | holds |
+| Container images: not scanned; image scanning (e.g. GCP Artifact Registry vulnerability scanning) considered and deferred, code only for now | `ci.yaml` `docker` job builds with `push: false` and scans nothing; no image scanner anywhere; sentence matches the decision | holds; attempt 1's F1 resolved |
+| v1.0 table kept, struck through (R6) | §7.3 rows and the old bold label wrapped in `~~` | holds |
+| Changelog v1.1: content as above; "two of them AWS services" (ECR scanning, AWS Inspector); no follow-up issue filed; Reason, Evidence (decision URL, #94, missing configs, `ci.yaml` `Terraform Validate` step `Run trivy security scan`), Security change: yes; v1.0 Accepted 2026-01-31 | `docs/adr/ADR-013.md` lines 1554-1559; issue #103 comments show no follow-up filed; ADR `Date: 2026-01-31` | holds |
+| `CONTRIBUTING.md` govulncheck section: §7.3 (v1.1, #103) names govulncheck as the only dependency scanner, on the Go code; trivy scans Terraform for misconfigurations in CI's `Terraform Validate` job; container images not scanned (considered and deferred) | `CONTRIBUTING.md:599`, matching the amended §7.3 | holds; attempt 1's F2 resolved |
+| PR body: `govulncheck.yaml` is the only workflow scanning dependencies; trivy runs only in `ci.yaml`'s `Terraform Validate` job, `scan-type: 'config'` on `terraform/` | workflows at the head | holds |
+| PR body Trade-offs: images unscanned, only the Terraform code gets a misconfiguration scan | no hadolint, kubeconform, kube-linter, checkov, kics, tfsec or conftest in `.github/`, `scripts/`, `Makefile`, `docker/`, `k8s/` | holds |
+| PR body How Tested: `adr-amendment-check` passed; `make claims-check` 23 claims, 0 failing | re-run below, same output; `claims-check` is a `Makefile` target (line 48) | holds |
 
 ## Definition of done (pre-merge items)
 
 | # | Item | Evidence | Met? |
 |---|---|---|---|
-| 1 | §7.3 amended, v1.1, Changelog | diff of `docs/adr/ADR-013.md`; `scripts/adr-amendment-check.sh origin/main ed51e23`: `passed (1 ADR(s))`; CI `adr-amendment` pass (run 47667988437) | yes, except the sentence in F1 |
-| D | Documents: ADR-013 §7.3 | updated; one sentence contradicts `ci.yaml` (F1). `CONTRIBUTING.md:599` contradicts the amended ADR (F2) | no |
+| 1 | §7.3 amended, v1.1, Changelog | diff of `docs/adr/ADR-013.md`; `scripts/adr-amendment-check.sh origin/main HEAD`: `passed (1 ADR(s))`; CI `adr-amendment` pass (run 47669008468) | yes |
+| D | Documents: ADR-013 §7.3 (and `CONTRIBUTING.md`, which attempt 1 found it must match) | both updated; every sentence checked above against `govulncheck.yaml`, `ci.yaml`, `Makefile` | yes |
 
 ## Checks run
 
 | Check | Result |
 |---|---|
-| `scripts/adr-amendment-check.sh origin/main ed51e23` (R1-R6) | `ok docs/adr/ADR-013.md`, passed. Manual R1-R6 read: new row `\| v1.1 \| 2026-12-06 \|`; Reason, Evidence (URL, #94, #103), Security change: yes; v1.1 > v1.0; v1.1 in the `Amended` line; `(v1.1` markers in the body; every removed line reappears struck through. |
+| `scripts/adr-amendment-check.sh origin/main HEAD` (R1-R6) | `ok docs/adr/ADR-013.md`, passed. Manual read: new row `\| v1.1 \| 2026-12-06 \|`; Reason, Evidence (URL, #94, file references), Security change: yes; v1.1 > v1.0; v1.1 in the `Amended` line; `(v1.1` markers in the body; every removed line reappears struck through. |
 | `scripts/claims-check.sh` at the head | 23 claims, 0 failing |
-| `scripts/pr-body-check.sh` on the PR body | PASS, 2 `(no link: …)` escapes |
-| `public-artifact-check.sh` on the PR body, #103's body and both #103 comments | clean (17 patterns) |
-| Links in the ADR diff and the PR body (`curl -L`) | all 11 URLs HTTP 200; relative ADR links (`ADR-021.md`, `../../.github/workflows/govulncheck.yaml`, `../../CONTRIBUTING.md#govulncheck`) resolve to files at the head |
-| Anchors | `#73-dependency-security` (ADR-013 line 1252), `#changelog` (line 1552, the only one), `#govulncheck` (CONTRIBUTING line 574), `#issuecomment-7459952754` (exists via the API) |
-| CI `gh pr checks 124` | all 22 checks pass |
+| `scripts/pr-body-check.sh` on the PR body | PASS, 2 `(no link: …)` escapes (a local `claims-check` run; the local link check) |
+| `public-artifact-check.sh` on the PR body | clean (1 input, 17 patterns) |
+| `public-artifact-check.sh` on #103's body and its three comments | clean (4 inputs, 17 patterns) |
+| URLs in the diff and the PR body (`curl -L`) | all 13 distinct URLs HTTP 200 |
+| Relative links | from ADR-013: `ADR-021.md`, `../../.github/workflows/govulncheck.yaml`, `../../.github/workflows/ci.yaml#L300` (the `Run trivy security scan` step), `../../CONTRIBUTING.md#govulncheck`; from CONTRIBUTING: `docs/adr/ADR-013.md#73-dependency-security`; all files exist at the head |
+| Anchors | `#73-dependency-security` (ADR-013 line 1252), `#changelog` (line 1554, the only `## Changelog`), `#govulncheck` (CONTRIBUTING line 574), `#L300` (trivy step), `#issuecomment-7459952754` and `#issuecomment-7460093143` (exist via the API) |
+| CI `gh pr checks 124` | all 22 checks pass on `ec71ea8` |
 | K1-K5 (hooks-and-checks) | not applicable: no script, hook or make target changed |
 
 ## Lenses
@@ -75,31 +83,36 @@ created: 2026-12-06
 | Lens | Hit? | Where |
 |---|---|---|
 | L1 Generic equality on crypto key types | no | no code in the diff |
-| L2 A PR claim without a link to its source | no | every claim item links or carries a `(no link: …)` escape with a reason; one linked claim is inaccurate (F1, "Images and infrastructure stay unscanned") |
+| L2 A PR claim without a link to its source | no | every claim item links a SHA-pinned file, the decision, the F1/F2 comment, #94, #103 or the checks page, or carries a `(no link: …)` escape with a reason; each linked claim checked true above |
 
 ## Findings
 
 | # | Severity | Finding | Evidence | Disposition |
 |---|---|---|---|---|
-| F1 | important | §7.3 now states "Nothing scans the container images or the infrastructure." The infrastructure half is false: CI's `Terraform Validate` job runs a trivy config scan over `terraform/` that fails on HIGH or CRITICAL findings (and `make terraform-security` runs it locally). It is a misconfiguration scan, not a dependency scan, so "govulncheck only" for dependencies still holds, but the sentence as written misstates what runs in a security ADR, which is the spec's own rollback trigger. The sentence is also beyond the decision, which covers only container and image scanning. The PR body's trade-off "Images and infrastructure stay unscanned" repeats it. | `.github/workflows/ci.yaml:300-306`; `Makefile:230-233`; ADR-013 §7.3 at `ed51e23`; decision issuecomment-7459952754 | Back to execute: say that nothing scans the container images, and either drop "or the infrastructure" or say that the Terraform code gets a trivy misconfiguration scan in the `Terraform Validate` job, which is not a dependency scan. Mirror the change in the Changelog row if it is touched, and in the PR body's Trade-offs. |
-| F2 | important | `CONTRIBUTING.md:599` says "ADR-013 §7.3 still names Dependabot, Snyk, ECR scanning and AWS Inspector; #103 brings it up to date (#94, D6)." On merge that is false, and the amended §7.3 links straight to this section (`CONTRIBUTING.md#govulncheck`), so the two documents contradict each other. A document not updated. | `CONTRIBUTING.md:599` at `ed51e23`; ADR-013 §7.3 link | Back to execute: replace the sentence with one stating that ADR-013 §7.3 (v1.1, #103) names govulncheck as the only dependency scanner, or drop it. |
-| N1 | nice-to-have | §7.3 opens "None of the scanners in this table exists". Accurate, but the struck-through cells already show it, and with F1 in mind "in this repo" would make the scope plain. | ADR-013 line 1254 | Optional. |
+| N1 | nice-to-have | §7.3's new heading reads "What scans the project today (v1.1)" and lists three things (dependencies, IaC, images). Two other scanners run on every PR and are not listed: gitleaks (secrets, `.github/workflows/gitleaks.yaml`) and gosec via golangci-lint (`.golangci.yml`, static analysis of RMP code). No sentence is false, and the section is Dependency Security, but the heading reads as exhaustive. The spec's wording, "What scans dependencies today", or adding "(secret and static-analysis scanning are outside this section)", would scope it. | ADR-013 line 1262; `.github/workflows/gitleaks.yaml`; `.golangci.yml:23` | Optional. |
+| N2 | nice-to-have | The spec's row D and the context packet's §2 still reflect the pre-attempt-1 view (row D names only ADR-013; §2 says no infrastructure scanner exists). Attempt 1's fix column asked to add `CONTRIBUTING.md` to row D. The PR is correct; the work record is not. | `docs/work/103/spec.md` row D; `docs/work/103/context.md` §2 | Update the spec and context packet when the work record is next touched. |
+
+Attempt 1's findings: **F1** resolved (§7.3 no longer says nothing scans the infrastructure; it states the three required things, the trivy job named and linked to `ci.yaml#L300`). **F2** resolved (`CONTRIBUTING.md:599` matches the amended §7.3). **N1** applied ("in this repo").
 
 ## Raise the bar (not blocking)
 
 - ADR-013 still describes the AWS substrate outside §7.3 (out of scope per the spec and the PR's Trade-offs). A future pass could note in the header that ADR-021 supersedes its substrate assumptions.
+- The trivy step in `ci.yaml` (`trivy-action@v0.36.0`) and `make terraform-security` (`aquasec/trivy:0.59.1`) pin trivy separately, outside `versions.env`; the "same threshold" holds, the same scanner version is not guaranteed.
 
 ## Gate
 
 - [ ] `review.md` committed on the PR head
-- [ ] No open critical or important findings (F1, F2 open)
-- [ ] Every document in the definition of done updated and matching the code (F1)
+- [x] No open critical or important findings
+- [x] Every document in the definition of done updated and matching the code
+- [x] Public-artifact check passes on the PR body and #103's tracker comments
+- [x] ADR amendment check passes on the PR's diff
 - [ ] Head still green after this commit: pending
 
-**Verdict: FAIL.**
+**Verdict: PASS.**
 
 ## Changelog
 
 | Date | Change |
 |---|---|
 | 2026-12-06 | Review attempt 1 of PR #124 against #103, head `ed51e23`: FAIL on F1 (infrastructure scan claim contradicts the trivy config scan in CI) and F2 (CONTRIBUTING still says §7.3 names the four scanners). |
+| 2026-12-06 | Review attempt 2 of PR #124 against #103, head `ec71ea8`: PASS. F1, F2 resolved, attempt 1's N1 applied; two nice-to-haves (N1 heading scope, N2 spec row D and context §2 stale). |
