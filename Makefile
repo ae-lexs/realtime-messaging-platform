@@ -40,10 +40,9 @@ fmt:
 	docker compose run --rm toolbox \
 		golangci-lint fmt
 
-## Run architectural linting (go-arch-lint)
+## Run the layer check: arch-go v1.7.0 against arch-go.yml in a pinned image, as CI's Architecture job does (#87)
 lint-arch:
-	docker compose run --rm toolbox \
-		arch-go
+	scripts/arch-check.sh
 
 ## Run all linters
 lint-all: lint lint-arch
@@ -107,11 +106,11 @@ docker:
 # ============================================================================
 
 ## Run full CI pipeline locally
-ci-local: secrets-scan check-no-aws proto-lint lint test build docker
+ci-local: secrets-scan check-no-aws proto-lint lint lint-arch test build docker
 	@echo "✅ CI pipeline passed"
 
 ## Run CI pipeline without Docker build (faster)
-ci-fast: check-no-aws proto-lint lint test
+ci-fast: check-no-aws proto-lint lint lint-arch test
 	@echo "✅ Fast CI passed"
 
 ## Gate: the substrate is GCP — no prior-substrate imports, calls or vocabulary outside docs/ (ADR-021)
@@ -351,7 +350,7 @@ help:
 	@echo "Code Quality:"
 	@echo "  make lint             Run golangci-lint"
 	@echo "  make fmt              Run gofmt on all Go files"
-	@echo "  make lint-arch        Run architectural linting"
+	@echo "  make lint-arch        Run the layer check (arch-go)"
 	@echo "  make lint-all         Run all linters"
 	@echo ""
 	@echo "Testing:"
