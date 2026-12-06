@@ -25,6 +25,7 @@ linters:
     - noctx         # HTTP requests missing context (ADR-009)
     - contextcheck  # Non-inherited context breaks the call chain (ADR-009, ADR-012, ADR-018)
     - containedctx  # context.Context stored in a struct (ADR-018)
+    - depguard      # SDK isolation: each SDK only in its own package (CONTRIBUTING.md)
 
     # Strongly recommended
     - errname       # Error type naming conventions
@@ -41,6 +42,37 @@ linters:
     - gocognit      # Cognitive complexity
 
   settings:
+    depguard:
+      # SDK isolation (CONTRIBUTING.md §Dependency Rule and §Shared Packages):
+      # each SDK may be imported only by its own package, test files included.
+      # deny matches by import-path prefix; files take globs, "!" excludes.
+      rules:
+        go-redis:
+          files: ["$all", "!**/internal/redis/**"]
+          deny:
+            - pkg: github.com/redis/go-redis
+              desc: "only internal/redis/ may import go-redis (CONTRIBUTING.md §Dependency Rule)"
+        franz-go-kgo:
+          files: ["$all", "!**/internal/kafka/**"]
+          deny:
+            - pkg: github.com/twmb/franz-go/pkg/kgo
+              desc: "only internal/kafka/ may import the franz-go client (CONTRIBUTING.md §Dependency Rule)"
+        franz-go-sr:
+          files: ["$all", "!**/internal/events/**"]
+          deny:
+            - pkg: github.com/twmb/franz-go/pkg/sr
+              desc: "only internal/events/ may import the franz-go schema registry client (CONTRIBUTING.md §Dependency Rule)"
+        firestore:
+          files: ["$all", "!**/internal/firestore/**"]
+          deny:
+            - pkg: cloud.google.com/go/firestore
+              desc: "only internal/firestore/ may import the Firestore SDK (CONTRIBUTING.md §Shared Packages)"
+        secretmanager:
+          files: ["$all", "!**/internal/secrets/**"]
+          deny:
+            - pkg: cloud.google.com/go/secretmanager
+              desc: "only internal/secrets/ may import the Secret Manager SDK (CONTRIBUTING.md §Shared Packages)"
+
     gocyclo:
       min-complexity: 16  # Per CONTRIBUTING.md; error mappers legitimately have 16 cases
 
