@@ -12,13 +12,12 @@
 # built below from that GO-2026-5932 finding, with a call frame added.
 # Usage: scripts/tests/govulncheck.test.sh (run by `make script-test` and the govulncheck CI job)
 set -uo pipefail
+# shellcheck source=scripts/lib/tmp.sh
+. "${BASH_SOURCE%/*}/../lib/tmp.sh" || exit 2
 
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)"
 FX="${HERE}/tests/fixtures/govulncheck"
-# The temp folder is made on its own line and checked before the trap (#94 review F2).
-T="$(mktemp -d)" || { echo "govulncheck.test: cannot create a temp folder" >&2; exit 2; }
-[[ -n "${T}" && -d "${T}" ]] || { echo "govulncheck.test: cannot create a temp folder" >&2; exit 2; }
-T="$(cd "${T}" && pwd -P)" || { echo "govulncheck.test: cannot resolve the temp folder" >&2; exit 2; }
+tmp_dir T
 trap 'rm -rf "${T}"' EXIT
 
 pass=0; fail=0
@@ -107,16 +106,17 @@ check "a finding without a trace fails closed"        2 "trace" "$(scan "${CONFI
 check "scan output file missing fails closed"         2 "usage" "${T}/nope-scan.json" "${NONE}"
 
 # A temp folder that can't be made stops the script before any cleanup (#94
-# review F2, K3): run from a sentinel folder with a mktemp that always fails;
-# the script exits 2 and the sentinel is still there.
+# review F2, K3; #105): run from a sentinel folder with a temp command that
+# always fails; the script exits 2, the helper says it failed closed, and the
+# sentinel is still there. The command's name is built: only the helper names it.
 if ! { mkdir -p "${T}/shim" "${T}/sentinel" && touch "${T}/sentinel/keep" \
-  && printf '#!/bin/sh\nexit 1\n' >"${T}/shim/mktemp" && chmod +x "${T}/shim/mktemp"; }; then
-  echo "govulncheck.test: cannot set up the failing-mktemp case" >&2; exit 2
+  && printf '#!/bin/sh\nexit 1\n' >"${T}/shim/mk""temp" && chmod +x "${T}/shim/mk""temp"; }; then
+  echo "govulncheck.test: cannot set up the failing temp-command case" >&2; exit 2
 fi
 out="$(cd "${T}/sentinel" && PATH="${T}/shim:${PATH}" GOVULNCHECK_WAIVERS="${NONE}" \
   "${HERE}/govulncheck.sh" "${FX}/9e25bd4-0-called.json" 2>&1)"; rc=$?
-[[ ${rc} -eq 2 && -f "${T}/sentinel/keep" ]] && grep -qF "temp folder" <<<"${out}" && r=ok || r="rc=${rc}, sentinel $([[ -f "${T}/sentinel/keep" ]] && echo kept || echo REMOVED)"
-record "mktemp fails: exit 2, the current folder kept (want 2)" "${r}" "${out}"
+[[ ${rc} -eq 2 && -f "${T}/sentinel/keep" ]] && grep -qF "tmp: FAILED CLOSED" <<<"${out}" && r=ok || r="rc=${rc}, sentinel $([[ -f "${T}/sentinel/keep" ]] && echo kept || echo REMOVED)"
+record "temp command fails: exit 2, the current folder kept (want 2)" "${r}" "${out}"
 
 out="$(GOVULNCHECK_WAIVERS="${NONE}" "${HERE}/govulncheck.sh" a b 2>&1)"; rc=$?
 [[ ${rc} -eq 2 ]] && grep -qF "usage" <<<"${out}" && r=ok || r="rc=${rc}"; record "two arguments (want 2)" "${r}" "${out}"

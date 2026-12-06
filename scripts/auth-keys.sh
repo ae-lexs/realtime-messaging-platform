@@ -15,6 +15,8 @@
 # Usage:
 #   PROJECT_ID=my-project [KEY_ID=primary] scripts/auth-keys.sh
 set -euo pipefail
+# shellcheck source=scripts/lib/tmp.sh
+. "${BASH_SOURCE%/*}/lib/tmp.sh" || exit 2
 
 : "${PROJECT_ID:?set PROJECT_ID}"
 KEY_ID="${KEY_ID:-primary}"
@@ -51,8 +53,8 @@ echo "==> auth secrets in ${PROJECT_ID} (key ID: ${KEY_ID})"
 if has_version "${SIGNING_SECRET}"; then
   echo "    ${SIGNING_SECRET} already has a version — leaving the key pair alone"
 else
-  PRIVATE_KEY_FILE="$(mktemp)"
-  PUBLIC_KEY_FILE="$(mktemp)"
+  tmp_file PRIVATE_KEY_FILE
+  tmp_file PUBLIC_KEY_FILE
 
   # Shred on every exit path, including failure. macOS has no shred, so
   # overwrite before unlinking.

@@ -150,9 +150,17 @@ target() { # file -- command...
   else bad "${file#"${HERE}/"} (rc=${rc}, sentinel: $(entries "${s}")): $(tail -n 2 "${T}/log-${n}" | tr '\n' ' ')"; fi
 }
 S="${HERE}"
-# adr-amendment-check reaches its temp folder only when a .md changed under ADR_DIR in the range.
-GD="$(git -C "${HERE}" rev-parse --absolute-git-dir)"; C="$(git -C "${HERE}" log -1 --format=%H -- ":(top)docs/adr")"
-target "${S}/adr-amendment-check.sh" -- env GIT_DIR="${GD}" "${S}/adr-amendment-check.sh" "${C}^" "${C}"
+# adr-amendment-check reaches its temp folder only when a .md changed under
+# docs/adr in the range: a fixture repo with one such commit, so a shallow CI
+# checkout works too.
+A="${T}/adr-repo"
+if ! { git init -q "${A}" && mkdir -p "${A}/docs/adr" \
+  && git -C "${A}" -c user.name=t -c user.email=t@example.invalid commit -q --allow-empty -m base \
+  && echo "# ADR" >"${A}/docs/adr/ADR-001.md" && git -C "${A}" add docs/adr \
+  && git -C "${A}" -c user.name=t -c user.email=t@example.invalid commit -q -m adr; }; then
+  echo "tmp.test: cannot set up the ADR fixture repo" >&2; exit 2
+fi
+target "${S}/adr-amendment-check.sh" -- env GIT_DIR="${A}/.git" "${S}/adr-amendment-check.sh" HEAD^ HEAD
 target "${S}/arch-check.sh"          -- "${S}/arch-check.sh"
 target "${S}/assignee-check.sh"      -- "${S}/assignee-check.sh" "${T}/in/assignees"
 target "${S}/auth-keys.sh"           -- env PROJECT_ID=tmp-test "${S}/auth-keys.sh"
@@ -171,7 +179,10 @@ done
 
 # Exactly one target per migrated file: every tracked file under scripts/ that
 # sources the helper, except this suite.
-want="$(git -C "${HERE}/.." ls-files -- scripts | grep -v -e '^scripts/tests/tmp.test.sh$' \
+# A listing that fails is a refusal, never zero files (K1).
+files="$(git -C "${HERE}/.." ls-files -- scripts)" && [[ -n "${files}" ]] \
+  || { echo "tmp.test: cannot list the tracked files under scripts/" >&2; exit 2; }
+want="$(grep -v -e '^scripts/tests/tmp.test.sh$' <<<"${files}" \
   | while IFS= read -r f; do grep -qE '^\. "\$\{BASH_SOURCE%/\*\}/(\.\./)?lib/tmp\.sh" \|\| exit 2([[:space:]]+#.*)?$' "${HERE}/../${f}" && echo "${f}"; done | wc -l | tr -d ' ')"
 if [[ ${n} -eq ${want} ]]; then ok; else bad "ran ${n} targets; the files that source the helper are ${want}"; fi
 

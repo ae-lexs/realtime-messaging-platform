@@ -3,11 +3,14 @@
 # Types table. Each case is a branch name the check must pass or fail.
 # Usage: scripts/tests/branch-name-check.test.sh (run by `make script-test` and the branch-name-check CI job)
 set -uo pipefail
+# shellcheck source=scripts/lib/tmp.sh
+. "${BASH_SOURCE%/*}/../lib/tmp.sh" || exit 2
 
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)"
 ROOT="$(cd "${HERE}/.." && pwd -P)"
 FX="${HERE}/tests/fixtures/branch-name"
-T="$(cd "$(mktemp -d)" && pwd -P)"; trap 'rm -rf "${T}"' EXIT
+tmp_dir T
+trap 'rm -rf "${T}"' EXIT
 
 pass=0; fail=0
 record() { # name ok output

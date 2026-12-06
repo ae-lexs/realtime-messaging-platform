@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# shared-from: ae-lexs/ai-software-factory@3aa2d0b35e4cdf1872aaed7994200d9063d2c3c6 scripts/tests/gitleaks-scan.test.sh
+# shared-from: ae-lexs/ai-software-factory@b93c3dffa5aaddaa6d94daec88c6dec17e59dd4b scripts/tests/gitleaks-scan.test.sh
 # Tests for the guards in scripts/gitleaks-scan.sh history (make scan and CI).
 # A stub `docker` on PATH stands in for the gitleaks container and prints the
 # log line each case needs, so the guards are tested without a real scan.
@@ -8,7 +8,10 @@
 set -uo pipefail
 
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)"
-T="$(mktemp -d)"; trap 'rm -rf "${T}"' EXIT
+# shellcheck source=scripts/lib/tmp.sh  # followed with -x (make lint)
+. "${BASH_SOURCE%/*}/../lib/tmp.sh" || exit 2
+tmp_dir T
+trap 'rm -rf "${T}"' EXIT
 
 # The stub: prints $STUB_OUT, exits $STUB_RC (as `docker run gitleaks` would).
 mkdir -p "${T}/bin"

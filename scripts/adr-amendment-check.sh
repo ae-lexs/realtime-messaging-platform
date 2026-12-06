@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# shared-from: ae-lexs/ai-software-factory@3aa2d0b35e4cdf1872aaed7994200d9063d2c3c6 scripts/adr-amendment-check.sh
+# shared-from: ae-lexs/ai-software-factory@b93c3dffa5aaddaa6d94daec88c6dec17e59dd4b scripts/adr-amendment-check.sh
 # ADR amendment check (standards/adr-amendments.md). Fails when a change edits
 # an ADR's decision text without a dated, versioned amendment entry that states
 # its reason, evidence and security flag, and keeps the original text visible.
@@ -12,6 +12,8 @@
 # git runs on the host; the rules run in a pinned uv container
 # (scripts/adr_amendment_check.py, standard library only).
 set -euo pipefail
+# shellcheck source=scripts/lib/tmp.sh  # followed with -x (make lint)
+. "${BASH_SOURCE%/*}/lib/tmp.sh" || exit 2
 
 UV_IMAGE="ghcr.io/astral-sh/uv:0.9.5-python3.12-alpine"
 BASE="${1:-origin/main}"
@@ -30,7 +32,8 @@ if [[ ${#files[@]} -eq 0 ]]; then
   exit 0
 fi
 
-work="$(cd "$(mktemp -d)" && pwd -P)"   # resolved, so Docker can mount it (macOS /var -> /private/var)
+work=""
+tmp_dir work   # resolved, so Docker can mount it (macOS /var -> /private/var)
 trap 'rm -rf "${work}"' EXIT
 for f in "${files[@]}"; do
   mkdir -p "${work}/base/$(dirname "$f")" "${work}/head/$(dirname "$f")"

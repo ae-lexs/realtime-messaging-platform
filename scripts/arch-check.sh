@@ -25,6 +25,8 @@
 # misspelt package pattern: that rule still counts, matches no package and
 # passes (#87 review attempt 2; tracked in #112).
 set -euo pipefail
+# shellcheck source=scripts/lib/tmp.sh
+. "${BASH_SOURCE%/*}/lib/tmp.sh" || exit 2
 
 GO_IMAGE="golang:1.26-bookworm"
 ARCH_GO_VERSION="v1.7.0"
@@ -46,10 +48,8 @@ if [[ ! -f "${ROOT}/arch-go.yml" ]]; then
 fi
 
 # One resolved directory, so Docker can mount it (macOS /var -> /private/var).
-# Made on its own line, each step checked, the trap set only after (factory#68).
-work="$(mktemp -d)" || { echo "arch-check: FAILED CLOSED, cannot create a temp folder" >&2; exit 2; }
-[[ -n "${work}" && -d "${work}" ]] || { echo "arch-check: FAILED CLOSED, cannot create a temp folder" >&2; exit 2; }
-work="$(cd "${work}" && pwd -P)" || { echo "arch-check: FAILED CLOSED, cannot resolve the temp folder" >&2; exit 2; }
+# The helper fails closed when it cannot make one (scripts/lib/tmp.sh, #105).
+tmp_dir work
 trap 'rm -rf "${work}"' EXIT
 
 echo "arch-check: arch-go ${ARCH_GO_VERSION} in ${GO_IMAGE}" >&2

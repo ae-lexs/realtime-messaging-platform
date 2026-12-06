@@ -24,6 +24,8 @@
 # Exit 0: pass. Exit 1: an unwaived called vulnerability or a bad waiver.
 # Exit 2: usage, unreadable input, or a step that could not run.
 set -euo pipefail
+# shellcheck source=scripts/lib/tmp.sh
+. "${BASH_SOURCE%/*}/lib/tmp.sh" || exit 2
 
 GO_IMAGE="golang:1.26-bookworm"
 UV_IMAGE="ghcr.io/astral-sh/uv:0.9.5-python3.12-alpine"
@@ -48,12 +50,9 @@ if [[ ! -f "${WAIVERS}" ]]; then
 fi
 
 # One resolved directory, so Docker can mount it (macOS /var -> /private/var).
-# Made on its own line, each step checked, and the trap set only after: a failed
-# mktemp nested in cd's arguments makes bash 3.2 run cd "" (a no-op), and the
-# trap would then remove the current folder (#94 review F2; factory#68).
-work="$(mktemp -d)" || { echo "govulncheck: FAILED CLOSED, cannot create a temp folder" >&2; exit 2; }
-[[ -n "${work}" && -d "${work}" ]] || { echo "govulncheck: FAILED CLOSED, cannot create a temp folder" >&2; exit 2; }
-work="$(cd "${work}" && pwd -P)" || { echo "govulncheck: FAILED CLOSED, cannot resolve the temp folder" >&2; exit 2; }
+# The helper fails closed when it cannot make one, so the trap never removes
+# a folder it did not create (scripts/lib/tmp.sh; #94 review F2, #105).
+tmp_dir work
 trap 'rm -rf "${work}"' EXIT
 cp "${WAIVERS}" "${work}/waivers.json" || { echo "govulncheck: cannot copy ${WAIVERS}" >&2; exit 2; }
 

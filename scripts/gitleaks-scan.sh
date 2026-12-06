@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# shared-from: ae-lexs/ai-software-factory@3aa2d0b35e4cdf1872aaed7994200d9063d2c3c6 scripts/gitleaks-scan.sh
+# shared-from: ae-lexs/ai-software-factory@b93c3dffa5aaddaa6d94daec88c6dec17e59dd4b scripts/gitleaks-scan.sh
 # Scan for secrets with gitleaks in Docker. Nothing is installed on the host.
 #
 # Usage: scripts/gitleaks-scan.sh staged    (the pre-commit hook)
@@ -20,6 +20,8 @@
 # CI runs this script (`history`), so the server-side backstop has the same
 # guards as `make scan`. Tests: scripts/tests/gitleaks-scan.test.sh.
 set -euo pipefail
+# shellcheck source=scripts/lib/tmp.sh  # followed with -x (make lint)
+. "${BASH_SOURCE%/*}/lib/tmp.sh" || exit 2
 
 GITLEAKS_IMAGE="ghcr.io/gitleaks/gitleaks:v8.28.0"
 MODE="${1:?usage: gitleaks-scan.sh staged|history}"
@@ -58,7 +60,8 @@ if [[ "${MODE}" == history && "$(git rev-parse --is-shallow-repository)" == true
   exit 1
 fi
 
-log="$(mktemp)"
+log=""
+tmp_file log
 trap 'rm -f "${log}"' EXIT
 
 set +e
