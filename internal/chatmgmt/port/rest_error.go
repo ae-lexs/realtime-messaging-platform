@@ -13,6 +13,7 @@ import (
 	"google.golang.org/grpc/status"
 
 	"github.com/aelexs/realtime-messaging-platform/internal/errmap"
+	"github.com/aelexs/realtime-messaging-platform/internal/requestid"
 )
 
 // restErrorHandler writes REST error bodies (#44 T2, ADR-006 §1.5).
@@ -31,15 +32,21 @@ func restErrorHandler(envelope bool) runtime.ErrorHandlerFunc {
 	return func(ctx context.Context, mux *runtime.ServeMux, marshaler runtime.Marshaler,
 		w http.ResponseWriter, r *http.Request, err error,
 	) {
-		runtime.DefaultHTTPErrorHandler(ctx, mux, envelopeMarshaler{Marshaler: marshaler, env: envelopeFor(err)}, w, r, err)
+		env := envelopeFor(err)
+		// The ID the HTTP middleware assigned and echoed in X-Request-ID
+		// (internal/server, #78); ctx derives from the request context. Absent
+		// only when the mux runs without the middleware.
+		env.RequestID, _ = requestid.FromContext(ctx)
+		runtime.DefaultHTTPErrorHandler(ctx, mux, envelopeMarshaler{Marshaler: marshaler, env: env}, w, r, err)
 	}
 }
 
 // restError is ADR-006 §1.5's `error` object as the expand step writes it:
-// code and message, no details or request_id yet (D4 a; request_id is #78).
+// code and message (D4 a) and the request ID (#78 D4); no details yet.
 type restError struct {
-	Code    string `json:"code"`
-	Message string `json:"message"`
+	Code      string `json:"code"`
+	Message   string `json:"message"`
+	RequestID string `json:"request_id,omitempty"`
 }
 
 // envelopeFor names err. A domain error that errmap mapped (it unwraps from
