@@ -88,6 +88,23 @@ func TestRequestID(t *testing.T) {
 		})
 	}
 
+	// Values of exactly the canonical length that are not UUIDs (#78 review
+	// attempt 1, F1). The cases above are all stopped by the length check;
+	// these pass it, so only the uuid.Parse check can replace them. The length
+	// is asserted so a case that drifts off 36 characters fails here instead of
+	// silently testing the length check again.
+	for name, v := range map[string]string{
+		"36 chars, not hex":              "zzzzzzzz-zzzz-zzzz-zzzz-zzzzzzzzzzzz",
+		"36 chars, dashes misplaced":     "550e8400e-29b-41d4-a716-446655440000",
+		"36 chars, header-hostile bytes": "550e8400-e29b-41d4-a716-4466554;x, 0",
+	} {
+		t.Run("replaced: "+name, func(t *testing.T) {
+			require.Len(t, v, canonicalUUIDLen, "the case must pass the length check to reach uuid.Parse")
+			rec, seen := serve(t, &v, http.StatusOK)
+			assertGenerated(t, rec, seen, v)
+		})
+	}
+
 	t.Run("on an error response", func(t *testing.T) {
 		rec, seen := serve(t, nil, http.StatusInternalServerError)
 		assertGenerated(t, rec, seen, "")
