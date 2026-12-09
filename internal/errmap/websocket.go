@@ -61,6 +61,15 @@ var wsMappings = []struct {
 	{domain.ErrAlreadyExists, CloseAlreadyExists, "already_exists"},
 	{domain.ErrDuplicateMessage, CloseAlreadyExists, "duplicate_message"},
 
+	// Chat lifecycle (ADR-006 §4) and Idempotency-Key (ADR-006 §10.2) (#80).
+	// No WebSocket path raises them yet; mapped so one never reports a request
+	// the client should not repeat as 1011 internal_error. The reasons are the
+	// REST codes.
+	{domain.ErrInvalidOperation, CloseInvalidMessage, "invalid_operation"},
+	{domain.ErrChatFull, CloseInvalidMessage, "chat_full"},
+	{domain.ErrAlreadyMember, CloseAlreadyExists, "already_a_member"},
+	{domain.ErrIdempotencyKeyReused, CloseAlreadyExists, "idempotency_key_reused"},
+
 	// Validation errors
 	{domain.ErrInvalidInput, CloseInvalidMessage, "invalid_message"},
 	{domain.ErrEmptyID, CloseInvalidMessage, "invalid_message"},
