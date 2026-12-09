@@ -50,7 +50,7 @@ The one table of error names. For each domain error it gives what every wire ret
 **Notes on rows:**
 
 - `ErrDuplicateMessage` is a deduplication signal, not a failure (`internal/domain/errors.go`): HTTP 200 with the original message.
-- `ErrInvalidOperation`, `ErrChatFull`, `ErrAlreadyMember` and `ErrIdempotencyKeyReused` come from chat-management operations, which today are REST and gRPC only: no WebSocket path raises them yet. Their WebSocket mappings exist (#80) so that a future path never reports them as `1011 internal_error`; the codes follow the others, 4000 + (HTTP status - 400), and the reasons are the REST codes in snake case.
+- `ErrInvalidOperation`, `ErrChatFull`, `ErrAlreadyMember` and `ErrIdempotencyKeyReused` come from chat-management operations, which today are REST and gRPC only: no WebSocket path raises them yet. Their WebSocket mappings exist (#80) so that a future path never reports them as `1011 internal_error`; the reasons are the REST codes in snake case.
 - `(any other error)` is the fallback of all three mappers. Internal detail never reaches a client.
 
 ## Domain errors never mapped on their own

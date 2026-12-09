@@ -42,8 +42,8 @@ func TestToWebSocketClose(t *testing.T) {
 		{"ErrNotFound", domain.ErrNotFound, errmap.CloseNotFound, "not_found"},
 		{"ErrAlreadyExists", domain.ErrAlreadyExists, errmap.CloseAlreadyExists, "already_exists"},
 
-		// Chat lifecycle and Idempotency-Key (#80): 4000 + (HTTP status - 400),
-		// reasons from the catalogue's REST codes, never 1011 internal_error.
+		// Chat lifecycle and Idempotency-Key (#80): reasons from the catalogue's
+		// REST codes, never 1011 internal_error.
 		{"ErrInvalidOperation", domain.ErrInvalidOperation, errmap.CloseInvalidMessage, "invalid_operation"},
 		{"ErrChatFull", domain.ErrChatFull, errmap.CloseInvalidMessage, "chat_full"},
 		{"ErrAlreadyMember", domain.ErrAlreadyMember, errmap.CloseAlreadyExists, "already_a_member"},
