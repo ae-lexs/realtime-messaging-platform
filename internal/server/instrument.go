@@ -34,6 +34,13 @@ func grpcServerOptions(mp metric.MeterProvider) []grpc.ServerOption {
 	}
 }
 
+// httpHandler is every service's HTTP handler chain: the request ID outermost
+// (ADR-006 §1.4, #78), so every response carries X-Request-ID, then the
+// request metrics.
+func httpHandler(h http.Handler, mp metric.MeterProvider, serverName string) http.Handler {
+	return withRequestID(instrumentHTTP(h, mp, serverName))
+}
+
 // instrumentHTTP wraps the service's HTTP mux so every request except the
 // /healthz probe records http.server.request.duration into mp. Probes are
 // excluded because they are the kubelet's polling, not traffic.

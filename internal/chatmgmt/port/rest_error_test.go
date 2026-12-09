@@ -16,6 +16,7 @@ import (
 	messagingv1 "github.com/aelexs/realtime-messaging-platform/gen/messaging/v1"
 	"github.com/aelexs/realtime-messaging-platform/internal/domain"
 	"github.com/aelexs/realtime-messaging-platform/internal/errmap"
+	"github.com/aelexs/realtime-messaging-platform/internal/requestid"
 )
 
 // failingChatServer answers GetChat with err, converted the way every port
@@ -114,9 +115,42 @@ func TestRESTErrorBody(t *testing.T) {
 				require.True(t, ok, "body has an error object: %s", rec.Body.String())
 				assert.Equal(t, tc.code, envelope["code"])
 				assert.Equal(t, tc.desc, envelope["message"])
-				assert.Len(t, envelope, 2, "error carries code and message only (D4 a)")
+				assert.Len(t, envelope, 2, "error carries code and message; request_id only when the request has one (#78)")
 			})
 		}
+	})
+
+	t.Run("flag_on_request_id", func(t *testing.T) {
+		// #78 D4: with the flag on, error carries the request's ID, the one the
+		// HTTP middleware put in the context and echoed in X-Request-ID.
+		const id = "550e8400-e29b-41d4-a716-446655440000"
+		mux := runtime.NewServeMux(ServeMuxOptions(true)...)
+		require.NoError(t, messagingv1.RegisterChatMgmtServiceHandlerServer(
+			context.Background(), mux, &failingChatServer{err: domain.ErrNotMember}))
+		req := httptest.NewRequestWithContext(requestid.NewContext(context.Background(), id),
+			http.MethodGet, "/v1/chats/c1", nil)
+		rec := httptest.NewRecorder()
+		mux.ServeHTTP(rec, req)
+
+		var body struct {
+			Error map[string]string `json:"error"`
+		}
+		require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &body), rec.Body.String())
+		assert.Equal(t, "NOT_MEMBER", body.Error["code"])
+		assert.Equal(t, id, body.Error["request_id"])
+	})
+
+	t.Run("flag_off_request_id", func(t *testing.T) {
+		// Flag off stays grpc-gateway's body byte for byte, request ID or not.
+		mux := runtime.NewServeMux(ServeMuxOptions(false)...)
+		require.NoError(t, messagingv1.RegisterChatMgmtServiceHandlerServer(
+			context.Background(), mux, &failingChatServer{err: domain.ErrNotMember}))
+		req := httptest.NewRequestWithContext(requestid.NewContext(context.Background(), "550e8400-e29b-41d4-a716-446655440000"),
+			http.MethodGet, "/v1/chats/c1", nil)
+		rec := httptest.NewRecorder()
+		mux.ServeHTTP(rec, req)
+
+		assert.Equal(t, defaultBody(t, domain.ErrNotMember).Body.String(), rec.Body.String())
 	})
 
 	t.Run("flag_on_gateway_error", func(t *testing.T) {
