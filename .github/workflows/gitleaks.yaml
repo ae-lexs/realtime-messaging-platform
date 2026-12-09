@@ -1,5 +1,6 @@
-# Secret scanning on every PR and every push to main. Runs scripts/gitleaks-scan.sh
-# history, the same script and .gitleaks.toml as `make secrets-scan`, so CI has
+# Secret scanning on every PR and every push to main. Runs `make scan`
+# (scripts/gitleaks-scan.sh history; every check is a make target, #114), the
+# same script and .gitleaks.toml as the local `make scan`, so CI has
 # its guards: a scan that reads fewer commits than history holds, a shallow
 # clone, or a gitleaks error fails the job. No third-party action holds a token.
 # The job name `gitleaks` is a required check.
@@ -24,4 +25,4 @@ jobs:
           fetch-depth: 0  # scan the full history, not just the tip
 
       - name: Scan git history
-        run: scripts/gitleaks-scan.sh history
+        run: make scan
