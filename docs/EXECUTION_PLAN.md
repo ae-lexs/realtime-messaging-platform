@@ -238,7 +238,7 @@ Eight modules. Each PR lists what it delivers, the ADRs it implements, its scope
   - **(v2.8) One Ingest read RPC, `ReadMessages(chat_id, caller_id, after_sequence?, before_sequence?, direction, limit)`,** paginated and read from the primary. It serves both callers: the Gateway's `sync_request` (`forward`, `after_sequence` = watermark) and Chat Mgmt's **`GetMessages`** (ADR-006 §5.1; its opaque cursor is translated to a sequence bound). `direction` is required because `GetMessages` defaults to `backward`.
   - Chat Mgmt's `GetMessages` handler, which today returns Unimplemented.
 - **Plane rule (v2.8):** Chat Mgmt never reads Postgres. **Ingest is the only service holding Postgres credentials**, and history is its responsibility (ADR-002 §2.1, "History Queries").
-- **Membership is checked twice:** Chat Mgmt checks Firestore before calling, and Ingest checks again, as `PersistMessage` does. So a removal that races the first check still yields 403 `NOT_A_MEMBER` (ADR-006 §5.0).
+- **Membership is checked twice:** Chat Mgmt checks Firestore before calling, and Ingest checks again, as `PersistMessage` does. So a removal that races the first check still yields 403 `NOT_MEMBER` (ADR-006 §5.0; `ErrNotMember` in `docs/ERROR_CATALOGUE.md`).
 - **Trade-off, accepted:**
   - Every history page costs an extra hop (Chat Mgmt → Ingest).
   - History reads share the Cloud SQL primary with the write transactions, since all reads are pinned to the primary (M2.1, ADR-023). ADR-006 §5.1's page cap of 100 bounds each read.
@@ -248,7 +248,7 @@ Eight modules. Each PR lists what it delivers, the ADRs it implements, its scope
 - **Gate:**
   1. Send 10, ack 5, reconnect → receive 6–10 in order; end-to-end trace covers all planes (ADR-012).
   2. **`GetMessages` pages are complete, ordered and gap-tolerant.** Following cursors in either direction returns every persisted message in range exactly once. Each page is strictly ordered by `sequence`. A sequence gap left by a failed write appears as a gap, never as an error or an invented row (ADR-006 §5.1 ordering guarantees).
-  3. **An ex-member gets 403 `NOT_A_MEMBER` from both layers.** This is shown by calling Ingest directly, bypassing Chat Mgmt's check.
+  3. **An ex-member gets 403 `NOT_MEMBER` from both layers.** This is shown by calling Ingest directly, bypassing Chat Mgmt's check.
 
 ### Module 6 — Analytics Data Lake
 

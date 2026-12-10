@@ -1,6 +1,6 @@
 # Client Protocol Contract
 
-- **Version**: 1.0
+- **Version**: 1.0.1 (amended 2026-12-10, see Versioning; was 1.0)
 - **Status**: Normative
 - **Governed by**: ADR-017 (Client Contract & Test Harness)
 - **Date**: 2026-02-01
@@ -74,7 +74,8 @@ ADR-017 establishes the architectural decision to maintain this contract. This d
 | RS-01 | Client MUST issue `sync_request` for all active chats after reconnection | MUST | ADR-001 §4, ADR-005 §D.1 |
 | RS-02 | Client MUST use `last_acked_sequence` (from local persistent state) as the sync cursor | MUST | ADR-001 §4, ADR-008 §3 |
 | RS-03 | Client MUST reconnect and sync after `SLOW_CONSUMER` error or `slow_consumer` close | MUST | ADR-005 §D.1, ADR-009 §1.2 |
-| RS-04 | Client MUST NOT retry on `FORBIDDEN` or `NOT_A_MEMBER` errors | MUST | ADR-005 §D.3 |
+| ~~RS-04~~ | ~~Client MUST NOT retry on `FORBIDDEN` or `NOT_A_MEMBER` errors~~ | ~~MUST~~ | ~~ADR-005 §D.3~~ |
+| RS-04 | Client MUST NOT retry on `ErrForbidden` or `ErrNotMember` errors ([error catalogue](ERROR_CATALOGUE.md), Retry `no`) (1.0.1) | MUST | ADR-005 §D.3 |
 | RS-05 | Client SHOULD implement parallel sync for multiple chats | SHOULD | ADR-005 §D.2 |
 
 ## 6. Error Handling
@@ -84,7 +85,8 @@ ADR-017 establishes the architectural decision to maintain this contract. This d
 | EH-01 | Client MUST handle all documented error codes (ADR-005 §6) | MUST | ADR-005 §D.1 |
 | EH-02 | Client MUST log unknown message types and continue (not crash) | MUST | ADR-005 §D.3, ADR-005 §2.5 |
 | EH-03 | Client MUST NOT cache membership decisions for authorization | MUST | ADR-005 §D.3 |
-| EH-04 | Client MUST treat `SERVICE_UNAVAILABLE` as a transient error and retry with backoff | MUST | ADR-009 §Failure Classification |
+| ~~EH-04~~ | ~~Client MUST treat `SERVICE_UNAVAILABLE` as a transient error and retry with backoff~~ | ~~MUST~~ | ~~ADR-009 §Failure Classification~~ |
+| EH-04 | Client MUST treat `ErrUnavailable` ([error catalogue](ERROR_CATALOGUE.md), Retry `yes`) as a transient error and retry with backoff (1.0.1) | MUST | ADR-009 §Failure Classification |
 | EH-05 | Client SHOULD measure and report round-trip latency | SHOULD | ADR-005 §D.2, ADR-012 §4 |
 
 ---
@@ -170,3 +172,4 @@ This contract follows semantic versioning:
 | Version | Date | Change |
 |---------|------|--------|
 | 1.0 | 2026-02-01 | Initial contract extracted from ADR-017 |
+| 1.0.1 | 2026-12-10 | RS-04 and EH-04 name their errors by the error catalogue's rows (`docs/ERROR_CATALOGUE.md`: `ErrForbidden`, `ErrNotMember`, `ErrUnavailable`) instead of hand-written codes; the originals stay struck through. The requirements are unchanged, and so is each error's retry rule, so this is a patch: an editorial reference, reviewed as ADR review under Alexis's rule (2026-12-08, https://github.com/ae-lexs/realtime-messaging-platform/issues/75#issuecomment-7540103758). #75, T3 of #44 |
