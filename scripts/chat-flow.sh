@@ -166,7 +166,13 @@ ok "member read succeeds, my_membership resolves to the caller"
 echo "==> 5a. get-chat as a non-member (C) on a real chat -> 403 NOT_MEMBER"
 code="$(req GET "/chats/${CHAT_ID}" "" -H "Authorization: Bearer ${TOKEN_C}")"
 [[ "${code}" == "403" ]] || fail "expected 403 for a non-member, got ${code}: $(cat /tmp/chat-response.json)"
-ok "non-member refused with 403"
+# #76 (T4 of #44): the dev overlay turns CHATMGMT_REST_ERROR_ENVELOPE on, so
+# the body carries the error catalogue's string code in error.code (ADR-006
+# §1.5 step 2). Both 403s send the same numeric code (7); only error.code
+# tells a non-member from a member without the right.
+[[ "$(field '.error.code')" == "NOT_MEMBER" ]] \
+  || fail "expected error.code NOT_MEMBER for a non-member, got: $(cat /tmp/chat-response.json)"
+ok "non-member refused with 403, error.code NOT_MEMBER"
 
 echo "==> 5b. get-chat on a chat that does not exist -> 404 NOT_FOUND"
 code="$(req GET "/chats/00000000-0000-0000-0000-000000000000" "" -H "Authorization: Bearer ${TOKEN_A}")"
@@ -229,7 +235,10 @@ echo "==> 8b. add-member: a plain member (B) tries to add -> 403 PERMISSION_DENI
 code="$(req POST "/chats/${GROUP_ID}/members" \
   "{\"userId\":\"${USER_C}\",\"role\":\"MEMBER_ROLE_MEMBER\"}" -H "Authorization: Bearer ${TOKEN_B}")"
 [[ "${code}" == "403" ]] || fail "expected 403 for a member adding, got ${code}: $(cat /tmp/chat-response.json)"
-ok "member refused the right to add"
+# #76: the same 403 status as 5a, told apart by error.code (see 5a).
+[[ "$(field '.error.code')" == "PERMISSION_DENIED" ]] \
+  || fail "expected error.code PERMISSION_DENIED for a member adding, got: $(cat /tmp/chat-response.json)"
+ok "member refused the right to add, error.code PERMISSION_DENIED"
 
 echo "==> 8c. update-member-role: owner promotes C to admin -> allowed"
 code="$(req PATCH "/chats/${GROUP_ID}/members/${USER_C}" \
