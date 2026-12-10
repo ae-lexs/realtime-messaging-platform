@@ -348,7 +348,7 @@ func TestGetChatRefusesANonMember(t *testing.T) {
 	// Act
 	_, _, err := svc.GetChat(context.Background(), domain.GenerateUserID().String(), chatID)
 
-	// Assert — 403 NOT_A_MEMBER, not 404. The chat's existence is not secret
+	// Assert — 403 NOT_MEMBER, not 404. The chat's existence is not secret
 	// from someone holding its ID; its contents are.
 	require.ErrorIs(t, err, domain.ErrNotMember)
 }

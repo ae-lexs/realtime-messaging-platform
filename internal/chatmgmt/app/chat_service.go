@@ -326,7 +326,7 @@ func (s *ChatService) createGroup(ctx context.Context, params CreateChatParams) 
 
 // GetChat returns a chat with its members (ADR-006 Â§4.3).
 //
-// Membership is the authorization: a non-member gets 403 NOT_A_MEMBER, not
+// Membership is the authorization: a non-member gets 403 NOT_MEMBER, not
 // 404, because the chat's existence is not a secret from someone who was told
 // its ID â but its contents are. The distinction matters the other way too: a
 // chat that does not exist must not answer 403, or the API becomes an oracle
@@ -474,7 +474,7 @@ func otherParticipant(participants []string, callerID string) (string, bool) {
 
 // requireMembership fetches the caller's membership or refuses.
 //
-// Returns domain.ErrNotMember, which ADR-006 maps to 403 NOT_A_MEMBER â never
+// Returns domain.ErrNotMember, which the error catalogue maps to 403 NOT_MEMBER â never
 // ErrNotFound, which would tell the caller the chat is absent when it is
 // merely none of their business.
 func (s *ChatService) requireMembership(

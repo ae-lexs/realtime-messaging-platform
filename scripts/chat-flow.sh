@@ -225,7 +225,7 @@ code="$(req POST "/chats/${GROUP_ID}/members" \
 [[ "${code}" == "200" ]] || fail "owner add-member returned ${code}: $(cat /tmp/chat-response.json)"
 ok "owner added C as a member"
 
-echo "==> 8b. add-member: a plain member (B) tries to add -> 403 FORBIDDEN"
+echo "==> 8b. add-member: a plain member (B) tries to add -> 403 PERMISSION_DENIED"
 code="$(req POST "/chats/${GROUP_ID}/members" \
   "{\"userId\":\"${USER_C}\",\"role\":\"MEMBER_ROLE_MEMBER\"}" -H "Authorization: Bearer ${TOKEN_B}")"
 [[ "${code}" == "403" ]] || fail "expected 403 for a member adding, got ${code}: $(cat /tmp/chat-response.json)"
