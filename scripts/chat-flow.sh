@@ -215,20 +215,23 @@ ok "unauthenticated request refused"
 #    tests cover the authorization matrix against fakes; this exercises the
 #    same matrix over the real wire, through the real decorator, against a
 #    real deployed pod.
+#    A first creation (CreateChat, AddMember) answers 201 Created (ADR-006
+#    §4.1, §4.5; since M1.4). These calls send no Idempotency-Key, so the
+#    replay status, 200, cannot occur here (#134).
 # ---------------------------------------------------------------------------
 
 echo "==> 8. create a group chat (A owner, B member)"
 code="$(req POST /chats \
   "{\"chatType\":\"CHAT_TYPE_GROUP\",\"name\":\"flow-gate-group\",\"memberIds\":[\"${USER_B}\"]}" \
   -H "Authorization: Bearer ${TOKEN_A}")"
-[[ "${code}" == "200" ]] || fail "create-group returned ${code}: $(cat /tmp/chat-response.json)"
+[[ "${code}" == "201" ]] || fail "create-group returned ${code}, expected 201: $(cat /tmp/chat-response.json)"
 GROUP_ID="$(field '.chat.chatId')"
 ok "group chat created (${GROUP_ID})"
 
 echo "==> 8a. add-member: owner grants C membership -> allowed"
 code="$(req POST "/chats/${GROUP_ID}/members" \
   "{\"userId\":\"${USER_C}\",\"role\":\"MEMBER_ROLE_MEMBER\"}" -H "Authorization: Bearer ${TOKEN_A}")"
-[[ "${code}" == "200" ]] || fail "owner add-member returned ${code}: $(cat /tmp/chat-response.json)"
+[[ "${code}" == "201" ]] || fail "owner add-member returned ${code}, expected 201: $(cat /tmp/chat-response.json)"
 ok "owner added C as a member"
 
 echo "==> 8b. add-member: a plain member (B) tries to add -> 403 PERMISSION_DENIED"
@@ -251,7 +254,7 @@ echo "==> 8d. add-member: the new admin (C) grants a plain member -> allowed"
 NEW_MEMBER="$(cat /proc/sys/kernel/random/uuid)"
 code="$(req POST "/chats/${GROUP_ID}/members" \
   "{\"userId\":\"${NEW_MEMBER}\",\"role\":\"MEMBER_ROLE_MEMBER\"}" -H "Authorization: Bearer ${TOKEN_C}")"
-[[ "${code}" == "200" ]] || fail "admin add-member returned ${code}: $(cat /tmp/chat-response.json)"
+[[ "${code}" == "201" ]] || fail "admin add-member returned ${code}, expected 201: $(cat /tmp/chat-response.json)"
 ok "admin C added a plain member"
 
 echo "==> 8e. add-member: the admin (C) tries to grant ADMIN -> 403"
