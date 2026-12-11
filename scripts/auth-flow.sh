@@ -67,8 +67,8 @@ field() { jq -r "$1" /tmp/response.json; }
 # provider in the stack (ADR-015 v1.1), so this is where an OTP goes. Reading it
 # here rather than fixing the generator to 000000 keeps the real crypto/rand
 # path and the real MAC under test. Step 3 requests a second OTP for the same
-# phone, so each read waits for a new line, not the newest one.
-# OTP reads: otp_mark before the request, otp_wait after it (#144).
+# phone, so each read marks the log before the request (otp_mark) and waits
+# for a new line after it (otp_wait), not the newest one (#144).
 # shellcheck source=scripts/lib/otp.sh
 . "${BASH_SOURCE%/*}/lib/otp.sh"
 

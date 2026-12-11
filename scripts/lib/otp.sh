@@ -20,11 +20,15 @@
 #                          none). A failed log read returns 2: never an empty
 #                          mark, which would accept a stale line.
 # otp_wait PHONE MARK [SINCE]
-#                          polls every OTP_POLL_SECONDS (default 1) for up to
-#                          OTP_WAIT_SECONDS (default 30) until a delivery line
-#                          for PHONE differs from MARK and carries an OTP;
-#                          prints it. A failed read while polling is "not yet".
-#                          Returns 1 at the cap, 2 on bad input.
+#                          polls the log OTP_WAIT_SECONDS / OTP_POLL_SECONDS
+#                          times (defaults 30 and 1: 30 polls, 1 s apart) until
+#                          a delivery line for PHONE differs from MARK and
+#                          carries an OTP; prints it. Each poll is one
+#                          `kubectl logs` call, so the wall time is the polls
+#                          plus their API round trips, longer than
+#                          OTP_WAIT_SECONDS. A failed read while polling is
+#                          "not yet". Returns 1 after the last poll, 2 on bad
+#                          input.
 # SINCE is kubectl's --since window (default 2m). NAMESPACE defaults to messaging.
 
 __otp_masked() { # PHONE -> the masked form log_sms.go writes
@@ -78,8 +82,8 @@ otp_wait() {
         return 0
       fi
     fi
-    sleep "${poll}"
+    if (( i + 1 < tries )); then sleep "${poll}"; fi   # no sleep after the last poll
   done
-  echo "otp: no new OTP for $(__otp_masked "${phone}") in the chatmgmt log after ${wait}s" >&2
+  echo "otp: no new OTP for $(__otp_masked "${phone}") in the chatmgmt log after ${tries} polls, ${poll}s apart" >&2
   return 1
 }

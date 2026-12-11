@@ -47,7 +47,8 @@ req() {
   fi
 }
 field() { jq -r "$1" /tmp/lc.json; }
-# OTP reads: otp_mark before the request, otp_wait after it (#144).
+# The OTP comes from the pod log: register marks it before the request and
+# waits for a new line for this phone after it (scripts/lib/otp.sh, #144).
 # shellcheck source=scripts/lib/otp.sh
 . "${BASH_SOURCE%/*}/lib/otp.sh"
 register() {
@@ -62,9 +63,12 @@ register() {
 }
 
 echo "==> 1. register A, B, C"
-read -r USER_A TOKEN_A <<<"$(register "${PHONE_A}" lc-a)"
-read -r USER_B TOKEN_B <<<"$(register "${PHONE_B}" lc-b)"
-read -r USER_C TOKEN_C <<<"$(register "${PHONE_C}" lc-c)"
+U="$(register "${PHONE_A}" lc-a)"   # an assignment, so set -e stops on a failed registration
+read -r USER_A TOKEN_A <<<"${U}"
+U="$(register "${PHONE_B}" lc-b)"   # an assignment, so set -e stops on a failed registration
+read -r USER_B _ <<<"${U}"   # B's token is not used
+U="$(register "${PHONE_C}" lc-c)"   # an assignment, so set -e stops on a failed registration
+read -r USER_C TOKEN_C <<<"${U}"
 ok "registered A=${USER_A} B=${USER_B} C=${USER_C}"
 
 echo "==> 2. build a mixed page for A"

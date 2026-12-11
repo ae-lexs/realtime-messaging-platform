@@ -70,11 +70,10 @@ req() {
 # between camel/snake spellings are avoided — jq treats `false` as empty.
 field() { jq -r "$1" /tmp/chat-response.json; }
 
-
 # The OTP comes from the pod log. LogSMSProvider masks the phone (last 4
-# digits), and the newest delivery line may be an earlier request's, so the
-# read waits for a new line for this phone (scripts/lib/otp.sh, #144).
-# OTP reads: otp_mark before the request, otp_wait after it (#144).
+# digits), and the newest delivery line may be an earlier request's, so
+# register marks the log before the request and waits for a new line for this
+# phone after it (scripts/lib/otp.sh, #144).
 # shellcheck source=scripts/lib/otp.sh
 . "${BASH_SOURCE%/*}/lib/otp.sh"
 
@@ -103,11 +102,14 @@ register() {
 # ---------------------------------------------------------------------------
 
 echo "==> 1. register three users"
-read -r USER_A TOKEN_A <<<"$(register "${PHONE_A}" flow-a)"
+U="$(register "${PHONE_A}" flow-a)"   # an assignment, so set -e stops on a failed registration
+read -r USER_A TOKEN_A <<<"${U}"
 ok "user A registered (${USER_A})"
-read -r USER_B TOKEN_B <<<"$(register "${PHONE_B}" flow-b)"
+U="$(register "${PHONE_B}" flow-b)"   # an assignment, so set -e stops on a failed registration
+read -r USER_B TOKEN_B <<<"${U}"
 ok "user B registered (${USER_B})"
-read -r USER_C TOKEN_C <<<"$(register "${PHONE_C}" flow-c)"
+U="$(register "${PHONE_C}" flow-c)"   # an assignment, so set -e stops on a failed registration
+read -r USER_C TOKEN_C <<<"${U}"
 ok "user C registered (${USER_C}, not a member of anything A creates)"
 
 # ---------------------------------------------------------------------------
