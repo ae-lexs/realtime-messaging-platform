@@ -6,6 +6,7 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"sort"
 	"strings"
 	"testing"
 
@@ -33,11 +34,11 @@ func (s *failingChatServer) GetChat(
 }
 
 // serveError runs GET /v1/chats/c1 through a mux built with
-// ServeMuxOptions(envelope), so the test exercises what the service installs.
-func serveError(t *testing.T, envelope bool, err error) *httptest.ResponseRecorder {
+// ServeMuxOptions, so the test exercises what the service installs.
+func serveError(t *testing.T, err error) *httptest.ResponseRecorder {
 	t.Helper()
 
-	mux := runtime.NewServeMux(ServeMuxOptions(envelope)...)
+	mux := runtime.NewServeMux(ServeMuxOptions()...)
 	require.NoError(t, messagingv1.RegisterChatMgmtServiceHandlerServer(
 		context.Background(), mux, &failingChatServer{err: err}))
 
@@ -48,11 +49,12 @@ func serveError(t *testing.T, envelope bool, err error) *httptest.ResponseRecord
 }
 
 // defaultBody is what grpc-gateway's own error handler writes for err, with
-// the service's marshaler and no error handler of ours: the flag-off contract.
+// the service's marshaler and no error handler of ours: the status and content
+// type the envelope keeps.
 func defaultBody(t *testing.T, err error) *httptest.ResponseRecorder {
 	t.Helper()
 
-	mux := runtime.NewServeMux(ServeMuxOptions(false)...)
+	mux := runtime.NewServeMux(ServeMuxOptions()...)
 	req := httptest.NewRequestWithContext(context.Background(), http.MethodGet, "/v1/chats/c1", nil)
 	_, marshaler := runtime.MarshalerForRequest(mux, req)
 	rec := httptest.NewRecorder()
@@ -61,58 +63,40 @@ func defaultBody(t *testing.T, err error) *httptest.ResponseRecorder {
 	return rec
 }
 
-// TestRESTErrorBody is T2 of #44 (#74): behind CHATMGMT_REST_ERROR_ENVELOPE the
-// REST error body keeps grpc-gateway's keys and adds ADR-006 §1.5's `error`
-// object {code, message}, the code from errmap.ToHTTPError (D4 a). Off, it is
-// grpc-gateway's default body, byte for byte.
+// TestRESTErrorBody is T5 of #44 (#77): the REST error body is exactly
+// ADR-006 §1.5's envelope, {"error": {code, message, request_id}}. grpc-gateway's
+// top-level code, message and details are gone (the contract step; deprecated
+// since ADR-006 v1.4). The HTTP status and content type stay grpc-gateway's.
 func TestRESTErrorBody(t *testing.T) {
-	t.Run("flag_off", func(t *testing.T) {
-		for _, err := range []error{domain.ErrNotMember, domain.ErrForbidden, domain.ErrUnauthorized, assert.AnError} {
-			rec := serveError(t, false, err)
-			want := defaultBody(t, err)
-
-			assert.Equal(t, want.Code, rec.Code, "status for %v", err)
-			assert.Equal(t, want.Body.String(), rec.Body.String(), "body for %v", err)
-			assert.NotContains(t, rec.Body.String(), `"error"`)
-		}
-	})
-
-	t.Run("flag_on", func(t *testing.T) {
+	t.Run("envelope_only", func(t *testing.T) {
 		for _, tc := range []struct {
 			name       string
 			err        error
 			status     int
-			grpcCode   float64
 			code, desc string
 		}{
-			// The 403 pair the wire could not tell apart (#44 context E6).
-			{"not member", domain.ErrNotMember, http.StatusForbidden, 7, "NOT_MEMBER", domain.ErrNotMember.Error()},
-			{"forbidden", domain.ErrForbidden, http.StatusForbidden, 7, "PERMISSION_DENIED", domain.ErrForbidden.Error()},
-			{"already member", domain.ErrAlreadyMember, http.StatusConflict, 6, "ALREADY_A_MEMBER", domain.ErrAlreadyMember.Error()},
+			// The 403 pair the numeric code could not tell apart (#44 context E6).
+			{"not member", domain.ErrNotMember, http.StatusForbidden, "NOT_MEMBER", domain.ErrNotMember.Error()},
+			{"forbidden", domain.ErrForbidden, http.StatusForbidden, "PERMISSION_DENIED", domain.ErrForbidden.Error()},
+			{"already member", domain.ErrAlreadyMember, http.StatusConflict, "ALREADY_A_MEMBER", domain.ErrAlreadyMember.Error()},
+			{"unauthenticated", domain.ErrUnauthorized, http.StatusUnauthorized, "UNAUTHENTICATED", domain.ErrUnauthorized.Error()},
 			// Not a domain error: the code and message never carry its detail.
-			{"internal", assert.AnError, http.StatusInternalServerError, 13, "INTERNAL", "internal error"},
+			{"internal", assert.AnError, http.StatusInternalServerError, "INTERNAL", "internal error"},
 		} {
 			t.Run(tc.name, func(t *testing.T) {
-				rec := serveError(t, true, tc.err)
-				off := serveError(t, false, tc.err)
+				rec := serveError(t, tc.err)
+				def := defaultBody(t, tc.err)
 
-				assert.Equal(t, tc.status, rec.Code, "the HTTP status is unchanged by the flag")
-				assert.Equal(t, off.Code, rec.Code)
-				assert.Equal(t, off.Header().Get("Content-Type"), rec.Header().Get("Content-Type"))
+				assert.Equal(t, tc.status, rec.Code)
+				assert.Equal(t, def.Code, rec.Code, "the HTTP status is grpc-gateway's")
+				assert.Equal(t, def.Header().Get("Content-Type"), rec.Header().Get("Content-Type"))
 
-				var body map[string]any
+				var body map[string]json.RawMessage
 				require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &body), rec.Body.String())
+				assert.Equal(t, []string{"error"}, keys(body), "the body is exactly the envelope: %s", rec.Body.String())
 
-				// The old keys stay, with the values the flag-off body has.
-				var old map[string]any
-				require.NoError(t, json.Unmarshal(off.Body.Bytes(), &old))
-				for k, v := range old {
-					assert.Equal(t, v, body[k], "top-level key %q", k)
-				}
-				assert.Equal(t, tc.grpcCode, body["code"])
-
-				envelope, ok := body["error"].(map[string]any)
-				require.True(t, ok, "body has an error object: %s", rec.Body.String())
+				var envelope map[string]any
+				require.NoError(t, json.Unmarshal(body["error"], &envelope))
 				assert.Equal(t, tc.code, envelope["code"])
 				assert.Equal(t, tc.desc, envelope["message"])
 				assert.Len(t, envelope, 2, "error carries code and message; request_id only when the request has one (#78)")
@@ -120,11 +104,11 @@ func TestRESTErrorBody(t *testing.T) {
 		}
 	})
 
-	t.Run("flag_on_request_id", func(t *testing.T) {
-		// #78 D4: with the flag on, error carries the request's ID, the one the
-		// HTTP middleware put in the context and echoed in X-Request-ID.
+	t.Run("request_id", func(t *testing.T) {
+		// #78 D4: error carries the request's ID, the one the HTTP middleware
+		// put in the context and echoed in X-Request-ID.
 		const id = "550e8400-e29b-41d4-a716-446655440000"
-		mux := runtime.NewServeMux(ServeMuxOptions(true)...)
+		mux := runtime.NewServeMux(ServeMuxOptions()...)
 		require.NoError(t, messagingv1.RegisterChatMgmtServiceHandlerServer(
 			context.Background(), mux, &failingChatServer{err: domain.ErrNotMember}))
 		req := httptest.NewRequestWithContext(requestid.NewContext(context.Background(), id),
@@ -132,31 +116,20 @@ func TestRESTErrorBody(t *testing.T) {
 		rec := httptest.NewRecorder()
 		mux.ServeHTTP(rec, req)
 
-		var body struct {
-			Error map[string]string `json:"error"`
-		}
+		var body map[string]json.RawMessage
 		require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &body), rec.Body.String())
-		assert.Equal(t, "NOT_MEMBER", body.Error["code"])
-		assert.Equal(t, id, body.Error["request_id"])
+		assert.Equal(t, []string{"error"}, keys(body), rec.Body.String())
+		var envelope map[string]string
+		require.NoError(t, json.Unmarshal(body["error"], &envelope))
+		assert.Equal(t, map[string]string{
+			"code": "NOT_MEMBER", "message": domain.ErrNotMember.Error(), "request_id": id,
+		}, envelope)
 	})
 
-	t.Run("flag_off_request_id", func(t *testing.T) {
-		// Flag off stays grpc-gateway's body byte for byte, request ID or not.
-		mux := runtime.NewServeMux(ServeMuxOptions(false)...)
-		require.NoError(t, messagingv1.RegisterChatMgmtServiceHandlerServer(
-			context.Background(), mux, &failingChatServer{err: domain.ErrNotMember}))
-		req := httptest.NewRequestWithContext(requestid.NewContext(context.Background(), "550e8400-e29b-41d4-a716-446655440000"),
-			http.MethodGet, "/v1/chats/c1", nil)
-		rec := httptest.NewRecorder()
-		mux.ServeHTTP(rec, req)
-
-		assert.Equal(t, defaultBody(t, domain.ErrNotMember).Body.String(), rec.Body.String())
-	})
-
-	t.Run("flag_on_gateway_error", func(t *testing.T) {
+	t.Run("gateway_error", func(t *testing.T) {
 		// An error grpc-gateway raises itself carries no domain error: its code
 		// is the gRPC code's name.
-		mux := runtime.NewServeMux(ServeMuxOptions(true)...)
+		mux := runtime.NewServeMux(ServeMuxOptions()...)
 		require.NoError(t, messagingv1.RegisterChatMgmtServiceHandlerServer(
 			context.Background(), mux, &failingChatServer{}))
 		req := httptest.NewRequestWithContext(context.Background(), http.MethodPost, "/v1/chats", strings.NewReader("{not json"))
@@ -165,26 +138,37 @@ func TestRESTErrorBody(t *testing.T) {
 		mux.ServeHTTP(rec, req)
 
 		assert.Equal(t, http.StatusBadRequest, rec.Code)
-		var body struct {
-			Code  float64           `json:"code"`
-			Error map[string]string `json:"error"`
-		}
+		var body map[string]json.RawMessage
 		require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &body), rec.Body.String())
-		assert.Equal(t, float64(3), body.Code)
-		assert.Equal(t, "INVALID_ARGUMENT", body.Error["code"])
+		assert.Equal(t, []string{"error"}, keys(body), rec.Body.String())
+		var envelope map[string]string
+		require.NoError(t, json.Unmarshal(body["error"], &envelope))
+		assert.Equal(t, "INVALID_ARGUMENT", envelope["code"])
 	})
 }
 
-// TestEnvelopeMarshalerRefusesANonObject is K1: a body the marshaler cannot add
-// `error` to is an error (grpc-gateway answers 500 and logs), never a body
-// silently missing the key.
-func TestEnvelopeMarshalerRefusesANonObject(t *testing.T) {
-	for _, raw := range []string{`null`, `[1]`, `"x"`, `{not json`} {
-		m := envelopeMarshaler{Marshaler: rawMarshaler(raw), env: restError{Code: "NOT_MEMBER"}}
+// keys is the body's top-level keys, sorted.
+func keys(m map[string]json.RawMessage) []string {
+	out := make([]string, 0, len(m))
+	for k := range m {
+		out = append(out, k)
+	}
+	sort.Strings(out)
+	return out
+}
 
-		_, err := m.Marshal(nil)
+// TestEnvelopeMarshalerWritesOnlyTheEnvelope: whatever the wrapped marshaler
+// would write for grpc-gateway's status object, the body is the envelope alone
+// (#77). Before #77 the marshaler merged `error` into that object and refused a
+// non-object (K1); it no longer reads the object, so there is nothing to refuse.
+func TestEnvelopeMarshalerWritesOnlyTheEnvelope(t *testing.T) {
+	for _, raw := range []string{`{"code":7,"message":"m","details":[]}`, `null`, `[1]`, `{not json`} {
+		m := envelopeMarshaler{Marshaler: rawMarshaler(raw), env: restError{Code: "NOT_MEMBER", Message: "m"}}
 
-		assert.Error(t, err, "body %s", raw)
+		buf, err := m.Marshal(nil)
+
+		require.NoError(t, err, "wrapped body %s", raw)
+		assert.JSONEq(t, `{"error":{"code":"NOT_MEMBER","message":"m"}}`, string(buf), "wrapped body %s", raw)
 	}
 }
 

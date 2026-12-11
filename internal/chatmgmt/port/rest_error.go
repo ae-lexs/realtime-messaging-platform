@@ -3,7 +3,6 @@ package port
 import (
 	"context"
 	"encoding/json"
-	"errors"
 	"fmt"
 	"net/http"
 
@@ -16,19 +15,14 @@ import (
 	"github.com/aelexs/realtime-messaging-platform/internal/requestid"
 )
 
-// restErrorHandler writes REST error bodies (#44 T2, ADR-006 §1.5).
-//
-// Off (CHATMGMT_REST_ERROR_ENVELOPE unset or false), it is grpc-gateway's own
-// handler: the body is {"code": <gRPC code>, "message", "details"}, byte for
-// byte as before. On, the body keeps those keys and adds an `error` object
-// {code, message} (D4 a, expand): `code` is the string code from
+// restErrorHandler writes REST error bodies as ADR-006 §1.5's envelope,
+// {"error": {code, message, request_id}}, and nothing else (#44 T5, #77): the
+// top-level code, message and details grpc-gateway writes by default are gone
+// (deprecated since ADR-006 v1.4). `code` is the string code from
 // errmap.ToHTTPError, so a client can tell NOT_MEMBER from PERMISSION_DENIED,
-// which the numeric code 7 never could. The HTTP status, headers and trailers
-// are grpc-gateway's either way: only the marshaled body differs.
-func restErrorHandler(envelope bool) runtime.ErrorHandlerFunc {
-	if !envelope {
-		return runtime.DefaultHTTPErrorHandler
-	}
+// which the numeric gRPC code 7 never could. The HTTP status, headers and
+// trailers are grpc-gateway's: only the marshaled body is ours.
+func restErrorHandler() runtime.ErrorHandlerFunc {
 	return func(ctx context.Context, mux *runtime.ServeMux, marshaler runtime.Marshaler,
 		w http.ResponseWriter, r *http.Request, err error,
 	) {
@@ -41,8 +35,8 @@ func restErrorHandler(envelope bool) runtime.ErrorHandlerFunc {
 	}
 }
 
-// restError is ADR-006 §1.5's `error` object as the expand step writes it:
-// code and message (D4 a) and the request ID (#78 D4); no details yet.
+// restError is ADR-006 §1.5's `error` object: code and message (#44 D4 a) and
+// the request ID (#78 D4); no details yet.
 type restError struct {
 	Code      string `json:"code"`
 	Message   string `json:"message"`
@@ -66,32 +60,25 @@ func envelopeFor(err error) restError {
 	return restError{Code: name, Message: s.Message()}
 }
 
-// envelopeMarshaler adds `error` to the JSON object its Marshaler writes for
-// the error status; every other method is the wrapped marshaler's.
+// envelopeMarshaler writes the envelope in place of the status object
+// grpc-gateway hands it; every other method is the wrapped marshaler's, so the
+// content type is unchanged.
 type envelopeMarshaler struct {
 	runtime.Marshaler
 	env restError
 }
 
-// Marshal writes the wrapped marshaler's object plus the `error` key. A body
-// that is not a JSON object is an error, never a silent copy without the key:
-// grpc-gateway then answers 500 with its fallback body and logs it.
-func (m envelopeMarshaler) Marshal(v any) ([]byte, error) {
-	buf, err := m.Marshaler.Marshal(v)
+// envelope is the whole REST error body (ADR-006 §1.5).
+type envelope struct {
+	Error restError `json:"error"`
+}
+
+// Marshal writes {"error": ...} and ignores v, grpc-gateway's status object:
+// nothing of it reaches the wire except through env.
+func (m envelopeMarshaler) Marshal(any) ([]byte, error) {
+	buf, err := json.Marshal(envelope{Error: m.env})
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("rest error envelope: %w", err)
 	}
-	var body map[string]json.RawMessage
-	if uerr := json.Unmarshal(buf, &body); uerr != nil {
-		return nil, fmt.Errorf("rest error envelope: the error body is not a JSON object: %w", uerr)
-	}
-	if body == nil {
-		return nil, errors.New("rest error envelope: the error body is JSON null, not an object")
-	}
-	env, merr := json.Marshal(m.env)
-	if merr != nil {
-		return nil, fmt.Errorf("rest error envelope: %w", merr)
-	}
-	body["error"] = env
-	return json.Marshal(body)
+	return buf, nil
 }

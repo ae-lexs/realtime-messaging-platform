@@ -62,24 +62,8 @@ type FanoutConfig struct {
 
 // ChatMgmtConfig holds Chat Management service configuration.
 type ChatMgmtConfig struct {
-	HTTPPort int                `koanf:"http_port"`
-	GRPCPort int                `koanf:"grpc_port"`
-	REST     ChatMgmtRESTConfig `koanf:"rest"`
-}
-
-// ChatMgmtRESTConfig holds the REST bridge's settings. Nested one word per
-// level because Load turns every underscore of an env var into a delimiter:
-// CHATMGMT_REST_ERROR_ENVELOPE reaches chatmgmt.rest.error.envelope.
-type ChatMgmtRESTConfig struct {
-	Error ChatMgmtRESTErrorConfig `koanf:"error"`
-}
-
-// ChatMgmtRESTErrorConfig holds the REST error body's settings.
-type ChatMgmtRESTErrorConfig struct {
-	// Envelope adds ADR-006 §1.5's `error` object {code, message} to the REST
-	// error body, beside grpc-gateway's keys (#44 T2, D4 a, D5 a). Off by
-	// default: the body is grpc-gateway's, byte for byte.
-	Envelope bool `koanf:"envelope"` // env CHATMGMT_REST_ERROR_ENVELOPE
+	HTTPPort int `koanf:"http_port"`
+	GRPCPort int `koanf:"grpc_port"`
 }
 
 // KafkaConfig holds Kafka configuration.

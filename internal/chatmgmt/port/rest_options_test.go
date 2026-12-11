@@ -19,7 +19,7 @@ import (
 func marshalerFor(t *testing.T) runtime.Marshaler {
 	t.Helper()
 
-	mux := runtime.NewServeMux(ServeMuxOptions(false)...)
+	mux := runtime.NewServeMux(ServeMuxOptions()...)
 
 	req := httptest.NewRequestWithContext(context.Background(), http.MethodPost, "/v1/auth/otp/verify", nil)
 	req.Header.Set("Accept", "application/json")
@@ -77,5 +77,5 @@ func TestUnknownRequestFieldsAreIgnored(t *testing.T) {
 // T2, rest_error.go). Each option's behaviour is tested
 // on its own; this pins the set, now six.
 func TestServeMuxOptionsIncludesTheHeaderMatcher(t *testing.T) {
-	assert.Len(t, ServeMuxOptions(false), 6)
+	assert.Len(t, ServeMuxOptions(), 6)
 }

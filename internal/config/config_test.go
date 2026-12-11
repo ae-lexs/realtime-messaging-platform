@@ -190,26 +190,6 @@ func TestAuthConfigBindsFromEnv(t *testing.T) {
 	assert.Equal(t, 30*time.Second, cfg.Auth.KeyRefresh)
 }
 
-// CHATMGMT_REST_ERROR_ENVELOPE (#44 D5 a) has three underscores, so by the
-// single-word key rule it binds only to chatmgmt.rest.error.envelope.
-func TestConfigRESTErrorEnvelope(t *testing.T) {
-	t.Run("default off", func(t *testing.T) {
-		cfg, err := config.Load(context.Background())
-
-		require.NoError(t, err)
-		assert.False(t, cfg.ChatMgmt.REST.Error.Envelope)
-	})
-
-	t.Run("on from env", func(t *testing.T) {
-		t.Setenv("CHATMGMT_REST_ERROR_ENVELOPE", "true")
-
-		cfg, err := config.Load(context.Background())
-
-		require.NoError(t, err)
-		assert.True(t, cfg.ChatMgmt.REST.Error.Envelope)
-	})
-}
-
 func TestAuthConfigDefaults(t *testing.T) {
 	cfg, err := config.Load(context.Background())
 
