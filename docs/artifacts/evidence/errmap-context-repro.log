@@ -1,0 +1,31 @@
+# errmap-context-repro: captured live-check output (paid window 2, 2026-12-10)
+# captured:  2026-12-11T01:40:50Z (before read) to 2026-12-11T01:43:56Z (after read)
+# commit:    ffdb080b3db3bc9abc5b2ff17847fc9d00f9bc1b (main; images built from it; contains #70 / PR #72, d4266a8)
+# command:   docker compose run --rm -T toolbox bash tmp/deadline-repro.sh (warm-up + 30 ListChats, 40 ms client deadline; same procedure as internal-repro.log)
+# project:   redacted; IDs replaced by per-log labels (id-NN); phones, IPs, tokens removed
+
+# ---- server side before (Managed Prometheus, as the viewer) ----
+# evaluated at 2026-12-11T01:40:50Z
+### sum by ("rpc.response.status_code") ({__name__="rpc.server.call.duration_count", job="chatmgmt", "rpc.method"="messaging.v1.ChatMgmtService/ListChats"})
+# (no series: no gRPC ListChats had been served on this deploy; baseline 0 for every status)
+
+# ---- client side ----
+signed in one repro user; start 2026-12-11T01:40:55Z
+warm-up call (10 s deadline): OK
+30 ListChats calls with a 40ms client deadline, client-side codes: map[DeadlineExceeded:30]
+end 2026-12-11T01:40:57Z
+
+# ---- server side after (Managed Prometheus, as the viewer; ~3 min after, for export) ----
+# evaluated at 2026-12-11T01:43:56Z
+### sum by ("rpc.response.status_code") ({__name__="rpc.server.call.duration_count", job="chatmgmt", "rpc.method"="messaging.v1.ChatMgmtService/ListChats"})
+{"metric":{"rpc.response.status_code":"CANCELLED"},"value":"1"}
+{"metric":{"rpc.response.status_code":"OK"},"value":"30"}
+#
+# Delta for 31 calls (1 warm-up + 30 with a 40 ms client deadline): OK +30, CANCELLED +1,
+# INTERNAL +0, DEADLINE_EXCEEDED +0. Window 1 (internal-repro.log, a8cb861, before #70):
+# OK +29, INTERNAL +2, DEADLINE_EXCEEDED 0.
+# Reading: measurement 1 of #70 (expected INTERNAL +0): pass. Every one of the 30 calls was
+# DeadlineExceeded at the client; the server finished 29 in time and reported the one it did
+# not finish as CANCELLED, not INTERNAL. CANCELLED rather than DEADLINE_EXCEEDED is consistent
+# with the client's RST_STREAM on its own deadline reaching the server before the server-side
+# deadline (the propagated grpc-timeout) fired; the issue's outcome admits either code.

@@ -1,0 +1,64 @@
+# errmap-context-load: captured live-check output (paid window 2, 2026-12-10)
+# captured:  2026-12-11T01:44:10Z
+# commit:    ffdb080b3db3bc9abc5b2ff17847fc9d00f9bc1b (main; images built from it)
+# command:   docker compose run --rm -T -e USERS=2 -e DURATION=6m -e RPS=4 toolbox bash tmp/golden-load.sh
+# project:   redacted; IDs replaced by per-log labels (id-NN); phones, IPs, tokens removed
+
+ Container realtime-messaging-platform-toolbox-run-f3a314ba622e Creating 
+ Container realtime-messaging-platform-toolbox-run-f3a314ba622e Created 
+==> port-forward up (REST and gRPC)
+   signed in load user 1
+   signed in load user 2
+==> load: 6m at 4/s, started 2026-12-11T01:44:19Z
+loadgen: 1439 operations in 6m0s (4.00/s)
+  grpc.CreateChat OK           240
+  grpc.GetChat OK              239
+  grpc.ListChats OK            240
+  rest.CreateChat 201          240
+  rest.GetChat 200             240
+  rest.ListChats 200           240
+==> load finished 2026-12-11T01:50:19Z
+# exit: 0  finished: 2026-12-11T01:50:20Z
+
+# ---- server side (Managed Prometheus, as the viewer), ~3 min after the load, window 15m (covers the load and errmap-context-repro.log's run) ----
+# # evaluated at 2026-12-11T01:53:22Z
+# ### sum by ("rpc.method", "rpc.response.status_code") ({__name__="rpc.server.call.duration_count", job="chatmgmt"})
+# {"metric":{"rpc.method":"messaging.v1.ChatMgmtService/CreateChat","rpc.response.status_code":"OK"},"value":"240"}
+# {"metric":{"rpc.method":"messaging.v1.ChatMgmtService/GetChat","rpc.response.status_code":"OK"},"value":"239"}
+# {"metric":{"rpc.method":"messaging.v1.ChatMgmtService/ListChats","rpc.response.status_code":"CANCELLED"},"value":"1"}
+# {"metric":{"rpc.method":"messaging.v1.ChatMgmtService/ListChats","rpc.response.status_code":"OK"},"value":"270"}
+# ### sum by ("rpc.method", "http.response.status_code") ({__name__="http.server.request.duration_count", job="chatmgmt"})
+# {"metric":{"http.response.status_code":"200","rpc.method":"messaging.v1.AuthService/RequestOTP"},"value":"9"}
+# {"metric":{"http.response.status_code":"200","rpc.method":"messaging.v1.AuthService/VerifyOTP"},"value":"9"}
+# {"metric":{"http.response.status_code":"200","rpc.method":"messaging.v1.ChatMgmtService/CreateChat"},"value":"2"}
+# {"metric":{"http.response.status_code":"200","rpc.method":"messaging.v1.ChatMgmtService/GetChat"},"value":"242"}
+# {"metric":{"http.response.status_code":"200","rpc.method":"messaging.v1.ChatMgmtService/LeaveChat"},"value":"1"}
+# {"metric":{"http.response.status_code":"200","rpc.method":"messaging.v1.ChatMgmtService/ListChats"},"value":"242"}
+# {"metric":{"http.response.status_code":"200","rpc.method":"messaging.v1.ChatMgmtService/MuteChat"},"value":"1"}
+# {"metric":{"http.response.status_code":"200","rpc.method":"messaging.v1.ChatMgmtService/RemoveMember"},"value":"1"}
+# {"metric":{"http.response.status_code":"200","rpc.method":"messaging.v1.ChatMgmtService/UnmuteChat"},"value":"1"}
+# {"metric":{"http.response.status_code":"200","rpc.method":"messaging.v1.ChatMgmtService/UpdateChat"},"value":"1"}
+# {"metric":{"http.response.status_code":"200","rpc.method":"messaging.v1.ChatMgmtService/UpdateMemberRole"},"value":"1"}
+# {"metric":{"http.response.status_code":"201","rpc.method":"messaging.v1.ChatMgmtService/AddMember"},"value":"2"}
+# {"metric":{"http.response.status_code":"201","rpc.method":"messaging.v1.ChatMgmtService/CreateChat"},"value":"244"}
+# {"metric":{"http.response.status_code":"400","rpc.method":"messaging.v1.ChatMgmtService/LeaveChat"},"value":"1"}
+# {"metric":{"http.response.status_code":"401","rpc.method":"messaging.v1.ChatMgmtService/CreateChat"},"value":"2"}
+# {"metric":{"http.response.status_code":"403","rpc.method":"messaging.v1.ChatMgmtService/AddMember"},"value":"2"}
+# {"metric":{"http.response.status_code":"403","rpc.method":"messaging.v1.ChatMgmtService/GetChat"},"value":"2"}
+# {"metric":{"http.response.status_code":"403","rpc.method":"messaging.v1.ChatMgmtService/UpdateChat"},"value":"1"}
+# {"metric":{"http.response.status_code":"404","rpc.method":"messaging.v1.ChatMgmtService/GetChat"},"value":"2"}
+# ### sum by ("rpc.method") (increase({__name__="rpc.server.call.duration_count", job="chatmgmt", "rpc.response.status_code"=~"UNKNOWN|DEADLINE_EXCEEDED|UNIMPLEMENTED|INTERNAL|UNAVAILABLE|DATA_LOSS"}[15m]))
+# ### sum by ("rpc.method") (increase({__name__="http.server.request.duration_count", job="chatmgmt", "http.response.status_code"=~"5.."}[15m]))
+# ### (sum by ("rpc.method") (rate({__name__="rpc.server.call.duration_count", job="chatmgmt", "rpc.response.status_code"=~"UNKNOWN|DEADLINE_EXCEEDED|UNIMPLEMENTED|INTERNAL|UNAVAILABLE|DATA_LOSS"}[15m])) or sum by ("rpc.method") (rate({__name__="rpc.server.call.duration_count", job="chatmgmt"}[15m])) * 0) / sum by ("rpc.method") (rate({__name__="rpc.server.call.duration_count", job="chatmgmt"}[15m]))
+# {"metric":{"rpc.method":"messaging.v1.ChatMgmtService/CreateChat"},"value":"0"}
+# {"metric":{"rpc.method":"messaging.v1.ChatMgmtService/GetChat"},"value":"0"}
+# {"metric":{"rpc.method":"messaging.v1.ChatMgmtService/ListChats"},"value":"0"}
+#
+# Reading (paid window 2, #70 measurement 2): server faults on the tile's gRPC and REST
+# expressions are 0 for every RPC over the window. ListChats carries the repro's one
+# CANCELLED, and the tile's ratio for ListChats is 0: CANCELLED is outside the tile, live.
+# No INTERNAL on any RPC since the deploy (Window 1's loads: 2, then 13 more). No REST 5xx,
+# 499 or 504. DEADLINE_EXCEEDED 0, with no real deadline expiry in the window (client side
+# 0 DeadlineExceeded in this load). Limit: this load lost no calls on the port-forward path
+# (Window 1's did), so the REST 499 path and a server-side DEADLINE_EXCEEDED were not
+# exercised live; scripts/dashboard-check.sh pins all four codes in CI.
