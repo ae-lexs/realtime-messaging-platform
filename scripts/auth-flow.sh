@@ -63,30 +63,27 @@ post() {
 # field is present under exactly one name.
 field() { jq -r "$1" /tmp/response.json; }
 
-# read_otp pulls the code out of the pod's structured log. LogSMSProvider is the
-# only SMS provider in the stack (ADR-015 v1.1), so this is where an OTP goes.
-# Reading it here rather than fixing the generator to 000000 keeps the real
-# crypto/rand path and the real MAC under test.
-read_otp() {
-  kubectl -n "${NAMESPACE}" logs deployment/chatmgmt --since=2m \
-    | grep '"msg":"otp delivery (log-only)"' \
-    | tail -1 \
-    | jq -r '.otp'
-}
+# The OTP comes from the pod's structured log. LogSMSProvider is the only SMS
+# provider in the stack (ADR-015 v1.1), so this is where an OTP goes. Reading it
+# here rather than fixing the generator to 000000 keeps the real crypto/rand
+# path and the real MAC under test. Step 3 requests a second OTP for the same
+# phone, so each read waits for a new line, not the newest one.
+# OTP reads: otp_mark before the request, otp_wait after it (#144).
+# shellcheck source=scripts/lib/otp.sh
+. "${BASH_SOURCE%/*}/lib/otp.sh"
 
 # ---------------------------------------------------------------------------
 # 1. Request an OTP
 # ---------------------------------------------------------------------------
 
 echo "==> 1. request OTP"
+MARK="$(otp_mark "${PHONE}")" || fail "could not read the chatmgmt log before requesting the OTP"
 code="$(post /otp/request "{\"phone_number\":\"${PHONE}\"}")"
 [[ "${code}" == "200" ]] || fail "request-otp returned ${code}: $(cat /tmp/response.json)"
 [[ "$(field '.expiresAt.millis')" != "null" ]] || fail "no expires_at in response"
 ok "OTP issued"
 
-sleep 2
-OTP="$(read_otp)"
-[[ -n "${OTP}" && "${OTP}" != "null" ]] || fail "no OTP found in the pod log"
+OTP="$(otp_wait "${PHONE}" "${MARK}")" || fail "no OTP found in the pod log"
 ok "OTP read from the pod log"
 
 # ---------------------------------------------------------------------------
@@ -114,11 +111,10 @@ ok "consumed OTP refused on replay"
 # ---------------------------------------------------------------------------
 
 echo "==> 3. verify OTP (login, second device)"
+MARK="$(otp_mark "${PHONE}")" || fail "could not read the chatmgmt log before the second OTP request"
 code="$(post /otp/request "{\"phone_number\":\"${PHONE}\"}")"
 [[ "${code}" == "200" ]] || fail "second request-otp returned ${code}"
-sleep 2
-OTP_2="$(read_otp)"
-[[ -n "${OTP_2}" && "${OTP_2}" != "null" ]] || fail "no second OTP in the pod log"
+OTP_2="$(otp_wait "${PHONE}" "${MARK}")" || fail "no second OTP in the pod log"
 
 code="$(post /otp/verify "{\"phone_number\":\"${PHONE}\",\"otp\":\"${OTP_2}\",\"device_id\":\"${DEVICE_2}\"}")"
 [[ "${code}" == "200" ]] || fail "login verify returned ${code}: $(cat /tmp/response.json)"

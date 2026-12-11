@@ -190,7 +190,7 @@ scan-staged:
 ## The same as make scan (the name ADR-014 and CONTRIBUTING have used)
 secrets-scan: scan
 
-## Test the scan guards, the stale-hook check, inspect.sh's impersonation and the PR body, PR title, branch-name, assignee, govulncheck, claims and pin checks against fixtures, the temp-path lint rule (mktemp-check.test.sh), and every temp path under a failing temp command (tmp.test.sh) (host bash and git; those seven checks run their rules in Docker)
+## Test the scan guards, the stale-hook check, inspect.sh's impersonation and the PR body, PR title, branch-name, assignee, govulncheck, claims and pin checks against fixtures, the temp-path lint rule (mktemp-check.test.sh), every temp path under a failing temp command (tmp.test.sh), and the OTP wait the live flows use, with a stub kubectl (otp.test.sh) (host bash and git; those seven checks run their rules in Docker)
 script-test:
 	scripts/tests/gitleaks-scan.test.sh
 	scripts/tests/hook-check.test.sh
@@ -208,6 +208,7 @@ script-test:
 	scripts/tests/pin-check.test.sh
 	scripts/tests/versions.test.sh
 	scripts/tests/check-entrypoints.test.sh
+	scripts/tests/otp.test.sh
 
 # ============================================================================
 # Terraform (Docker-only per PR0-INV-1)

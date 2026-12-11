@@ -47,16 +47,15 @@ req() {
   fi
 }
 field() { jq -r "$1" /tmp/lc.json; }
-read_otp() {
-  kubectl -n "${NAMESPACE}" logs deployment/chatmgmt --since=2m \
-    | grep '"msg":"otp delivery (log-only)"' | tail -1 | jq -r '.otp'
-}
+# OTP reads: otp_mark before the request, otp_wait after it (#144).
+# shellcheck source=scripts/lib/otp.sh
+. "${BASH_SOURCE%/*}/lib/otp.sh"
 register() {
-  local phone="$1" device="$2" code otp
+  local phone="$1" device="$2" code otp mark
+  mark="$(otp_mark "${phone}")" || fail "could not read the chatmgmt log before requesting an OTP for ${phone}"
   code="$(req POST /auth/otp/request "{\"phone_number\":\"${phone}\"}")"
   [[ "${code}" == "200" ]] || fail "request-otp(${phone}) returned ${code}: $(cat /tmp/lc.json)"
-  sleep 2
-  otp="$(read_otp)"
+  otp="$(otp_wait "${phone}" "${mark}")" || fail "no OTP in the pod log for ${phone}"
   code="$(req POST /auth/otp/verify "{\"phone_number\":\"${phone}\",\"otp\":\"${otp}\",\"device_id\":\"${device}\"}")"
   [[ "${code}" == "200" ]] || fail "verify-otp(${phone}) returned ${code}: $(cat /tmp/lc.json)"
   echo "$(field '.user.userId') $(field '.accessToken')"

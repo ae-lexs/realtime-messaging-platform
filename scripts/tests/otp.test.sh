@@ -27,7 +27,6 @@ STUB
 chmod +x "${T}/bin/kubectl"
 
 PHONE="+525512344560"   # masked in the log as ***4560
-OTHER="+525512344561"   # ***4561
 line() { # masked otp time
   printf '{"time":"%s","level":"INFO","msg":"otp delivery (log-only)","phone":"%s","otp":%s}\n' "$3" "$1" "$2"
 }

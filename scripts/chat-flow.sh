@@ -70,29 +70,24 @@ req() {
 # between camel/snake spellings are avoided — jq treats `false` as empty.
 field() { jq -r "$1" /tmp/chat-response.json; }
 
-#
-# LogSMSProvider masks the phone number in the log (last 4 digits only), so
-# filtering the grep by the full E.164 number would never match. Registration
-# happens sequentially with no concurrent requests, so — as in
-# scripts/auth-flow.sh — the latest matching line is always this call's OTP.
-read_otp() {
-  kubectl -n "${NAMESPACE}" logs deployment/chatmgmt --since=2m \
-    | grep '"msg":"otp delivery (log-only)"' \
-    | tail -1 \
-    | jq -r '.otp'
-}
+
+# The OTP comes from the pod log. LogSMSProvider masks the phone (last 4
+# digits), and the newest delivery line may be an earlier request's, so the
+# read waits for a new line for this phone (scripts/lib/otp.sh, #144).
+# OTP reads: otp_mark before the request, otp_wait after it (#144).
+# shellcheck source=scripts/lib/otp.sh
+. "${BASH_SOURCE%/*}/lib/otp.sh"
 
 # register <phone> <device> — the M1.2 flow, trimmed to what M1.3 needs: a
 # real access token and the registered user_id. Echoes "user_id access_token".
 register() {
   local phone="$1" device="$2"
-  local code
+  local code mark
+  mark="$(otp_mark "${phone}")" || fail "could not read the chatmgmt log before requesting an OTP for ${phone}"
   code="$(req POST /auth/otp/request "{\"phone_number\":\"${phone}\"}")"
   [[ "${code}" == "200" ]] || fail "request-otp(${phone}) returned ${code}: $(cat /tmp/chat-response.json)"
-  sleep 2
   local otp
-  otp="$(read_otp)"
-  [[ -n "${otp}" && "${otp}" != "null" ]] || fail "no OTP found in the pod log for ${phone}"
+  otp="$(otp_wait "${phone}" "${mark}")" || fail "no OTP found in the pod log for ${phone}"
 
   code="$(req POST /auth/otp/verify "{\"phone_number\":\"${phone}\",\"otp\":\"${otp}\",\"device_id\":\"${device}\"}")"
   [[ "${code}" == "200" ]] || fail "verify-otp(${phone}) returned ${code}: $(cat /tmp/chat-response.json)"
