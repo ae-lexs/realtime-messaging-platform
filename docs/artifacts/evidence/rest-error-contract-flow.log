@@ -1,0 +1,56 @@
+# rest-error-contract-flow: captured live-check output (dev window 4, 2026-12-11)
+# captured:  2026-12-11T05:31:09Z
+# commit:    09c5d5ba8d65ce02c07f6bf672629d94f74d9a66 (main; all four images built from it; CHATMGMT_REST_ERROR_ENVELOPE no longer exists and is not set)
+# command:   docker compose run --rm -T -e NAMESPACE=messaging -e PHONE_A=<phone> -e PHONE_B=<phone> -e PHONE_C=<phone> toolbox bash scripts/chat-flow.sh
+# result:    exit 0 (RMP#77 live gate, measurement 5; step 5a 403 error.code NOT_MEMBER and the body's keys are exactly ["error"], so has("code") is false; step 8b error.code PERMISSION_DENIED)
+# attempt:   the second run of the window; the first stopped at step 1 when the OTP read raced the pod log (2 s after a fresh pod start), a harness timing failure, not the server
+# project:   redacted; IDs replaced by per-log labels (id-NN); phones, IPs, tokens removed
+# re-run:    needs a dev deploy (make deploy); the stack was torn down after this window
+
+time="2026-12-10T23:31:09-06:00" level=warning msg="a network with name messaging-network exists but was not created for project \"rmp-wt-deploy-4\".\nSet `external: true` to use an existing network"
+ Container rmp-wt-deploy-4-toolbox-run-f29c299f019c Creating 
+ Container rmp-wt-deploy-4-toolbox-run-f29c299f019c Created 
+==> port-forwarding svc/chatmgmt
+   ✅ port-forward up
+==> 1. register three users
+   ✅ user A registered (id-01)
+   ✅ user B registered (id-02)
+   ✅ user C registered (id-03, not a member of anything A creates)
+==> 2. create a direct chat (A, B)
+   ✅ direct chat created (id-04), HTTP 201
+==> 3. replay create-chat for the same pair
+   ✅ same chat returned, is_existing=true
+==> 4. get-chat as a member (B)
+   ✅ member read succeeds, my_membership resolves to the caller
+==> 5a. get-chat as a non-member (C) on a real chat -> 403 NOT_MEMBER
+   ✅ non-member refused with 403, error.code NOT_MEMBER
+   ✅ the 403 body is exactly the envelope, no top-level code
+==> 5b. get-chat on a chat that does not exist -> 404 NOT_FOUND
+   ✅ missing chat answers 404, distinct from the non-member's 403
+==> 6. list-chats as A
+   ✅ list-chats includes the created chat
+   ✅ list-chats item carries my_membership and other_member (B)
+==> 7. unauthenticated create-chat -> 401
+   ✅ unauthenticated request refused
+==> 8. create a group chat (A owner, B member)
+   ✅ group chat created (id-05)
+==> 8a. add-member: owner grants C membership -> allowed
+   ✅ owner added C as a member
+==> 8b. add-member: a plain member (B) tries to add -> 403 PERMISSION_DENIED
+   ✅ member refused the right to add, error.code PERMISSION_DENIED
+==> 8c. update-member-role: owner promotes C to admin -> allowed
+   ✅ C promoted to admin by the owner
+==> 8d. add-member: the new admin (C) grants a plain member -> allowed
+   ✅ admin C added a plain member
+==> 8e. add-member: the admin (C) tries to grant ADMIN -> 403
+   ✅ admin refused the right to grant admin — a second path to a privilege UpdateMemberRole restricts to the owner
+==> 8f. update-chat: owner renames -> allowed; a member -> 403
+   ✅ owner renamed; a plain member was refused
+==> 8g. mute + unmute: a member's own state, allowed regardless of role
+   ✅ member muted, then unmuted, their own chat
+==> 8h. leave: a member may leave -> allowed; the owner may not -> 400
+   ✅ member left; the owner was refused (ownership transfer is out of scope for the MVP)
+==> 8i. remove-member: owner removes the admin (C) -> allowed
+   ✅ owner removed the admin
+
+✅ M1.3 flow gate passed: register -> create (+ idempotent replay) -> read -> not-member/not-found -> list -> unauthenticated refusal -> membership-mutation authorization matrix
