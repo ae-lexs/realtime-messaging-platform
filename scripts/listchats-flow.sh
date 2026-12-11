@@ -47,25 +47,28 @@ req() {
   fi
 }
 field() { jq -r "$1" /tmp/lc.json; }
-read_otp() {
-  kubectl -n "${NAMESPACE}" logs deployment/chatmgmt --since=2m \
-    | grep '"msg":"otp delivery (log-only)"' | tail -1 | jq -r '.otp'
-}
+# The OTP comes from the pod log: register marks it before the request and
+# waits for a new line for this phone after it (scripts/lib/otp.sh, #144).
+# shellcheck source=scripts/lib/otp.sh
+. "${BASH_SOURCE%/*}/lib/otp.sh"
 register() {
-  local phone="$1" device="$2" code otp
+  local phone="$1" device="$2" code otp mark
+  mark="$(otp_mark "${phone}")" || fail "could not read the chatmgmt log before requesting an OTP for ${phone}"
   code="$(req POST /auth/otp/request "{\"phone_number\":\"${phone}\"}")"
   [[ "${code}" == "200" ]] || fail "request-otp(${phone}) returned ${code}: $(cat /tmp/lc.json)"
-  sleep 2
-  otp="$(read_otp)"
+  otp="$(otp_wait "${phone}" "${mark}")" || fail "no OTP in the pod log for ${phone}"
   code="$(req POST /auth/otp/verify "{\"phone_number\":\"${phone}\",\"otp\":\"${otp}\",\"device_id\":\"${device}\"}")"
   [[ "${code}" == "200" ]] || fail "verify-otp(${phone}) returned ${code}: $(cat /tmp/lc.json)"
   echo "$(field '.user.userId') $(field '.accessToken')"
 }
 
 echo "==> 1. register A, B, C"
-read -r USER_A TOKEN_A <<<"$(register "${PHONE_A}" lc-a)"
-read -r USER_B TOKEN_B <<<"$(register "${PHONE_B}" lc-b)"
-read -r USER_C TOKEN_C <<<"$(register "${PHONE_C}" lc-c)"
+U="$(register "${PHONE_A}" lc-a)"   # an assignment, so set -e stops on a failed registration
+read -r USER_A TOKEN_A <<<"${U}"
+U="$(register "${PHONE_B}" lc-b)"   # an assignment, so set -e stops on a failed registration
+read -r USER_B _ <<<"${U}"   # B's token is not used
+U="$(register "${PHONE_C}" lc-c)"   # an assignment, so set -e stops on a failed registration
+read -r USER_C TOKEN_C <<<"${U}"
 ok "registered A=${USER_A} B=${USER_B} C=${USER_C}"
 
 echo "==> 2. build a mixed page for A"

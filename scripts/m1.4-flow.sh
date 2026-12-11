@@ -73,18 +73,16 @@ field() { jq -r "$1" "${R}"; }
 replay_header() { { grep -i "^x-idempotent-replay:" "${H}" || true; } | tr -d "\r" | awk "{print \$2}"; }
 uuid() { cat /proc/sys/kernel/random/uuid; }
 
-# OTP from the pod log, as scripts/chat-flow.sh does (registration is sequential).
-read_otp() {
-  kubectl -n "${NAMESPACE}" logs deployment/chatmgmt --since=2m \
-    | grep '"msg":"otp delivery (log-only)"' | tail -1 | jq -r '.otp'
-}
+# OTP from the pod log, as scripts/chat-flow.sh does.
+# OTP reads: otp_mark before the request, otp_wait after it (#144).
+# shellcheck source=scripts/lib/otp.sh
+. "${BASH_SOURCE%/*}/lib/otp.sh"
 register() {
-  local phone="$1" device="$2" code otp
+  local phone="$1" device="$2" code otp mark
+  mark="$(otp_mark "${phone}")" || fail "could not read the chatmgmt log before requesting an OTP"
   code="$(req POST /auth/otp/request "{\"phone_number\":\"${phone}\"}")"
   [[ "${code}" == "200" ]] || fail "request-otp returned ${code}: $(cat "${R}")"
-  sleep 2
-  otp="$(read_otp)"
-  [[ -n "${otp}" && "${otp}" != "null" ]] || fail "no OTP in the pod log"
+  otp="$(otp_wait "${phone}" "${mark}")" || fail "no OTP in the pod log"
   code="$(req POST /auth/otp/verify "{\"phone_number\":\"${phone}\",\"otp\":\"${otp}\",\"device_id\":\"${device}\"}")"
   [[ "${code}" == "200" ]] || fail "verify-otp returned ${code}: $(cat "${R}")"
   echo "$(field '.user.userId') $(field '.accessToken')"

@@ -50,10 +50,9 @@ post() {
 }
 err_code() { jq -r '.error.code // .code // .message // "-"' /tmp/response.json 2>/dev/null || echo "-"; }
 
-read_otp() {
-  kubectl -n "${NAMESPACE}" logs deployment/chatmgmt --since=10m \
-    | grep '"msg":"otp delivery (log-only)"' | tail -1 | jq -r '.otp'
-}
+# OTP reads: otp_mark before the request, otp_wait after it (#144).
+# shellcheck source=scripts/lib/otp.sh
+. "${BASH_SOURCE%/*}/lib/otp.sh"
 
 PHONE_HASH="$(printf '%s' "${PHONE}" | sha256sum | cut -d' ' -f1)"
 TOKEN="$(gcloud auth print-access-token)"
@@ -76,11 +75,10 @@ guess() {
 }
 
 echo "==> 1. request OTP #1"
+MARK="$(otp_mark "${PHONE}" 10m)" || fail "could not read the chatmgmt log before requesting OTP #1"
 code="$(post /otp/request "{\"phone_number\":\"${PHONE}\"}")"
 [[ "${code}" == "200" ]] || fail "request-otp returned ${code}: $(cat /tmp/response.json)"
-sleep 2
-OTP1="$(read_otp)"
-[[ -n "${OTP1}" && "${OTP1}" != "null" ]] || fail "no OTP in the pod log"
+OTP1="$(otp_wait "${PHONE}" "${MARK}" 10m)" || fail "no OTP in the pod log"
 WRONG="$(wrong_code "${OTP1}")"
 ok "OTP #1 issued; $(otp_doc)"
 
@@ -100,11 +98,11 @@ if (( WAIT > 0 )); then
 fi
 
 echo "==> 5. request OTP #2 (the reissue)"
+MARK="$(otp_mark "${PHONE}" 10m)" || fail "could not read the chatmgmt log before requesting OTP #2"
 code="$(post /otp/request "{\"phone_number\":\"${PHONE}\"}")"
 printf '   reissue-after-expiry   HTTP %s  error=%-28s  %s\n' "${code}" "$(err_code)" "$(otp_doc)"
 if [[ "${code}" == "200" ]]; then
-  sleep 2
-  OTP2="$(read_otp)"
+  OTP2="$(otp_wait "${PHONE}" "${MARK}" 10m)" || fail "no OTP #2 in the pod log"
   WRONG="$(wrong_code "${OTP2}")"
 fi
 
