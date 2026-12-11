@@ -7,10 +7,12 @@
   },
   "tags": [
     {
-      "name": "AuthService"
+      "name": "AuthService",
+      "description": "AuthService handles authentication operations on the Chat Mgmt service.\nOTP-based passwordless login, token lifecycle, and session management.\nExposes both gRPC and REST (via grpc-gateway) endpoints (ADR-015)."
     },
     {
-      "name": "ChatMgmtService"
+      "name": "ChatMgmtService",
+      "description": "ChatMgmtService handles chat lifecycle and membership operations.\nExposes both gRPC and REST (via grpc-gateway) endpoints."
     }
   ],
   "schemes": [

@@ -2,7 +2,7 @@
 # All targets delegate to Docker containers per ADR-014 (PR0-INV-1).
 # No Go, buf, or lint tools are invoked directly on the host.
 
-.PHONY: all dev down logs lint fmt test adr-check test-integration proto proto-lint proto-breaking build docker ci-local ci-fast check-no-aws clean help hooks hook-check secrets-scan script-test pr-body-check pr-title-check branch-name-check assignee-check govulncheck claims-check mktemp-check pin-check \
+.PHONY: all dev down logs lint fmt test adr-check test-integration proto proto-lint proto-breaking openapi openapi-check build docker ci-local ci-fast check-no-aws clean help hooks hook-check secrets-scan script-test pr-body-check pr-title-check branch-name-check assignee-check govulncheck claims-check mktemp-check pin-check \
 	terraform-fmt terraform-fmt-fix terraform-validate terraform-lint terraform-security terraform-docs terraform-docs-check \
 	gcp-auth gcp-bootstrap-state deploy teardown schema-register schema-verify schema-test firestore-up firestore-test firestore-down \
 	auth-up auth-test auth-negative-control auth-flow auth-down
@@ -86,6 +86,14 @@ test-integration:
 proto:
 	docker compose run --rm toolbox \
 		sh -c "cd proto && buf dep update && buf generate && buf generate --template buf.gen.openapi.yaml --path messaging/v1/chatmgmt.proto"
+
+## Check that api/v1/openapi.swagger.json is what proto/ generates at the versions.env pins (buf, protoc-gen-openapiv2, in a golang:1.26-bookworm container), as CI's proto job does (#140)
+openapi-check:
+	scripts/openapi-check.sh
+
+## Regenerate api/v1/openapi.swagger.json at the versions.env pins, without buf dep update (#140)
+openapi:
+	scripts/openapi-check.sh --write
 
 ## Lint proto files
 proto-lint:
@@ -190,7 +198,7 @@ scan-staged:
 ## The same as make scan (the name ADR-014 and CONTRIBUTING have used)
 secrets-scan: scan
 
-## Test the scan guards, the stale-hook check, inspect.sh's impersonation and the PR body, PR title, branch-name, assignee, govulncheck, claims and pin checks against fixtures, the temp-path lint rule (mktemp-check.test.sh), every temp path under a failing temp command (tmp.test.sh), and the OTP wait the live flows use, with a stub kubectl (otp.test.sh) (host bash and git; those seven checks run their rules in Docker)
+## Test the scan guards, the stale-hook check, inspect.sh's impersonation and the PR body, PR title, branch-name, assignee, govulncheck, claims and pin checks against fixtures, the temp-path lint rule (mktemp-check.test.sh), every temp path under a failing temp command (tmp.test.sh), the OTP wait the live flows use, with a stub kubectl (otp.test.sh), and the OpenAPI check with a stub container (openapi-check.test.sh) (host bash and git; those seven checks run their rules in Docker)
 script-test:
 	scripts/tests/gitleaks-scan.test.sh
 	scripts/tests/hook-check.test.sh
@@ -209,6 +217,7 @@ script-test:
 	scripts/tests/versions.test.sh
 	scripts/tests/check-entrypoints.test.sh
 	scripts/tests/otp.test.sh
+	scripts/tests/openapi-check.test.sh
 
 # ============================================================================
 # Terraform (Docker-only per PR0-INV-1)
@@ -392,7 +401,9 @@ help:
 	@echo "  make test-integration Run integration tests"
 	@echo ""
 	@echo "Proto:"
-	@echo "  make proto            Generate Go code from protos"
+	@echo "  make proto            Generate Go code and the OpenAPI spec from protos (also runs buf dep update)"
+	@echo "  make openapi          Regenerate api/v1/openapi.swagger.json at the versions.env pins"
+	@echo "  make openapi-check    Check the committed OpenAPI spec is up to date, as CI does"
 	@echo "  make proto-lint       Lint proto files"
 	@echo "  make proto-breaking   Check for breaking changes"
 	@echo ""
@@ -413,7 +424,7 @@ help:
 	@echo "  make assignee-check   Check that a PR has an assignee (ASSIGNEES_FILE= or PR=; as CI does)"
 	@echo "  make hooks            Enable the gitleaks pre-commit hook (once per clone)"
 	@echo "  make hook-check       Warn if this branch runs an older hook than main"
-	@echo "  make script-test      Test the scan guards, stale-hook, inspect, dashboard, PR body, PR title, branch-name and assignee checks"
+	@echo "  make script-test      Test the scan guards, stale-hook, inspect, dashboard, PR body, PR title, branch-name and assignee checks, and the OpenAPI check"
 	@echo ""
 	@echo "Terraform:"
 	@echo "  make terraform-fmt      Check Terraform formatting"
