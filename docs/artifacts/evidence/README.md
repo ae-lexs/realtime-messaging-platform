@@ -17,6 +17,7 @@ experiment means only that the measurement was validly taken.
 
 | File | Gate / experiment | Captured | Claims it evidences |
 |---|---|---|---|
+| `rest-error-envelope-flow.log` | `scripts/chat-flow.sh` — gate: the REST flow against the deployed `chatmgmt` with `CHATMGMT_REST_ERROR_ENVELOPE=true` | 2026-12-11 | RMP#76 live gate — exit 0 through step 8i; step 5a `error.code` `NOT_MEMBER`, step 8b `error.code` `PERMISSION_DENIED`; first creations answer 201 (RMP#134) |
 | `m1.1-store.log` | `go test -tags=integration` (the four `*RoundTrip` tests) + `gcloud firestore fields ttls list` — gate, operator-driven: the M1.1 Firestore tier against the live database | 2026-11-22 | M1.1 gate — both TTL policies `ACTIVE`; CRUD round trip passes for users, chats, memberships and sessions; the derived membership ID is 74 bytes; an expired session reads back with `IsExpired` true; unknown IDs wrap `domain.ErrNotFound`. "Destroy removes the database" is logged separately in `m1.1-teardown.log` |
 | `m1.1-teardown.log` | timed `scripts/teardown.sh`, phase by phase, with `terraform state rm` of the two TTL fields before destroy — experiment, plus an API verification read | 2026-11-22 | M1.1 gate's "destroy removes the database" (no database listed, state at 0, nothing billable); the database destroy took **1 s** once the TTL fields left state; total teardown 1,606 s, bound by the subnetwork (15m47s) |
 | `m1.2-store.log` | `make auth-test` — Firestore auth semantics | 2026-08-04 | [RTM-04](../RTM-04.md) C2, C5 — ten tests, all PASS, 20.8s against `messaging-dev` |
