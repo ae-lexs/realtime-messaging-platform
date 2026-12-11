@@ -166,13 +166,17 @@ ok "member read succeeds, my_membership resolves to the caller"
 echo "==> 5a. get-chat as a non-member (C) on a real chat -> 403 NOT_MEMBER"
 code="$(req GET "/chats/${CHAT_ID}" "" -H "Authorization: Bearer ${TOKEN_C}")"
 [[ "${code}" == "403" ]] || fail "expected 403 for a non-member, got ${code}: $(cat /tmp/chat-response.json)"
-# #76 (T4 of #44): the dev overlay turns CHATMGMT_REST_ERROR_ENVELOPE on, so
-# the body carries the error catalogue's string code in error.code (ADR-006
-# §1.5 step 2). Both 403s send the same numeric code (7); only error.code
-# tells a non-member from a member without the right.
+# The body is ADR-006 §1.5's envelope: the error catalogue's string code in
+# error.code (#76). Both 403s share one status; only error.code tells a
+# non-member from a member without the right.
 [[ "$(field '.error.code')" == "NOT_MEMBER" ]] \
   || fail "expected error.code NOT_MEMBER for a non-member, got: $(cat /tmp/chat-response.json)"
 ok "non-member refused with 403, error.code NOT_MEMBER"
+# #77 (T5 of #44, contract): the envelope is the whole body; grpc-gateway's
+# top-level code, message and details are gone (measurement 5).
+[[ "$(jq -c 'keys' /tmp/chat-response.json)" == '["error"]' ]] \
+  || fail "expected the body to be exactly {\"error\": ...}, got: $(cat /tmp/chat-response.json)"
+ok "the 403 body is exactly the envelope, no top-level code"
 
 echo "==> 5b. get-chat on a chat that does not exist -> 404 NOT_FOUND"
 code="$(req GET "/chats/00000000-0000-0000-0000-000000000000" "" -H "Authorization: Bearer ${TOKEN_A}")"

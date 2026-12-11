@@ -9,12 +9,10 @@ import (
 //
 // Both options correct a default whose failure mode is silence — the response
 // or the request looks fine and simply lacks something.
-//
-// restErrorEnvelope is CHATMGMT_REST_ERROR_ENVELOPE (#44 T2, D5 a): on, a REST
-// error body also carries ADR-006 §1.5's `error` object (rest_error.go).
-func ServeMuxOptions(restErrorEnvelope bool) []runtime.ServeMuxOption {
+func ServeMuxOptions() []runtime.ServeMuxOption {
 	return []runtime.ServeMuxOption{
-		runtime.WithErrorHandler(restErrorHandler(restErrorEnvelope)),
+		// A REST error body is ADR-006 §1.5's envelope (rest_error.go, #77).
+		runtime.WithErrorHandler(restErrorHandler()),
 		runtime.WithIncomingHeaderMatcher(IncomingHeaderMatcher),
 		// A replay's x-idempotent-replay metadata becomes X-Idempotent-Replay,
 		// not Grpc-Metadata-X-Idempotent-Replay, on success and error

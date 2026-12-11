@@ -67,7 +67,7 @@ func (s *replayServer) GetChat(
 func serve(t *testing.T, srv *replayServer, method, path string) *httptest.ResponseRecorder {
 	t.Helper()
 
-	mux := runtime.NewServeMux(ServeMuxOptions(false)...)
+	mux := runtime.NewServeMux(ServeMuxOptions()...)
 	require.NoError(t, messagingv1.RegisterChatMgmtServiceHandlerServer(context.Background(), mux, srv))
 
 	var body *strings.Reader

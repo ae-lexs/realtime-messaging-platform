@@ -34,11 +34,11 @@ func (s *failingChatServer) GetChat(
 }
 
 // serveError runs GET /v1/chats/c1 through a mux built with
-// ServeMuxOptions(envelope), so the test exercises what the service installs.
-func serveError(t *testing.T, envelope bool, err error) *httptest.ResponseRecorder {
+// ServeMuxOptions, so the test exercises what the service installs.
+func serveError(t *testing.T, err error) *httptest.ResponseRecorder {
 	t.Helper()
 
-	mux := runtime.NewServeMux(ServeMuxOptions(envelope)...)
+	mux := runtime.NewServeMux(ServeMuxOptions()...)
 	require.NoError(t, messagingv1.RegisterChatMgmtServiceHandlerServer(
 		context.Background(), mux, &failingChatServer{err: err}))
 
@@ -49,11 +49,12 @@ func serveError(t *testing.T, envelope bool, err error) *httptest.ResponseRecord
 }
 
 // defaultBody is what grpc-gateway's own error handler writes for err, with
-// the service's marshaler and no error handler of ours: the flag-off contract.
+// the service's marshaler and no error handler of ours: the status and content
+// type the envelope keeps.
 func defaultBody(t *testing.T, err error) *httptest.ResponseRecorder {
 	t.Helper()
 
-	mux := runtime.NewServeMux(ServeMuxOptions(false)...)
+	mux := runtime.NewServeMux(ServeMuxOptions()...)
 	req := httptest.NewRequestWithContext(context.Background(), http.MethodGet, "/v1/chats/c1", nil)
 	_, marshaler := runtime.MarshalerForRequest(mux, req)
 	rec := httptest.NewRecorder()
@@ -83,7 +84,7 @@ func TestRESTErrorBody(t *testing.T) {
 			{"internal", assert.AnError, http.StatusInternalServerError, "INTERNAL", "internal error"},
 		} {
 			t.Run(tc.name, func(t *testing.T) {
-				rec := serveError(t, true, tc.err)
+				rec := serveError(t, tc.err)
 				def := defaultBody(t, tc.err)
 
 				assert.Equal(t, tc.status, rec.Code)
@@ -107,7 +108,7 @@ func TestRESTErrorBody(t *testing.T) {
 		// #78 D4: error carries the request's ID, the one the HTTP middleware
 		// put in the context and echoed in X-Request-ID.
 		const id = "550e8400-e29b-41d4-a716-446655440000"
-		mux := runtime.NewServeMux(ServeMuxOptions(true)...)
+		mux := runtime.NewServeMux(ServeMuxOptions()...)
 		require.NoError(t, messagingv1.RegisterChatMgmtServiceHandlerServer(
 			context.Background(), mux, &failingChatServer{err: domain.ErrNotMember}))
 		req := httptest.NewRequestWithContext(requestid.NewContext(context.Background(), id),
@@ -128,7 +129,7 @@ func TestRESTErrorBody(t *testing.T) {
 	t.Run("gateway_error", func(t *testing.T) {
 		// An error grpc-gateway raises itself carries no domain error: its code
 		// is the gRPC code's name.
-		mux := runtime.NewServeMux(ServeMuxOptions(true)...)
+		mux := runtime.NewServeMux(ServeMuxOptions()...)
 		require.NoError(t, messagingv1.RegisterChatMgmtServiceHandlerServer(
 			context.Background(), mux, &failingChatServer{}))
 		req := httptest.NewRequestWithContext(context.Background(), http.MethodPost, "/v1/chats", strings.NewReader("{not json"))
@@ -156,16 +157,18 @@ func keys(m map[string]json.RawMessage) []string {
 	return out
 }
 
-// TestEnvelopeMarshalerRefusesANonObject is K1: a body the marshaler cannot add
-// `error` to is an error (grpc-gateway answers 500 and logs), never a body
-// silently missing the key.
-func TestEnvelopeMarshalerRefusesANonObject(t *testing.T) {
-	for _, raw := range []string{`null`, `[1]`, `"x"`, `{not json`} {
-		m := envelopeMarshaler{Marshaler: rawMarshaler(raw), env: restError{Code: "NOT_MEMBER"}}
+// TestEnvelopeMarshalerWritesOnlyTheEnvelope: whatever the wrapped marshaler
+// would write for grpc-gateway's status object, the body is the envelope alone
+// (#77). Before #77 the marshaler merged `error` into that object and refused a
+// non-object (K1); it no longer reads the object, so there is nothing to refuse.
+func TestEnvelopeMarshalerWritesOnlyTheEnvelope(t *testing.T) {
+	for _, raw := range []string{`{"code":7,"message":"m","details":[]}`, `null`, `[1]`, `{not json`} {
+		m := envelopeMarshaler{Marshaler: rawMarshaler(raw), env: restError{Code: "NOT_MEMBER", Message: "m"}}
 
-		_, err := m.Marshal(nil)
+		buf, err := m.Marshal(nil)
 
-		assert.Error(t, err, "body %s", raw)
+		require.NoError(t, err, "wrapped body %s", raw)
+		assert.JSONEq(t, `{"error":{"code":"NOT_MEMBER","message":"m"}}`, string(buf), "wrapped body %s", raw)
 	}
 }
 
