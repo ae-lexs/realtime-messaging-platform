@@ -99,6 +99,25 @@ new_root; run "${T}/fx/empty.json" 0
 check "the container leaves an empty spec: refused"               2 "FAILED CLOSED"
 new_root; rm "${R}/api/v1/openapi.swagger.json"; run "${T}/fx/committed.json" 0
 check "no committed spec: refused"                                2 "FAILED CLOSED"
+new_root; chmod 000 "${R}/api/v1/openapi.swagger.json"; run "${T}/fx/committed.json" 0
+check "an unreadable committed spec: refused"                     2 "FAILED CLOSED, could not compare"
+run "${T}/fx/committed.json" 0 --write
+check "an unreadable committed spec with --write: refused"        2 "FAILED CLOSED, could not compare"
+chmod u+rw "${R}/api/v1/openapi.swagger.json"
+new_root; : >"${R}/api/v1/openapi.swagger.json"; run "${T}/fx/committed.json" 0
+check "an empty committed spec is drift (exit 1)"                 1 "api/v1/openapi.swagger.json is out of date"
+
+# The compared spec can only come from the generator: the tree is mounted
+# read-only and only proto/ is copied in, never api/ (else the committed spec
+# could be compared with itself).
+new_root; run "${T}/fx/committed.json" 0
+ro=0; grep -qxF "${R}:/repo:ro" "${T}/args" && ro=1
+if [[ ${ro} -eq 1 ]]; then pass=$((pass+1)); s=PASS; else fail=$((fail+1)); s=FAIL; fi
+printf '%-4s %-62s\n' "${s}" "the tree is mounted read-only at /repo"
+api=0; grep -qF '/repo/api' "${T}/args" && api=1
+if [[ ${api} -eq 0 ]]; then pass=$((pass+1)); s=PASS; else fail=$((fail+1)); s=FAIL; fi
+printf '%-4s %-62s\n' "${s}" "the container never copies api/ in"
+
 new_root; rm "${R}/proto/buf.gen.openapi.yaml"; run "${T}/fx/committed.json" 0
 check "no OpenAPI template: refused"                              2 "FAILED CLOSED"
 new_root; printf 'BUF_VERSION=v9.8.7\n' >"${R}/versions.env"; run "${T}/fx/committed.json" 0
