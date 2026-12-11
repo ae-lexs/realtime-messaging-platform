@@ -168,6 +168,7 @@ target "${S}/branch-name-check.sh"   -- "${S}/branch-name-check.sh" fix/1-a-bran
 git init -q "${T}/g"
 target "${S}/gitleaks-scan.sh"       -- env GIT_DIR="${T}/g/.git" GIT_WORK_TREE=. "${S}/gitleaks-scan.sh" staged
 target "${S}/govulncheck.sh"         -- "${S}/govulncheck.sh"
+target "${S}/openapi-check.sh"       -- "${S}/openapi-check.sh"
 target "${S}/pr-body-check.sh"       -- "${S}/pr-body-check.sh" "${T}/in/body"
 target "${S}/pr-title-check.sh"      -- "${S}/pr-title-check.sh" "${T}/in/title"
 target "${S}/shared-drift-check.sh"  -- "${S}/shared-drift-check.sh"
