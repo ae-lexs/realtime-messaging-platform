@@ -107,6 +107,7 @@ Unit tests, linting, proto generation, and builds are hermetic and run in-contai
 make ci-local     # lint + test + build + proto checks — if it passes, CI passes
 make test         # unit tests with race detection
 make proto        # generate Go from proto definitions
+make openapi      # regenerate the committed OpenAPI spec (CI checks it: make openapi-check)
 make build        # compile all four service binaries
 ```
 

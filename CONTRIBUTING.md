@@ -29,7 +29,7 @@ Before contributing, familiarize yourself with:
 
 ## Quick Start for Contributors
 
-**What will CI block?** Lint failures (`golangci-lint`), layer-rule violations (arch-go, CI's Architecture job), SDK isolation violations (`depguard`), failing unit tests, proto breaking changes (`buf breaking`), non-compiling code, Terraform formatting/lint/validate/security failures. Run `make ci-local` before pushing — if it passes locally, CI will pass. See [CI/CD Pipeline](#cicd-pipeline).
+**What will CI block?** Lint failures (`golangci-lint`), layer-rule violations (arch-go, CI's Architecture job), SDK isolation violations (`depguard`), failing unit tests, proto breaking changes (`buf breaking`), a committed OpenAPI spec that differs from what `proto/` generates (`make openapi-check`), non-compiling code, Terraform formatting/lint/validate/security failures. Run `make ci-local` before pushing — if it passes locally, CI will pass. See [CI/CD Pipeline](#cicd-pipeline).
 
 **Where do I put Go code?** Each service has three layers: `port/` (entry points), `app/` (orchestration), `adapter/` (I/O). Business types go in `internal/domain/`. Dependencies flow inward only — `domain` imports nothing, `app` imports `domain`, ports and adapters import `app`. See [Clean Architecture](#clean-architecture).
 
@@ -540,7 +540,7 @@ Validation: `terraform fmt`, `tflint`, `trivy`, `terraform validate` — all CI-
 
 Every PR triggers the CI pipeline (ADR-014 §8.2). All stages must pass before merge:
 
-1. `buf lint` + `buf breaking` — proto style and backward compatibility
+1. `buf lint` + `buf breaking` + `make openapi-check` — proto style, backward compatibility, and a committed OpenAPI spec that matches what `proto/` generates (see [The OpenAPI spec](#the-openapi-spec))
 2. `golangci-lint run` — static analysis (all linters above)
 3. `make lint-arch` — arch-go layer rules (`arch-go.yml`; CI's Architecture job)
 4. `go test -race` — unit tests with race detection
