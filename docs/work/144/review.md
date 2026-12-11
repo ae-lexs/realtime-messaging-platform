@@ -5,126 +5,124 @@ work_item: ae-lexs/realtime-messaging-platform#144
 created: 2026-12-11
 ---
 
-# Work item 144: review against the ticket (attempt 1, fresh context)
+# Work item 144: review against the ticket
 
-**Spec source:** `docs/work/144/spec.md` (spec template v0.1), with `docs/work/144/context.md` and the red/green logs `red-execute-1.log`, `green-execute-1.log`. **Diff:** PR #147, `main...1bff693576d3925cd8f8ae4a4c9d004f72b52c10` (base `f9e4198`).
-**Reviewer:** fresh-context Claude reviewer, 2026-12-11. Given the spec, the context packet, the diff and the PR body. It also read the repo at the PR head (`1bff693`, read-only worktree) and `main` (`f9e4198`), ran the test, `bash -n` and shellcheck, and used `gh` read-only. **Attempt:** 1
-
-**Verdict:** FAIL
-
-The helper is correct: the mark/wait logic, the masking, the `--since` windows and the fail-closed mark all hold up, and the test proves the contract. The PR fails on two important findings. In `chat-flow.sh` and `listchats-flow.sh`, the `fail` calls the diff adds to `register` run inside `$(...)` under `read <<<`, so they do not stop the script (F1, K3 repeat; the pattern is older than this PR). The PR body says the wait is "30 s at most" and "fails fast", which the code does not do (F2, fixable in the PR body only). Neither finding is a safety finding: no stale OTP is ever accepted, and the flow still exits non-zero later.
+**Spec source:** issue #144 and its spec comment (issuecomment-7629760664), spec template v0.1 (spec stage output, `docs/work/144/spec.md` in the work item). **Diff:** PR #147, `e34980a...70d65d5` (merge-base with `main` is `e34980a`; the head merges `origin/main` into the branch, which was based on `f9e4198`).
+**Reviewer:** fresh-context Claude reviewer, 2026-12-11, context given: the spec and its context packet, the diff, the PR body, the repo at the head, CI check runs, and review attempt 1 (`docs/work/144/review.md` at `2d734fd`). **Attempt:** 2
 
 ## Step zero: grade the spec
 
 | Check | Result |
 |---|---|
-| Every section present (problem, context, solution, decision, test plan, measurement plan, definition of done) | Yes. Evidence records point to context E1-E3, which hold them. |
-| Decision section: every concern cited or answered by Alexis; no needs-human-approval left | Yes. All five rows are `cited` (#144 intent, context E3, factory#125 and #134, the 2026-12-11 run prompt). |
-| Definition of done: each item tagged and naming an artifact; Documents row present | Yes. Items 1-2 are pre-merge and item 3 is test env, each with an artifact. Row D says "none" with a reason. |
+| Every section present (problem, context, solution, decision, test plan, measurement plan, definition of done) | yes: all seven, plus threat class (mistakes), phase and appetite |
+| Decision section: every concern cited or answered by Alexis; no needs-human-approval left | yes: five rows, all `cited` (issue intent, context E3, review contract factory#125 and #134, Alexis's run prompt) |
+| Definition of done: each item tagged and naming an artifact; Documents row present | yes: items 1 and 2 pre-merge, 3 test env (verify, paid window); row D "none" with a reason |
 
-**Grade:** usable as is. One silent gap: the spec says the step "fails with the current message" but does not say that a failure inside `register` must stop the script. Two of the four `register` callers don't stop (F1).
+**Grade:** usable as is.
 
 ## Diff stat
 
-`git diff --stat f9e4198...1bff693`: 8 files, +259 / -57.
+`git diff --stat e34980a 70d65d5`: 9 files, +452 / -63.
 
 | Area | Files | Inside the predicted set? |
 |---|---|---|
-| the five scripts | `scripts/{chat-flow,auth-flow,listchats-flow,m1.4-flow,otp-reissue-probe}.sh` | yes (context Pn) |
-| new helper | `scripts/lib/otp.sh` | yes |
-| its test | `scripts/tests/otp.test.sh` | yes |
-| make | `Makefile` (`script-test` gains `otp.test.sh`; help text) | yes |
-| `internal/`, `cmd/`, `docs/adr/` | none | yes. Nothing outside the prediction. |
-| work item | `docs/work/144/` | not in the diff yet. Expected: the review stage commits `review.md`. |
+| New helper | `scripts/lib/otp.sh` (+89) | yes |
+| Five flow scripts | `scripts/auth-flow.sh`, `scripts/chat-flow.sh`, `scripts/listchats-flow.sh`, `scripts/m1.4-flow.sh`, `scripts/otp-reissue-probe.sh` | yes |
+| Test | `scripts/tests/otp.test.sh` (+177) | yes |
+| Make target | `Makefile` (`script-test` gains `otp.test.sh`; help line updated; merge kept both `otp.test.sh` and `openapi-check.test.sh`) | yes |
+| Review artifact | `docs/work/144/review.md` (attempt 1) | not predicted, but it is the review stage's own artifact; not a finding |
+
+Nothing under `internal/`, `cmd/` or `docs/adr/` (context prediction Pn holds).
 
 ## Red-first proof
 
 | Red commit | Failing output | Precedes the first implementation commit? |
 |---|---|---|
-| `7c4dbe1` (adds only `scripts/tests/otp.test.sh`; `git ls-tree 7c4dbe1 scripts/lib/` has only `tmp.sh` and `versions.sh`) | `red-execute-1.log`: 0 passed, 17 failed, exit 1. Re-run by this reviewer from `git archive 7c4dbe1`: the same 0/17. 15 cases fail on `scripts/lib/otp.sh: No such file or directory`, and the two `--since` cases on `grep: .../args: No such file` (kubectl was never called) | yes. `7c4dbe1` is the parent of `1bff693`. From red to green the test loses one line only: the unused `OTHER=` variable. No assertion changed. |
+| `7c4dbe1` (attempt 1) | Re-run by the reviewer at `7c4dbe1`: `otp.test: 0 passed, 17 failed`; 15 cases on `scripts/lib/otp.sh: No such file or directory`, the two `--since` cases on `grep: .../args: No such file or directory` (the stub was never called) | yes: parent of green `1bff693` (`git merge-base --is-ancestor`). `1bff693` also touches the test, deleting only an unused `OTHER=` variable (no assertion changed) |
+| `295789c` (attempt 2) | Re-run by the reviewer at `295789c`: `otp.test: 18 passed, 2 failed`; `chat-flow.sh` and `listchats-flow.sh` fail with `rc=1 reads=3`. A manual run of `chat-flow.sh` at `295789c` with a failing stub `kubectl` prints `❌ could not read the chatmgmt log ...`, then `✅ user A registered ()`, B and C likewise, then goes on to step 2 | yes: parent of green `6017bb1`. The new "failing jq at the mark" case passes at red: it pins behaviour that already existed (attempt 1 N2), not a fix |
+
+Green at the head: `bash scripts/tests/otp.test.sh` gives `20 passed, 0 failed` locally, and the CI `script-test` job on `70d65d5` logs `otp.test: 20 passed, 0 failed` ([job](https://github.com/ae-lexs/realtime-messaging-platform/actions/runs/48894517000/job/150369416059)).
 
 ## Claims checked against the diff
 
 | Ticket claim | Where it holds | Result |
 |---|---|---|
-| Five copies of `read_otp` and seven reads after a fixed sleep (P1, P2) | `main` diff hunks: `read_otp` removed from all five scripts. Seven `sleep 2` + `read_otp` pairs replaced: chat-flow 1, auth-flow 2, listchats-flow 1, m1.4-flow 1, probe 2 | holds |
-| No script under `scripts/` reads the OTP after a fixed sleep (DoD 1) | head `grep -rn "otp delivery\|read_otp" scripts` matches only `lib/otp.sh` and its test. The remaining `sleep` calls in the five scripts are port-forward waits and the probe's expiry wait (L97) | holds |
-| `otp_mark` prints this phone's newest delivery line; a failed `kubectl` or `jq` returns 2, never an empty mark (K1) | `lib/otp.sh` `__otp_last`: `kubectl ... \|\| return 2`, `jq ... \|\| return 2`. `otp_mark` maps that to `FAILED CLOSED`, exit 2. Test "mark: a failed log read is refused" | holds (the `jq` failure path is untested: N2) |
-| `otp_wait` polls for a line for this phone that differs from MARK and carries a non-empty, non-null `otp`; a failed read is "not yet"; returns 1 at the cap | `otp_wait` loop: `if line=... && [[ -n line && line != mark ]]`, then `jq -r '.otp \| strings'`, empty or `null` skipped. Tests: third poll, stale, other phone, null, non-JSON, failed read | holds. "Up to 30 s" holds as 30 polls, not as 30 s (F2, N1). |
-| Masked form matches the server | `log_sms.go` `maskPhone`: `len<=4` gives `****`, else `***` + last 4. `__otp_masked` is the same, byte for byte | holds |
-| A new line differs from the mark | the JSON handler keeps `time` at millisecond precision (`observability/logging.go` `InitLogger`: `slog.NewJSONHandler`, `ReplaceAttr` only redacts keys, and no key pattern matches `otp`). Two deliveries for one phone differ in `time`, and almost always in `otp`. Mark and poll both go through the same `jq -c`, so they compare the same canonical form | holds |
-| Mark before the request, wait after it, at every read | auth-flow step 1 (L80-L86) and step 3 (L114-L117). chat-flow, listchats-flow and m1.4-flow `register`. Probe step 1 (L78-L81) and step 5 (L101-L105). The step 5 mark is taken after step 3's reissue-while-live, so a line step 3 may log can't be taken for OTP #2 | holds |
-| `otp-reissue-probe.sh` keeps its 10-minute window | probe L78/L81/L101/L105 pass `10m` to both `otp_mark` and `otp_wait`. Every caller passes the same window to both calls, which keeps the logic correct: with one window, a poll sees either the mark, a newer line, or nothing (a mark that aged out takes every older line with it) | holds |
-| Sourced correctly in a live run | `chat.sh` L174/L188 and `auth.sh` L167/L183 run `docker compose run ... toolbox bash scripts/<x>.sh`. The toolbox mounts the repo at `/app` with `working_dir: /app` (`docker-compose.yaml` L17-L27), so `${BASH_SOURCE%/*}` is `scripts` and `scripts/lib/otp.sh` resolves. No script `cd`s before the source line | holds |
-| A failure fails the step "with the current message" | auth-flow, m1.4-flow (`U="$(register ...)"`, assignment, so `set -e` stops) and the probe stop. chat-flow and listchats-flow don't stop (F1) | **does not hold** in two scripts |
-| `otp.test.sh` in `make script-test` (DoD 2) | `Makefile` L211. CI `script-test` log: `scripts/tests/otp.test.sh` … `otp.test: 17 passed, 0 failed` ([job](https://github.com/ae-lexs/realtime-messaging-platform/actions/runs/48843806085/job/150190589703)). Re-run locally: 17/17, exit 0 | holds |
-| `bash -n` and shellcheck clean on the five scripts and the helper | `bash -n`: all seven files exit 0. `koalaman/shellcheck:stable -x`: three warnings (listchats SC2034; m1.4 SC2064 and SC2034), the same three as on `main` (`git archive f9e4198`), none new | holds |
-| No ADR touched | `git diff --name-only f9e4198...1bff693 \| grep -c docs/adr` = 0. CI `adr-amendment` passes ([job](https://github.com/ae-lexs/realtime-messaging-platform/actions/runs/48843806303/job/150190590933)) | holds |
+| `otp_mark PHONE [SINCE]` prints the newest delivery line for this phone's masked number, empty if none | `scripts/lib/otp.sh` (`__otp_last`, `otp_mark`): `jq` selects `msg == "otp delivery (log-only)"` and `phone == ***<last 4>`, prints the last match; masking matches `maskPhone` in `internal/chatmgmt/adapter/log_sms.go` (including `****` for 4 or fewer chars) | holds |
+| A failed `kubectl logs` or `jq` at the mark is a refusal (2), never an empty mark (K1) | `__otp_last` returns 2 on either failure; `otp_mark` maps it to `FAILED CLOSED` and 2. Tests: "mark: a failed log read is refused", "mark: a failing jq is refused" | holds |
+| `otp_wait PHONE MARK [SINCE]` polls every `OTP_POLL_SECONDS` (1) up to `OTP_WAIT_SECONDS` (30) for a line for this phone that differs from MARK and has a non-empty, non-`null` `otp`; prints it | `otp_wait`: `tries = wait / poll`, `line != mark`, `.otp \| strings`, refuses `null`; no sleep after the last poll. Non-numeric or zero settings refuse (2) | holds |
+| A failed read while polling is "not yet"; at the cap, 1 with the reason | `if line="$(__otp_last ...)" && ...`: a failed read falls through to the next poll; after the loop, `no new OTP for ***NNNN ... after N polls, Ns apart` and 1 | holds |
+| A stale line cannot be returned | Lines carry slog's `time` field (`internal/observability/logging.go`, default JSON handler), so two deliveries never compare equal. Within one `--since` window the newest line for the phone is either the marked one, a newer one, or none (an older one cannot become newest while the mark is still in the window). Every caller passes the same SINCE to mark and wait (see N2) | holds |
+| Each script marks before the request and waits after it; `read_otp` and every `sleep 2` removed | auth-flow steps 1 and 3; chat-flow, listchats-flow, m1.4-flow `register`; otp-reissue-probe steps 1 and 5. `git grep read_otp 70d65d5` finds nothing; the remaining `sleep` calls under `scripts/` are port-forward waits, `inspect.sh`, and the probe's deliberate expiry wait | holds (seven reads, five scripts) |
+| `otp-reissue-probe.sh` keeps its 10-minute window through SINCE | `otp_mark "${PHONE}" 10m` / `otp_wait "${PHONE}" "${MARK}" 10m` at both reads | holds |
+| A failed OTP read stops the flow (attempt 1 F1) | chat-flow L105/L108/L111 and listchats-flow L66/L68/L70 assign `U="$(register ...)"`, then `read`, so `set -e` stops on a failed registration (m1.4-flow already did this). Test: both flows exit non-zero after one log read, with no "registered" line | holds |
+| `otp.test.sh` in `make script-test` | `Makefile` `script-test`; CI `script-test` success on the head | holds |
+| `bash -n` and shellcheck on the five scripts and the helper: no regressions | `bash -n` clean on all seven files. ShellCheck (`koalaman/shellcheck:stable -x`): `otp.sh`, `otp.test.sh`, auth-flow, chat-flow, listchats-flow, probe clean; `m1.4-flow.sh` has SC2064 (L46) and SC2034 (L104), both present at `e34980a` too. The diff removes listchats-flow's SC2034 on `TOKEN_B` | holds (no regression; see N1 on the PR body's wording) |
 
 ## Definition of done (pre-merge items)
 
 | # | Item | Evidence | Met? |
 |---|---|---|---|
-| 1 | No fixed-sleep OTP read; all five scripts use `otp_mark`/`otp_wait` | Claims table, rows 1, 2 and 7 | yes |
-| 2 | `otp.test.sh` passes in `make script-test` | CI `script-test` pass on `1bff693`; every check on the head passes (`gh pr checks 147`, 22 of 22) | yes |
-| D | Documents: none | Right. The only doc that mentions the delivery line is `docs/features/sign-in.md` L153 ("the code is in the pod log, `jsonPayload.msg="otp delivery (log-only)"`"), an operator note that this diff leaves true. No doc describes the 2 s sleep or `read_otp`. The evidence logs record `bash scripts/chat-flow.sh` invocations, which still work | yes |
-
-DoD 3 (first `make chat-flow` after a deploy passes) is verify, in a paid window. It is not checked here.
+| 1 | No script under `scripts/` reads the OTP after a fixed sleep; all five use `otp_mark`/`otp_wait` | `git grep -n -e read_otp -e 'otp delivery' 70d65d5` outside Go: only `scripts/lib/otp.sh`, its test, and `docs/features/sign-in.md` L153 (a manual operator hint, not a script) | yes |
+| 2 | `otp.test.sh` passes in `make script-test` | CI `script-test` on `70d65d5`: success, `20 passed, 0 failed` | yes |
+| 3 | First `make chat-flow` after a deploy passes with no re-run | test env, verify (paid window) | not a pre-merge item |
+| D | Documents: none | The scripts' header comments changed with the code and match it (`otp.sh` header describes counted polls; each flow script's comment names mark-before, wait-after). `docs/features/sign-in.md` §6 tells an operator where the code is logged and does not describe the scripts' read; it stays true | yes |
 
 ## Lenses
 
 | Lens | Hit? | Where |
 |---|---|---|
-| L1 Generic equality on crypto key types | no | shell only, no key types |
-| L2 A PR claim without a link to its source | yes | *Trade-offs* bullet 3: "30 s at most … fails fast", linked to `otp.sh`, which does neither (F2). *Rollout* bullets 2-4 link sources that don't hold the claim (N4). *How Tested* bullet 1 slightly overstates the red output (N5). |
+| L1 Generic equality on crypto key types | no | no Go in the diff |
+| L2 A PR claim without a link to its source | no blocking hit | All 17 links resolve (each blob at `70d65d5`, `7c4dbe1`, `2d734fd`, each commit, the checks page, #144 and the spec comment, checked with `gh api`). Each claim either links a source that holds it or carries `(no link: reason)` with a true reason: red-1 "0 passed, 17 failed, 15 ... two `--since` ..." and red-2 "18 passed, 2 failed, ... 3 log reads ... went on to step 2" reproduced above; "about 30 s plus the calls' own time, with no sleep after the last poll" matches `otp_wait`; DoD and verify match the issue's "Done when" and the spec comment. One imprecision, N1. Live body equals the supplied `pr-body.md` (one trailing newline apart) |
 
-Known failure classes:
+## Known failure classes
 
 | Class | Hit? | Where |
 |---|---|---|
-| K1 fail closed | no | `otp_mark` refuses on a failed `kubectl` or `jq`. An empty mark only means "no line for this phone in the window", which is safe (see the window row above). Only the `jq` failure has no test (N2). |
-| K2 `MAKEFLAGS` | no | the diff runs no make |
-| K3 a failed step stops what follows | **yes** | chat-flow.sh L106, L108, L110; listchats-flow.sh L65, L66, L67 (F1) |
-| K4 check after the thing exists | no | every wait follows its request |
-| K5 `$()` in make values | no | the Makefile line is a plain recipe line |
+| K1 Fail closed on missing, unreadable or unexpected input | no | Missing phone refuses (2) in both functions; unreadable log or failing `jq` at the mark refuses (2); bad poll settings refuse (2); non-JSON lines, other messages, other phones, `otp: null` and non-string `otp` are skipped. A failed read while waiting is "not yet" by design (spec) and is bounded by the poll count. Fixtures exist for each |
+| K2 `make` inherits `MAKEFLAGS` | no | the diff adds one recipe line to an existing target; no make invocation from scripts |
+| K3 A failed step stops what follows | no defect | Every `otp_mark`/`otp_wait` call is `... \|\| fail`. The registration call sites stop through top-level `set -e` on an assignment (proven by the two flow tests); see N3 for the style point |
+| K4 Check after the thing exists | no | the mark is taken before the request and the wait after it, which is the intended order; tests walk mark-then-wait |
+| K5 `$()` in values passed to make | no | no values passed to make |
 
-Other gate checks:
-- **Public artifacts:** `public-artifact-check.sh` on the PR body (same as the live body, `diff` empty), on issue #144's body and on its one comment (7629760664): each `clean (1 input(s), 17 patterns)`, exit 0.
-- **Links:** all 13 distinct URLs in the PR body return 200. The spec comment backs "poll would return the previous OTP at once", the one-pass sweep and the DoD. #144 backs "no rollout status step".
+## Checks run
+
+- `public-artifact-check.sh` on the PR body: `clean (1 input(s), 17 patterns)`.
+- `adr-amendment-check.sh e34980a 70d65d5`: `no ADR changed between e34980a and 70d65d5`.
+- CI check runs on `70d65d5`: all completed `success`; two `pr-body-check`/`pr-title-check` runs `cancelled` were superseded by later successful runs of the same checks on the same head.
 
 ## Findings
 
 | # | Severity | Finding | Evidence | Disposition |
 |---|---|---|---|---|
-| F1 | important (K3) | In `chat-flow.sh` and `listchats-flow.sh`, a failed OTP read does not stop the flow. `register` runs in `$(...)` inside `read -r A B <<<"$(register ...)"`, and the status of `read` is that of `read`, not of the substitution. So the `fail` calls the diff writes into `register` (the new `otp_mark ... \|\| fail` and the `otp_wait ... \|\| fail`) exit only the subshell. The script prints `❌ no OTP found ...`, then `✅ user A registered ()`, registers B and C (each up to another 30 polls), and fails later at an unrelated step with a misleading message. No stale OTP is accepted, and the run still ends non-zero, so this is not a safety finding. The pattern is older than this PR: on `main`, chat-flow's `register` already failed this way, and listchats-flow didn't check the OTP at all. But the diff adds new `fail` lines that rely on it, and the spec and PR body promise the step fails. Every instance: **chat-flow.sh L106, L108, L110; listchats-flow.sh L65, L66, L67.** `m1.4-flow.sh` L99-L105 already has the fix, with the comment "an assignment, so set -e stops on a failed registration". | Reproduced under bash 3.2 and `bash:5`: a function that calls `fail` inside `read -r U T <<<"$(register A)"` prints the failure and continues with `U=[] T=[]`; the same call as `X="$(register B)"` exits 1. | Back to execute. Use m1.4-flow's pattern at the six call sites: `U="$(register "${PHONE_A}" flow-a)"; read -r USER_A TOKEN_A <<<"${U}"`. Optionally add a script test that greps for `<<<"$(register`. |
-| F2 | important (L2) | The PR body's *Trade-offs* bullet 3 says "The wait is 30 s at most, then the step fails with the existing message, so a broken SMS path still fails fast", linking `otp.sh`. The linked code does neither. (a) The cap is `tries = OTP_WAIT_SECONDS / OTP_POLL_SECONDS` polls, and each poll is one `kubectl logs` call (a GKE API round trip) plus a 1 s sleep, including one after the last poll. Wall time is about 30 × (1 s + kubectl latency), not 30 s. (b) In chat-flow and listchats-flow the step doesn't fail (F1). | Measured: a stub `kubectl` that takes 1 s, with `OTP_WAIT_SECONDS=5`, gives rc 1 and 12 s elapsed (about 11 s after the mark), with the message "after 5s" | Fix in the PR body only, no new commit: "at most 30 polls, 1 s apart; each poll is one `kubectl logs` call, so a dead SMS path fails in roughly 30-60 s". Re-state "fails" once F1 is fixed. |
-| N1 | nice-to-have | Linked to F2, in the code: the timeout message says "after ${wait}s" and the header says "for up to OTP_WAIT_SECONDS", but neither is wall time. The loop also sleeps once more after the last failed poll. | `lib/otp.sh` `otp_wait` | Use a `SECONDS` deadline, skip the last sleep, or word it as polls. |
-| N2 | nice-to-have | The K1 row asks for a fixture for each refusal. The `jq` failure path in `__otp_last` (`\|\| return 2`) is not tested: no stub `jq` fails. | `scripts/tests/otp.test.sh` | Add a failing `jq` stub case for `otp_mark` (want 2). |
-| N3 | nice-to-have | `otp_mark` and `otp_wait` take SINCE separately. With a shorter window at the mark than at the wait (for example 2m then 10m), the mark can be empty while the wait sees an older line for the phone, and that stale OTP would be returned. No caller does this today: every pair passes the same window. | probe L78/L81, L101/L105; the other callers use the default for both | Bundle the window into the mark, or document "use the same SINCE for both" in the helper header. |
-| N4 | nice-to-have (L2) | *Rollout and verification* links sources that don't hold the claim. "Measurement plan: … baseline 1, expected 0" links the spec comment, which has no measurement plan (#144's body backs "needed a re-run"). "Flag: none …" and "Rollback criteria: revert if …" link #144, which states neither. | spec comment 7629760664; #144 body | PR body: link the source that holds each claim, or mark it `(no link: decided at execute)`. |
-| N5 | nice-to-have (L2) | *How Tested* bullet 1 says every red case failed on "scripts/lib/otp.sh: No such file or directory". 15 of 17 did. The two `--since` cases failed on `grep: .../args: No such file`, a consequence of the same missing helper. | `red-execute-1.log` | PR body: "15 cases on …, the two `--since` cases because kubectl was never called". |
-| N6 | nice-to-have | Cosmetic: chat-flow.sh L72-L73 leaves two blank lines where the `#` line was. Each script now has two adjacent comments saying the same thing ("The OTP comes from…" and "OTP reads: otp_mark before…"). | head `scripts/chat-flow.sh` L72-L77; auth-flow L66-L71 | Optional tidy-up with the F1 fix. |
+| N1 | nice-to-have (L2 precision) | *How Tested* bullet 3 says "ShellCheck is clean". `m1.4-flow.sh`, which the diff changes, still has two ShellCheck warnings (SC2064 L46, SC2034 `TOKEN_C` L104). Both predate the PR (same warnings at `e34980a`), so the spec's "no lint regressions" holds; only the sentence overstates it. CI does not run ShellCheck on `scripts/`, so no check backs the sentence | `docker run --rm -v "$PWD:/w:ro" -w /w koalaman/shellcheck:stable -x scripts/m1.4-flow.sh` at `70d65d5` and at `e34980a` | PR body only: "ShellCheck adds no warnings (two in `m1.4-flow.sh` predate this PR) (no link: a local run)" |
+| N2 | nice-to-have (carried from attempt 1 N3, not addressed) | `otp_mark` and `otp_wait` take SINCE separately. With a shorter window at the mark than at the wait, the mark can be empty while the wait sees an older line for the phone and returns that stale OTP. No caller does this today: every pair passes the same window | `scripts/lib/otp.sh` header; callers in `otp-reissue-probe.sh` (both `10m`) and the other four (both default) | Document "pass the same SINCE to both" in the header, or carry the window inside the mark |
+| N3 | nice-to-have (K3 "write it so") | The six registration call sites stop on failure by top-level `set -e` on `U="$(register ...)"`, the form K3's "write it so" column advises against (K3's test removes errexit; these lines would then continue). It works as written, and the two flow tests prove it with the scripts as they are. Every instance: `chat-flow.sh` L105, L108, L111; `listchats-flow.sh` L66, L68, L70 (`m1.4-flow.sh` L99-L105 predates the PR) | head `scripts/chat-flow.sh`, `scripts/listchats-flow.sh` | Optional: `U="$(register ...)" \|\| exit 1` at each site |
+| N4 | nice-to-have (cosmetic, carried from attempt 1 N6) | `m1.4-flow.sh` L76-L77 has two adjacent comments saying the same thing ("OTP from the pod log, as scripts/chat-flow.sh does." and "OTP reads: otp_mark before the request, otp_wait after it (#144).") | head `scripts/m1.4-flow.sh` | Optional tidy-up |
 
-Every instance of each kind is listed: F1 names all six call sites (auth-flow has no `register`; m1.4-flow and the probe assign at the top level). F2, N4 and N5 are all the PR-body claims found to be unsupported.
+Every instance of each kind is listed in one pass: N1 is the only PR-body claim found imprecise; N3 names all six new call sites.
 
-**Fixable in the PR body only:** F2 (wording; restate "fails" after F1 lands), N4, N5.
+No critical or important findings. Attempt 1's F1 (registration failure did not stop chat-flow and listchats-flow) and F2 (wait duration wording) are fixed: F1 by `6017bb1` and its tests, F2 in the PR body's *Trade-offs* and in `otp_wait` (counted polls, no trailing sleep, message names the polls). Attempt 1's N1, N2, N4 and N5 are also addressed.
+
+**Safety:** no finding lets a stale OTP be accepted, a failure pass, or input be misread under the mistakes threat class. N2 could return a stale OTP only if a future caller passed different windows to the mark and the wait.
 
 ## Raise the bar (not blocking)
 
-- Read every chatmgmt pod during a rollout: `kubectl logs -l <selector> --since=…` instead of `deployment/chatmgmt`, which picks one pod per call. If the pod kubectl picks differs from the one the port-forward reaches, the delivery line is never seen. The poll makes this less likely than before, because a terminating pod soon goes away, but not impossible.
-- Give each `kubectl logs` poll a `--request-timeout`, so a hung API call can't stall the wait with no bound.
-- `kubectl logs deployment/...` prints "Found N pods, using pod/…" on stderr on every poll when two pods exist, which can mean up to 30 noise lines. Consider `2>/dev/null` while polling (the mark keeps stderr).
-- A static `script-test` check that every `/otp/request` in `scripts/` is preceded by an `otp_mark` and followed by an `otp_wait`, so a new flow script can't bring back the fixed sleep.
+- Read every chatmgmt pod, or the pod the port-forward reaches: `kubectl logs deployment/chatmgmt` picks one pod per call. During a rollout, a mark read from one pod and a wait read from another could see different histories; for the same phone the wait could then return a line from an earlier step of the same run. The verify that follows would refuse a consumed OTP, so the flow fails rather than passes, but the error would mislead. `replicas: 1` (`k8s/base/chatmgmt.yaml`) keeps the window short.
+- Give each `kubectl logs` poll a `--request-timeout`, so a hung API call cannot stall the wait without bound.
+- A static check in `script-test` that every `/otp/request` under `scripts/` is preceded by `otp_mark` and followed by `otp_wait`, so a new flow script cannot bring the fixed sleep back.
 
 ## Gate
 
-- [ ] `review.md` committed on the PR head
-- [ ] No open critical or important findings (F1, F2 open)
-- [x] Every document in the definition of done updated and matching the code (none named; `docs/features/sign-in.md` L153 still holds)
-- [ ] Head still green after this commit: every check passes on `1bff693` ([checks](https://github.com/ae-lexs/realtime-messaging-platform/commit/1bff693576d3925cd8f8ae4a4c9d004f72b52c10/checks)); re-check after the review commit
+- [x] `review.md` committed on the PR head
+- [x] No open critical or important findings
+- [x] Every document in the definition of done updated and matching the code (row D: none; script header comments match)
+- [ ] Head still green after this commit: to be checked on the commit that adds this file (current head `70d65d5`: all checks success)
+
+**Verdict:** PASS.
 
 ## Changelog
 
 | Date | Change |
 |---|---|
-| 2026-12-11 | Review attempt 1 of PR #147 against #144: FAIL on F1 (K3, six call sites) and F2 (PR body, 30 s claim). |
+| 2026-12-11 | Review attempt 2 of PR #147 against #144: PASS; four nice-to-have findings (N1-N4). |
+| 2026-12-11 | N1 taken up in the PR body only: the ShellCheck claim now names the files attempt 2 changes and the two warnings `m1.4-flow.sh` already has on `main`. N2-N4 stay out (nice-to-haves never become issues). |
