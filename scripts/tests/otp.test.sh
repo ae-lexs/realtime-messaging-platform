@@ -126,5 +126,52 @@ scenario; set_log 1 "${L1}"; set_log 2 "${L1}"; set_log last "${L1}" "${L2}"
 call mark_then_wait "${PHONE}"
 check "mark then wait: a second OTP for the same phone, not the first" 0 "222222"
 
+# --- K1: jq failing is a refusal at the mark (a stub jq on PATH that fails)
+mkdir -p "${T}/badjq" || exit 2
+printf '#!/usr/bin/env bash\necho "stub jq: fails" >&2\nexit 5\n' >"${T}/badjq/jq"
+chmod +x "${T}/badjq/jq"
+scenario; set_log last "${L1}"
+out="$(PATH="${T}/badjq:${T}/bin:${PATH}" STUB_DIR="${D}" bash -c '. "$1" || exit 9; otp_mark "$2"' _ "${HERE}/lib/otp.sh" "${PHONE}" 2>"${D}/err")"; rc=$?
+err="$(cat "${D}/err")"
+check "mark: a failing jq is refused, never an empty mark"         2 "" "FAILED CLOSED"
+
+# --- K3: the live flows stop on a failed registration. register runs in $(...),
+# so its fail exits only the subshell unless the caller's own status stops the
+# run. A stub kubectl whose log read fails makes the first otp_mark fail; the
+# flow must exit non-zero before it reports the first user registered, and must
+# not go on to register the next user (one log read only).
+mkdir -p "${T}/flowbin" || exit 2
+cat >"${T}/flowbin/kubectl" <<'STUB'
+#!/usr/bin/env bash
+case " $* " in
+  *" port-forward "*) exit 0 ;;
+  *" logs "*) echo "logs" >>"${STUB_DIR}/logs-calls"; echo "stub kubectl: logs fail" >&2; exit 1 ;;
+esac
+exit 0
+STUB
+cat >"${T}/flowbin/curl" <<'STUB'
+#!/usr/bin/env bash
+case " $* " in
+  *"/healthz"*) exit 0 ;;
+esac
+echo "stub curl: unexpected request: $*" >&2
+printf '000'
+STUB
+chmod +x "${T}/flowbin/kubectl" "${T}/flowbin/curl"
+for flow in chat-flow listchats-flow; do
+  scenario
+  out="$(PATH="${T}/flowbin:${PATH}" STUB_DIR="${D}" PHONE_A=+525512340001 PHONE_B=+525512340002 PHONE_C=+525512340003 \
+    bash "${HERE}/${flow}.sh" 2>"${D}/err")"; rc=$?
+  err="$(cat "${D}/err")"
+  reads="$(grep -c . "${D}/logs-calls" 2>/dev/null || echo 0)"
+  if [[ ${rc} -ne 0 && "${out}" != *"registered"* && "${err}" == *"could not read the chatmgmt log"* && ${reads} -eq 1 ]]; then
+    pass=$((pass + 1)); s=PASS
+  else
+    fail=$((fail + 1)); s=FAIL
+  fi
+  printf '%-4s %-64s rc=%s reads=%s\n' "${s}" "${flow}.sh: a failed OTP read stops the whole run" "${rc}" "${reads}"
+  [[ ${s} == PASS ]] || printf '       out=[%s]\n' "$(tail -3 <<<"${out}")"
+done
+
 echo "otp.test: ${pass} passed, ${fail} failed"
 [[ ${fail} -eq 0 ]]
