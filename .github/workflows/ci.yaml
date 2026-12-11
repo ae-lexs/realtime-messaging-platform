@@ -75,6 +75,13 @@ jobs:
         if: github.event_name == 'pull_request'
         run: cd proto && buf breaking --against '../.git#branch=main,subdir=proto'
 
+      # The committed OpenAPI spec must be what proto/ generates at the
+      # versions.env pins (#140). The make target runs scripts/openapi-check.sh,
+      # which installs buf and protoc-gen-openapiv2 in its own container, so
+      # this step and `make openapi-check` cannot drift apart.
+      - name: OpenAPI spec is up to date (make openapi-check)
+        run: make openapi-check
+
   # Go linting
   lint:
     name: Go Lint

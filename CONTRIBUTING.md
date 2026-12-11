@@ -50,7 +50,7 @@ Every Makefile target delegates to a Docker container. The `toolbox` service (`d
 ```
 make lint            # golangci-lint inside Docker
 make test            # go test -race inside Docker
-make proto           # buf generate inside Docker
+make proto           # buf generate inside Docker (Go stubs and the OpenAPI spec)
 make build           # go build inside Docker
 ```
 
@@ -59,6 +59,10 @@ To run an ad-hoc command inside the toolbox:
 ```bash
 docker compose run --rm toolbox go doc ./internal/domain
 ```
+
+### The OpenAPI spec
+
+`api/v1/openapi.swagger.json` is generated from `proto/` and committed. After a change to a proto file, a proto comment, or the buf or `protoc-gen-openapiv2` pin in `versions.env`, run `make openapi` and commit the spec. It regenerates at the pinned versions in its own container and, unlike `make proto`, doesn't run `buf dep update`. CI's `proto` job runs `make openapi-check`, which fails with the diff when the committed spec differs from what `proto/` generates.
 
 ### Upgrading Go Modules
 
