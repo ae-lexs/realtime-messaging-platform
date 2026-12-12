@@ -1,11 +1,13 @@
 #!/usr/bin/env bash
 # Tests for scripts/proto-gen.sh (#145). Offline: a stub `docker` on PATH
 # stands in for `docker compose run ... toolbox`. Run from the repo root, as the
-# script runs it, it writes what STUB_MODE says into gen/ (or a tracked file)
-# and exits STUB_RC. Each case runs a copy of the script in its own temp git
-# repo, so nothing touches this checkout. The last cases read the real
-# scripts/deploy.sh: it must run proto-gen.sh before any cloud step and stop
-# when it fails.
+# script runs it, it does what real `buf generate --clean` does when the args
+# carry --clean (deletes gen/, the plugins' out directory, first), then writes
+# what STUB_MODE says into gen/ (or a tracked file) and exits STUB_RC. Each case
+# runs a copy of the script in its own temp git repo, so nothing touches this
+# checkout. The last cases use the real scripts/deploy.sh: it must run
+# proto-gen.sh before any cloud step, and a copy of it run with a failing
+# proto-gen.sh stub must stop before any cloud command (K3).
 # Usage: scripts/tests/proto-gen.test.sh (run by the repo's make target for script tests)
 set -uo pipefail
 
@@ -21,6 +23,7 @@ mkdir -p "${T}/bin" || exit 2
 cat >"${T}/bin/docker" <<'STUB'
 #!/usr/bin/env bash
 printf '%s\n' "$*" >"${STUB_ARGS}"
+case "$*" in *"buf generate --clean"*) rm -rf gen || exit 97 ;; esac
 case "${STUB_MODE:-ok}" in
   ok|tracked)
     mkdir -p gen/messaging/v1 && printf 'package messagingv1\n' >gen/messaging/v1/chatmgmt.pb.go || exit 98
@@ -88,6 +91,23 @@ check "not a git repo (status unreadable): refused"                2 "FAILED CLO
 new_root; run ok 0 --force
 check "an argument: refused"                                       2 "usage"
 
+# F1 (#145 review 1): a stub left from a proto since removed or renamed must not
+# survive a run, and an older gen/ must not stand in for this run's output.
+new_root; mkdir -p "${R}/gen/messaging/v1" && printf 'package messagingv1\n' >"${R}/gen/messaging/v1/removed.pb.go"
+run ok 0
+ok=0; [[ ${rc} -eq 0 && ! -e "${R}/gen/messaging/v1/removed.pb.go" ]] && ok=1
+result "${ok}" "a stale stub from a removed proto is gone after the run"
+new_root; mkdir -p "${R}/gen/messaging/v1" && printf 'package messagingv1\n' >"${R}/gen/messaging/v1/old.pb.go"
+run none 0
+check "the run writes nothing, an older gen/ exists: refused"      2 "FAILED CLOSED, no generated Go"
+
+# F2 (#145 review 1): a tracked file already modified, then modified again by
+# the run, is a tracked change too (its status line stays " M").
+new_root; echo local-edit >>"${R}/README.md"; run tracked 0
+check "the run changes an already-modified tracked file: refused"  2 "FAILED CLOSED, buf generate changed tracked files"
+new_root; echo local-edit >>"${R}/README.md"; run ok 0
+check "a dirty tree the run leaves alone: OK"                      0 "proto-gen: OK"
+
 # deploy.sh: proto-gen.sh runs before the first cloud step, and its failure
 # stops the deploy (an explicit status check, not set -e alone, K3).
 D="${HERE}/deploy.sh"
@@ -102,8 +122,18 @@ if [[ -n "${pg}" ]]; then
   done
 fi
 result "${ok}" "deploy.sh runs proto-gen.sh before curl, terraform, gcloud, docker"
-ok=0; grep -qE '^[[:space:]]*\./scripts/proto-gen\.sh \|\| \{' "${D}" && ok=1
-result "${ok}" "deploy.sh stops when proto-gen.sh fails"
+# K3: run a copy of deploy.sh with a proto-gen.sh stub that fails and logging
+# stubs for every cloud command; it must exit non-zero, say why, and call none.
+new_root; cp "${D}" "${R}/scripts/deploy.sh" || exit 2
+printf '#!/usr/bin/env bash\nexit 2\n' >"${R}/scripts/proto-gen.sh" && chmod +x "${R}/scripts/proto-gen.sh" || exit 2
+mkdir -p "${T}/cloud" || exit 2
+for c in curl docker terraform gcloud kubectl; do
+  printf '#!/usr/bin/env bash\necho "%s $*" >>"%s/calls"\n' "${c}" "${T}" >"${T}/cloud/${c}" && chmod +x "${T}/cloud/${c}" || exit 2
+done
+: >"${T}/calls"
+out="$(cd "${R}" && PATH="${T}/cloud:${PATH}" PROJECT_ID=p BILLING_ACCOUNT_ID=b bash scripts/deploy.sh 2>&1)"; rc=$?
+ok=0; [[ ${rc} -ne 0 && ! -s "${T}/calls" ]] && grep -qF "deploy: stopped before any cloud step" <<<"${out}" && ok=1
+result "${ok}" "deploy.sh stops when proto-gen.sh fails, before any cloud command"
 
 echo "proto-gen.test: ${pass} passed, ${fail} failed"
 [[ ${fail} -eq 0 ]]
