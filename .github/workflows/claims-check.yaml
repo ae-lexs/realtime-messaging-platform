@@ -2,7 +2,9 @@
 # CONTRIBUTING.md and docs/standards/*.md that says a rule is "enforced",
 # "CI-enforced", "checked" or "blocking" must name, in backticks, a CI job or a
 # make target a CI job runs; a bare tool or command never counts. Rules: scripts/claims_check.py; standard: CONTRIBUTING.md,
-# Enforcement claims.
+# Enforcement claims. It also runs the CLAUDE.md check (#155): CLAUDE.md stays
+# under its byte limit and every document it links to exists. Rules:
+# scripts/claude-md-check.sh; standard: CONTRIBUTING.md, CLAUDE.md.
 name: Claims Check
 
 on:
@@ -29,6 +31,12 @@ jobs:
 
       - name: Every enforcement claim names a backticked CI job or make target
         run: make claims-check
+
+      - name: CLAUDE.md check refuses what it should (fixtures)
+        run: scripts/tests/claude-md-check.test.sh
+
+      - name: CLAUDE.md stays under its size limit and every document it links to exists
+        run: make claude-md-check
 
       - name: Pin check refuses what it should (fixtures)
         run: scripts/tests/pin-check.test.sh && scripts/tests/versions.test.sh
