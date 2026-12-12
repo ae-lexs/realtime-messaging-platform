@@ -6,12 +6,17 @@
 # behind an anchor, an absolute path, a .. segment, another scheme, a space, an
 # empty target, an anchor alone, a reference-style link), and every way the
 # input can be missing, unreadable, empty or hold nothing to check (exit 2,
-# K1). The unreadable case copies a fixture into a temp folder.
+# K1). The unreadable case copies a fixture into a temp folder from
+# scripts/lib/tmp.sh.
 set -uo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
 CHECK="${SCRIPT_DIR}/../claude-md-check.sh"
 FIX="${SCRIPT_DIR}/fixtures/claude-md-check"
+# shellcheck source=scripts/lib/tmp.sh  # followed with -x (make lint)
+. "${BASH_SOURCE%/*}/../lib/tmp.sh" || exit 2
+tmp_dir T
+trap 'chmod -R u+rwX "${T}" 2>/dev/null; rm -rf "${T}"' EXIT
 pass=0
 fail=0
 
@@ -51,10 +56,6 @@ expect "ROOT not a folder fails closed" "${FIX}/pass/a.md" 2 'FAILED CLOSED\. RO
 if [[ "$(id -u)" -eq 0 ]]; then
   echo "claude-md-check: SKIP unreadable CLAUDE.md (running as root reads mode 000)"
 else
-  # shellcheck source=scripts/lib/tmp.sh  # followed with -x (make lint)
-  . "${SCRIPT_DIR}/../lib/tmp.sh" || exit 2
-  tmp_dir T
-  trap 'chmod -R u+rwX "${T}" 2>/dev/null; rm -rf "${T}"' EXIT
   cp -R "${FIX}/pass/." "${T}/" || { echo "FAIL copying the pass fixture" >&2; exit 1; }
   chmod 000 "${T}/CLAUDE.md" || { echo "FAIL chmod 000" >&2; exit 1; }
   expect "an unreadable CLAUDE.md fails closed" "${T}" 2 "FAILED CLOSED\. can't read .*CLAUDE\.md"

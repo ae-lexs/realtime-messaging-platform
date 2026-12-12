@@ -569,6 +569,13 @@ A line in this file or in `docs/standards/*.md` that says a rule is "enforced", 
 - **Fails closed:** a missing or unreadable `Makefile`, workflow or doc, a `Makefile` with no target, a workflow folder with no workflow, or no `docs/standards/` folder, is exit 2.
 - The `claims-check` job is not a required check yet; an admin adds it after this lands.
 
+### CLAUDE.md
+
+[`CLAUDE.md`](CLAUDE.md) is loaded into every Claude Code session, so it is a short entry point: what the repo is, where the rules live, "when you change X, read Y" pointers, and each hard rule in one line (#155). Detail lives in this file, `docs/standards/` or the execution plan, with a link from CLAUDE.md; CLAUDE.md never asks a session to read a document up front. [`scripts/claude-md-check.sh`](scripts/claude-md-check.sh) fails when CLAUDE.md is over 1,536 bytes or a document it links to doesn't exist. Run it with `make claude-md-check`; it is part of `ci-local` and `ci-fast`, and CI runs it in the `claims-check` job on every PR and push to `main`. Its fixtures are in `scripts/tests/claude-md-check.test.sh` (`make script-test`).
+
+- **Links:** every pointer is an inline Markdown link to a repo path, relative, with no `..` segment; its `#anchor` is dropped and the path must exist. An http(s) link is counted, not fetched. A reference-style link, an absolute path, another scheme or an anchor alone is refused.
+- **Fails closed:** a CLAUDE.md that is missing, unreadable or empty, or that links to no repo path, is exit 2.
+
 ### Tool versions
 
 Every Go tool's version, and kubectl's, lives in one file, [`versions.env`](versions.env) (#113): one `NAME=value` line per tool, where the value is only letters, digits and `. _ + -`. Both Dockerfiles copy it and source it in the `RUN` that installs; CI adds its lines to `$GITHUB_ENV` in each job that installs a tool, and the `buf-action` steps take `BUF_VERSION` without its `v`; `scripts/govulncheck.sh` and `scripts/arch-check.sh` parse it with `scripts/lib/versions.sh`, never sourcing it. To upgrade one of those tools, change its line there and nowhere else. The other pinned tools keep their versions where they are used: Terraform (`docker/toolbox.Dockerfile` `TERRAFORM_VERSION` and the `terraform_version` input in `.github/workflows/ci.yaml`), tflint and terraform-docs (`.github/workflows/ci.yaml`), and the uv image (`UV_IMAGE` in each `scripts/*-check.sh` that runs a Python rule, and `scripts/govulncheck.sh`).
