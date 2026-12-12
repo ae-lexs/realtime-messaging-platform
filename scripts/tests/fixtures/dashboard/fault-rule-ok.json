@@ -12,14 +12,18 @@
       "dataSets": [
        {
         "plotType": "LINE",
+        "minAlignmentPeriod": "60s",
+        "legendTemplate": "REST ${rpc.method}",
         "timeSeriesQuery": {
-         "prometheusQuery": "sum by (\"rpc.method\") (rate({__name__=\"http.server.request.duration_count\", job=\"chatmgmt\", \"http.response.status_code\"=~\"5..\"}[5m]))"
+         "prometheusQuery": "label_replace(sum by (\"rpc.method\") (rate({__name__=\"http.server.request.duration_count\", job=\"chatmgmt\", \"http.response.status_code\"=~\"5..\"}[5m])), \"rpc.method\", \"(unrouted)\", \"rpc.method\", \"\")"
         }
        },
        {
         "plotType": "LINE",
+        "minAlignmentPeriod": "60s",
+        "legendTemplate": "gRPC ${rpc.method}",
         "timeSeriesQuery": {
-         "prometheusQuery": "sum by (\"rpc.method\") (rate({__name__=\"rpc.server.call.duration_count\", job=\"chatmgmt\", \"rpc.response.status_code\"=~\"UNKNOWN|DEADLINE_EXCEEDED|UNIMPLEMENTED|INTERNAL|UNAVAILABLE|DATA_LOSS\"}[5m]))"
+         "prometheusQuery": "label_replace(sum by (\"rpc.method\") (rate({__name__=\"rpc.server.call.duration_count\", job=\"chatmgmt\", \"rpc.response.status_code\"=~\"UNKNOWN|DEADLINE_EXCEEDED|UNIMPLEMENTED|INTERNAL|UNAVAILABLE|DATA_LOSS\"}[5m])), \"rpc.method\", \"(unrouted)\", \"rpc.method\", \"\")"
         }
        }
       ]
