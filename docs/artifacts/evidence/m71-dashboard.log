@@ -1,0 +1,83 @@
+# m71-dashboard: #71 measurements 1-5 and #150 measurement 1, read live (dev window 5)
+# captured:  2026-12-12T04:56:00Z to 2026-12-12T06:26:35Z (deploy done 05:38:43Z)
+# commit:    8aa2c009d5302e2ece407785b518361ff1c55bb0 (main; images and dashboard built from it)
+# reads:     Managed Prometheus query API and Monitoring dashboards API as the viewer (CLOUDSDK_AUTH_IMPERSONATE_SERVICE_ACCOUNT=factory-readonly@PROJECT_ID.iam.gserviceaccount.com); each dataset's PromQL taken from the deployed dashboard
+# traffic:   toolbox, kubectl port-forward to svc/chatmgmt; one registered user; every 2 s: REST GET /v1/chats with a bearer (200), without (401), GET /v1/no-such-path (404, unrouted); gRPC ChatMgmtService/ListChats with a bearer (OK) and without (UNAUTHENTICATED)
+# project:   redacted (PROJECT_ID); phones, tokens, IPs removed; 'messaging.v1.' prefix dropped from RPC names
+
+== timeline (UTC)
+traffic 1:   05:38:54 to 05:47:05 (REST) and 05:40:05 to 05:47:05 (REST + gRPC): traffic 2026-12-12T05:47:05Z duration=420s counts: auth_200=161 unknown_404=161 noauth_401=161  grpc counts: map[auth_OK:196 noauth_Unauthenticated:196] 
+idle, pods up: 05:47:05 to 06:00:23
+traffic 2:   06:00:23, REST + gRPC; the run ended on a port-forward reset (curl exit 56) after its first minutes; per the range read, requests stop by 06:04 (rates fall to 0 at 06:07-06:09)
+idle, pods up: ~06:04 to 06:18:03
+pods down:   06:18:03 (kubectl scale deploy --all --replicas=0; replicas before: chatmgmt=1 fanout=1 gateway=1 ingest=1 ); read at 2026-12-12T06:26:35Z (the pod listing at the read was counted, not kept; the range read below is the evidence)
+
+== measurement 2: terraform plan -target=module.dashboards right after apply (05:39Z)
+No changes. Your infrastructure matches the configuration.
+plan -detailed-exitcode: 0
+
+== instant query of every dataset at the end of traffic 1 (2026-12-12T05:47:12Z)
+Traffic: requests per second, per RPC (REST, gRPC) | dataset 1 | step=60s legend=REST ${metric.labels.rpc_method} | {"status":"success","series":4,"v":[{"k":"AuthService/RequestOTP","rpc_method_label":"AuthService/RequestOTP","v":"0"},{"k":"AuthService/VerifyOTP","rpc_method_label":"AuthService/VerifyOTP","v":"0"},{"k":"ChatMgmtService/ListChats","rpc_method_label":"ChatMgmtService/ListChats","v":"1.5266670916616163"},{"k":"(unrouted)","rpc_method_label":"(unrouted)","v":"0.7633335458308081"}]}
+Traffic: requests per second, per RPC (REST, gRPC) | dataset 2 | step=60s legend=gRPC ${metric.labels.rpc_method} | {"status":"success","series":1,"v":[{"k":"ChatMgmtService/ListChats","rpc_method_label":"ChatMgmtService/ListChats","v":"0.9266671084386646"}]}
+Errors: server-fault ratio, per RPC (REST 5xx; gRPC UNKNOWN, DEADLINE_EXCEEDED, UNIMPLEMENTED, INTERNAL, UNAVAILABLE, DATA_LOSS) | dataset 1 | step=60s legend=REST ${metric.labels.rpc_method} | {"status":"success","series":0,"v":[]}
+Errors: server-fault ratio, per RPC (REST 5xx; gRPC UNKNOWN, DEADLINE_EXCEEDED, UNIMPLEMENTED, INTERNAL, UNAVAILABLE, DATA_LOSS) | dataset 2 | step=60s legend=gRPC ${metric.labels.rpc_method} | {"status":"success","series":0,"v":[]}
+Client errors: ratio, per RPC (REST 4xx; gRPC other non-OK) | dataset 1 | step=60s legend=REST ${metric.labels.rpc_method} | {"status":"success","series":2,"v":[{"k":"ChatMgmtService/ListChats","rpc_method_label":"ChatMgmtService/ListChats","v":"0.5"},{"k":"(unrouted)","rpc_method_label":"(unrouted)","v":"1"}]}
+Client errors: ratio, per RPC (REST 4xx; gRPC other non-OK) | dataset 2 | step=60s legend=gRPC ${metric.labels.rpc_method} | {"status":"success","series":1,"v":[{"k":"ChatMgmtService/ListChats","rpc_method_label":"ChatMgmtService/ListChats","v":"0.5"}]}
+Latency p50, successful requests, per RPC | dataset 1 | step=60s legend=REST ${metric.labels.rpc_method} | {"status":"success","series":1,"v":[{"k":"ChatMgmtService/ListChats","rpc_method_label":"ChatMgmtService/ListChats","v":"0.01418269230769231"}]}
+Latency p50, successful requests, per RPC | dataset 2 | step=60s legend=gRPC ${metric.labels.rpc_method} | {"status":"success","series":1,"v":[{"k":"ChatMgmtService/ListChats","rpc_method_label":"ChatMgmtService/ListChats","v":"0.013623595505617979"}]}
+Latency p95, successful requests, per RPC | dataset 1 | step=60s legend=REST ${metric.labels.rpc_method} | {"status":"success","series":1,"v":[{"k":"ChatMgmtService/ListChats","rpc_method_label":"ChatMgmtService/ListChats","v":"0.024091346153846158"}]}
+Latency p95, successful requests, per RPC | dataset 2 | step=60s legend=gRPC ${metric.labels.rpc_method} | {"status":"success","series":1,"v":[{"k":"ChatMgmtService/ListChats","rpc_method_label":"ChatMgmtService/ListChats","v":"0.024165730337078653"}]}
+Latency p99, successful requests, per RPC | dataset 1 | step=60s legend=REST ${metric.labels.rpc_method} | {"status":"success","series":1,"v":[{"k":"ChatMgmtService/ListChats","rpc_method_label":"ChatMgmtService/ListChats","v":"0.024972115384615384"}]}
+Latency p99, successful requests, per RPC | dataset 2 | step=60s legend=gRPC ${metric.labels.rpc_method} | {"status":"success","series":1,"v":[{"k":"ChatMgmtService/ListChats","rpc_method_label":"ChatMgmtService/ListChats","v":"0.04025000000000034"}]}
+Latency p95, failed requests, per RPC (REST non-2xx; gRPC non-OK) | dataset 1 | step=60s legend=REST ${metric.labels.rpc_method} | {"status":"success","series":2,"v":[{"k":"ChatMgmtService/ListChats","rpc_method_label":"ChatMgmtService/ListChats","v":"0.005"},{"k":"(unrouted)","rpc_method_label":"(unrouted)","v":"0.005"}]}
+Latency p95, failed requests, per RPC (REST non-2xx; gRPC non-OK) | dataset 2 | step=60s legend=gRPC ${metric.labels.rpc_method} | {"status":"success","series":1,"v":[{"k":"ChatMgmtService/ListChats","rpc_method_label":"ChatMgmtService/ListChats","v":"0.005"}]}
+Saturation: CPU used / CPU requested, per container | dataset 1 | step=60s legend=null | {"status":"success","series":4,"v":[{"k":"chatmgmt","rpc_method_label":null,"v":"0.023077018037170046"},{"k":"fanout","rpc_method_label":null,"v":"0.0009132917388216348"},{"k":"gateway","rpc_method_label":null,"v":"0.001905189325735441"},{"k":"ingest","rpc_method_label":null,"v":"0.0009550385237098833"}]}
+Saturation: memory used (non-evictable) / memory requested, per container | dataset 1 | step=60s legend=null | {"status":"success","series":4,"v":[{"k":"chatmgmt","rpc_method_label":null,"v":"0.02376556396484375"},{"k":"fanout","rpc_method_label":null,"v":"0.00725555419921875"},{"k":"gateway","rpc_method_label":null,"v":"0.0081329345703125"},{"k":"ingest","rpc_method_label":null,"v":"0.0071258544921875"}]}
+
+== instant query of every dataset in the idle stretch with pods up (2026-12-12T05:59:57Z)
+Traffic: requests per second, per RPC (REST, gRPC) | dataset 1 | step=60s legend=REST ${metric.labels.rpc_method} | {"status":"success","series":4,"v":[{"k":"AuthService/RequestOTP","rpc_method_label":"AuthService/RequestOTP","v":"0"},{"k":"AuthService/VerifyOTP","rpc_method_label":"AuthService/VerifyOTP","v":"0"},{"k":"ChatMgmtService/ListChats","rpc_method_label":"ChatMgmtService/ListChats","v":"0"},{"k":"(unrouted)","rpc_method_label":"(unrouted)","v":"0"}]}
+Traffic: requests per second, per RPC (REST, gRPC) | dataset 2 | step=60s legend=gRPC ${metric.labels.rpc_method} | {"status":"success","series":1,"v":[{"k":"ChatMgmtService/ListChats","rpc_method_label":"ChatMgmtService/ListChats","v":"0"}]}
+Errors: server-fault ratio, per RPC (REST 5xx; gRPC UNKNOWN, DEADLINE_EXCEEDED, UNIMPLEMENTED, INTERNAL, UNAVAILABLE, DATA_LOSS) | dataset 1 | step=60s legend=REST ${metric.labels.rpc_method} | {"status":"success","series":0,"v":[]}
+Errors: server-fault ratio, per RPC (REST 5xx; gRPC UNKNOWN, DEADLINE_EXCEEDED, UNIMPLEMENTED, INTERNAL, UNAVAILABLE, DATA_LOSS) | dataset 2 | step=60s legend=gRPC ${metric.labels.rpc_method} | {"status":"success","series":0,"v":[]}
+Client errors: ratio, per RPC (REST 4xx; gRPC other non-OK) | dataset 1 | step=60s legend=REST ${metric.labels.rpc_method} | {"status":"success","series":2,"v":[{"k":"ChatMgmtService/ListChats","rpc_method_label":"ChatMgmtService/ListChats","v":"NaN"},{"k":"(unrouted)","rpc_method_label":"(unrouted)","v":"NaN"}]}
+Client errors: ratio, per RPC (REST 4xx; gRPC other non-OK) | dataset 2 | step=60s legend=gRPC ${metric.labels.rpc_method} | {"status":"success","series":1,"v":[{"k":"ChatMgmtService/ListChats","rpc_method_label":"ChatMgmtService/ListChats","v":"NaN"}]}
+Latency p50, successful requests, per RPC | dataset 1 | step=60s legend=REST ${metric.labels.rpc_method} | {"status":"success","series":0,"v":[]}
+Latency p50, successful requests, per RPC | dataset 2 | step=60s legend=gRPC ${metric.labels.rpc_method} | {"status":"success","series":0,"v":[]}
+Latency p95, successful requests, per RPC | dataset 1 | step=60s legend=REST ${metric.labels.rpc_method} | {"status":"success","series":0,"v":[]}
+Latency p95, successful requests, per RPC | dataset 2 | step=60s legend=gRPC ${metric.labels.rpc_method} | {"status":"success","series":0,"v":[]}
+Latency p99, successful requests, per RPC | dataset 1 | step=60s legend=REST ${metric.labels.rpc_method} | {"status":"success","series":0,"v":[]}
+Latency p99, successful requests, per RPC | dataset 2 | step=60s legend=gRPC ${metric.labels.rpc_method} | {"status":"success","series":0,"v":[]}
+Latency p95, failed requests, per RPC (REST non-2xx; gRPC non-OK) | dataset 1 | step=60s legend=REST ${metric.labels.rpc_method} | {"status":"success","series":0,"v":[]}
+Latency p95, failed requests, per RPC (REST non-2xx; gRPC non-OK) | dataset 2 | step=60s legend=gRPC ${metric.labels.rpc_method} | {"status":"success","series":0,"v":[]}
+Saturation: CPU used / CPU requested, per container | dataset 1 | step=60s legend=null | {"status":"success","series":4,"v":[{"k":"chatmgmt","rpc_method_label":null,"v":"0.001512252882797564"},{"k":"fanout","rpc_method_label":null,"v":"0.0009835609280077955"},{"k":"gateway","rpc_method_label":null,"v":"0.0021392741613953884"},{"k":"ingest","rpc_method_label":null,"v":"0.001418417619974537"}]}
+Saturation: memory used (non-evictable) / memory requested, per container | dataset 1 | step=60s legend=null | {"status":"success","series":4,"v":[{"k":"chatmgmt","rpc_method_label":null,"v":"0.02706146240234375"},{"k":"fanout","rpc_method_label":null,"v":"0.0135345458984375"},{"k":"gateway","rpc_method_label":null,"v":"0.01483154296875"},{"k":"ingest","rpc_method_label":null,"v":"0.01406097412109375"}]}
+
+== range query, step 60 s, 05:36:00Z to 2026-12-12T06:26:35Z: per series, runs of numbers (num), zeros (0) and NaN, by minute; a minute in no run has no point
+Traffic: requests per second, per RPC (R | dataset 1 series=4
+   (unrouted): points=45 num[05:39-05:52] 0[05:53-06:00] num[06:01-06:08] 0[06:09-06:23]
+   AuthService/RequestOTP: points=45 num[05:39-05:46] 0[05:47-06:00] num[06:01-06:06] 0[06:07-06:23]
+   AuthService/VerifyOTP: points=45 num[05:39-05:46] 0[05:47-06:00] num[06:01-06:06] 0[06:07-06:23]
+   ChatMgmtService/ListChats: points=45 num[05:39-05:52] 0[05:53-06:00] num[06:01-06:08] 0[06:09-06:23]
+Traffic: requests per second, per RPC (R | dataset 2 series=1
+   ChatMgmtService/ListChats: points=45 num[05:39-05:53] 0[05:54-06:00] num[06:01-06:08] 0[06:09-06:23]
+Errors: server-fault ratio, per RPC (RES | dataset 1 series=0
+Errors: server-fault ratio, per RPC (RES | dataset 2 series=0
+Client errors: ratio, per RPC (REST 4xx; | dataset 1 series=2
+   (unrouted): points=45 num[05:39-05:52] NaN[05:53-06:00] num[06:01-06:08] NaN[06:09-06:23]
+   ChatMgmtService/ListChats: points=45 num[05:39-05:52] NaN[05:53-06:00] num[06:01-06:08] NaN[06:09-06:23]
+Client errors: ratio, per RPC (REST 4xx; | dataset 2 series=1
+   ChatMgmtService/ListChats: points=45 num[05:39-05:53] NaN[05:54-06:00] num[06:01-06:08] NaN[06:09-06:23]
+Latency p95, successful requests, per RP | dataset 1 series=3
+   AuthService/RequestOTP: points=12 num[05:39-05:45] num[06:01-06:05]
+   AuthService/VerifyOTP: points=12 num[05:39-05:45] num[06:01-06:05]
+   ChatMgmtService/ListChats: points=21 num[05:39-05:52] num[06:01-06:07]
+Latency p95, successful requests, per RP | dataset 2 series=1
+   ChatMgmtService/ListChats: points=21 num[05:39-05:52] num[06:01-06:07]
+Latency p95, failed requests, per RPC (R | dataset 1 series=2
+   (unrouted): points=21 num[05:39-05:52] num[06:01-06:07]
+   ChatMgmtService/ListChats: points=21 num[05:39-05:52] num[06:01-06:07]
+Latency p95, failed requests, per RPC (R | dataset 2 series=1
+   ChatMgmtService/ListChats: points=21 num[05:39-05:52] num[06:01-06:07]
+
+== not read: the console (browser extension not connected in this session)
+measurement 4 console legend names; what the line chart draws for NaN points (#150). Deployed legendTemplate per per-RPC dataset and the rpc_method label on every series are above.
