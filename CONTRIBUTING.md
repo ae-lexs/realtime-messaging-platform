@@ -569,6 +569,14 @@ A line in this file or in `docs/standards/*.md` that says a rule is "enforced", 
 - **Fails closed:** a missing or unreadable `Makefile`, workflow or doc, a `Makefile` with no target, a workflow folder with no workflow, or no `docs/standards/` folder, is exit 2.
 - The `claims-check` job is not a required check yet; an admin adds it after this lands.
 
+### CLAUDE.md
+
+[`CLAUDE.md`](CLAUDE.md) is loaded into every Claude Code session, so it is a short entry point: what the repo is, where the rules live, "when you change X, read Y" pointers, and each hard rule in one line (#155). Detail lives in this file, `docs/standards/` or the execution plan, with a link from CLAUDE.md; CLAUDE.md never asks a session to read a document up front. [`scripts/claude-md-check.sh`](scripts/claude-md-check.sh) fails when CLAUDE.md is over 1,536 bytes or a document it links to doesn't exist. Run it with `make claude-md-check`; it is part of `ci-local` and `ci-fast`, and CI runs it in the `claims-check` job on every PR and push to `main`. Its fixtures are in `scripts/tests/claude-md-check.test.sh` (`make script-test`).
+
+- **Links:** every pointer is an inline Markdown link, `[text](path)` on one line, to a repo path: relative, with no `..` segment, no space and no title; its `#anchor` is dropped and the path must exist. An http(s) link is counted, not fetched. An absolute path, another scheme, an angle-bracket target or an anchor alone is refused.
+- **Shapes it doesn't read are refused**, so a link to a missing file can't pass unread: a reference definition anywhere (any `]:`, in a blockquote, a list or past a three-space indent), a link target that doesn't close on its line, and an HTML link (`<a`, `href=`, `src=`). Links in code spans and fences are read like any other; a file name in backticks or plain text is not a link and is not read.
+- **Fails closed:** a CLAUDE.md that is missing, unreadable, empty or holds a NUL byte, a read error, or a CLAUDE.md that links to no repo path, is exit 2.
+
 ### Tool versions
 
 Every Go tool's version, and kubectl's, lives in one file, [`versions.env`](versions.env) (#113): one `NAME=value` line per tool, where the value is only letters, digits and `. _ + -`. Both Dockerfiles copy it and source it in the `RUN` that installs; CI adds its lines to `$GITHUB_ENV` in each job that installs a tool, and the `buf-action` steps take `BUF_VERSION` without its `v`; `scripts/govulncheck.sh` and `scripts/arch-check.sh` parse it with `scripts/lib/versions.sh`, never sourcing it. To upgrade one of those tools, change its line there and nowhere else. The other pinned tools keep their versions where they are used: Terraform (`docker/toolbox.Dockerfile` `TERRAFORM_VERSION` and the `terraform_version` input in `.github/workflows/ci.yaml`), tflint and terraform-docs (`.github/workflows/ci.yaml`), and the uv image (`UV_IMAGE` in each `scripts/*-check.sh` that runs a Python rule, and `scripts/govulncheck.sh`).

@@ -56,6 +56,10 @@ mktemp-check:
 pin-check:
 	scripts/pin-check.sh
 
+## Check that CLAUDE.md stays under 1,536 bytes and that every document it links to exists, as CI's claims-check job does (#155)
+claude-md-check:
+	scripts/claude-md-check.sh
+
 ## Run all linters
 lint-all: lint lint-arch
 
@@ -126,11 +130,11 @@ docker:
 # ============================================================================
 
 ## Run full CI pipeline locally
-ci-local: secrets-scan check-no-aws claims-check mktemp-check pin-check proto-lint lint lint-arch test build docker
+ci-local: secrets-scan check-no-aws claims-check claude-md-check mktemp-check pin-check proto-lint lint lint-arch test build docker
 	@echo "✅ CI pipeline passed"
 
 ## Run CI pipeline without Docker build (faster)
-ci-fast: check-no-aws claims-check mktemp-check pin-check proto-lint lint lint-arch test
+ci-fast: check-no-aws claims-check claude-md-check mktemp-check pin-check proto-lint lint lint-arch test
 	@echo "✅ Fast CI passed"
 
 ## Gate: the substrate is GCP — no prior-substrate imports, calls or vocabulary outside docs/ (ADR-021)
@@ -198,7 +202,7 @@ scan-staged:
 ## The same as make scan (the name ADR-014 and CONTRIBUTING have used)
 secrets-scan: scan
 
-## Test the scan guards, the stale-hook check, inspect.sh's impersonation and the PR body, PR title, branch-name, assignee, govulncheck, claims and pin checks against fixtures, the temp-path lint rule (mktemp-check.test.sh), every temp path under a failing temp command (tmp.test.sh), the OTP wait the live flows use, with a stub kubectl (otp.test.sh), the OpenAPI check with a stub container (openapi-check.test.sh), and the proto stub generation make deploy runs first, with a stub docker (proto-gen.test.sh) (host bash and git; those seven checks run their rules in Docker)
+## Test the scan guards, the stale-hook check, inspect.sh's impersonation and the PR body, PR title, branch-name, assignee, govulncheck, claims, CLAUDE.md and pin checks against fixtures, the temp-path lint rule (mktemp-check.test.sh), every temp path under a failing temp command (tmp.test.sh), the OTP wait the live flows use, with a stub kubectl (otp.test.sh), the OpenAPI check with a stub container (openapi-check.test.sh), and the proto stub generation make deploy runs first, with a stub docker (proto-gen.test.sh) (host bash and git; those seven checks run their rules in Docker)
 script-test:
 	scripts/tests/gitleaks-scan.test.sh
 	scripts/tests/hook-check.test.sh
@@ -212,6 +216,7 @@ script-test:
 	scripts/tests/tmp.test.sh
 	scripts/tests/mktemp-check.test.sh
 	scripts/tests/claims-check.test.sh
+	scripts/tests/claude-md-check.test.sh
 	scripts/tests/arch-check.test.sh
 	scripts/tests/pin-check.test.sh
 	scripts/tests/versions.test.sh
