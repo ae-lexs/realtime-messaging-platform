@@ -12,17 +12,17 @@
       "dataSets": [
        {
         "plotType": "LINE",
-        "legendTemplate": "REST ${rpc.method}",
+        "legendTemplate": "REST ${metric.labels.rpc_method}",
         "timeSeriesQuery": {
-         "prometheusQuery": "label_replace(sum by (\"rpc.method\") (rate({__name__=\"http.server.request.duration_count\", job=\"chatmgmt\"}[5m])), \"rpc.method\", \"(unrouted)\", \"rpc.method\", \"\")"
+         "prometheusQuery": "label_replace(label_replace(sum by (\"rpc.method\") (rate({__name__=\"http.server.request.duration_count\", job=\"chatmgmt\"}[5m])), \"rpc.method\", \"(unrouted)\", \"rpc.method\", \"\"), \"rpc_method\", \"$1\", \"rpc.method\", \"(.*)\")"
         }
        },
        {
         "plotType": "LINE",
         "minAlignmentPeriod": "60s",
-        "legendTemplate": "gRPC ${rpc.method}",
+        "legendTemplate": "gRPC ${metric.labels.rpc_method}",
         "timeSeriesQuery": {
-         "prometheusQuery": "label_replace(sum by (\"rpc.method\") (rate({__name__=\"rpc.server.call.duration_count\", job=\"chatmgmt\"}[5m])), \"rpc.method\", \"(unrouted)\", \"rpc.method\", \"\")"
+         "prometheusQuery": "label_replace(label_replace(sum by (\"rpc.method\") (rate({__name__=\"rpc.server.call.duration_count\", job=\"chatmgmt\"}[5m])), \"rpc.method\", \"(unrouted)\", \"rpc.method\", \"\"), \"rpc_method\", \"$1\", \"rpc.method\", \"(.*)\")"
         }
        },
        {
