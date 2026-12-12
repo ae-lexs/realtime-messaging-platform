@@ -14,18 +14,18 @@
                 "plotType": "LINE",
                 "targetAxis": "Y1",
                 "minAlignmentPeriod": "60s",
-                "legendTemplate": "REST $${rpc.method}",
+                "legendTemplate": "REST $${metric.labels.rpc_method}",
                 "timeSeriesQuery": {
-                  "prometheusQuery": "label_replace(sum by (\"rpc.method\") (rate({__name__=\"http.server.request.duration_count\", job=\"${job}\"}[${rate_window}])), \"rpc.method\", \"(unrouted)\", \"rpc.method\", \"\")"
+                  "prometheusQuery": "label_replace(label_replace(sum by (\"rpc.method\") (rate({__name__=\"http.server.request.duration_count\", job=\"${job}\"}[${rate_window}])), \"rpc.method\", \"(unrouted)\", \"rpc.method\", \"\"), \"rpc_method\", \"$1\", \"rpc.method\", \"(.*)\")"
                 }
               },
               {
                 "plotType": "LINE",
                 "targetAxis": "Y1",
                 "minAlignmentPeriod": "60s",
-                "legendTemplate": "gRPC $${rpc.method}",
+                "legendTemplate": "gRPC $${metric.labels.rpc_method}",
                 "timeSeriesQuery": {
-                  "prometheusQuery": "label_replace(sum by (\"rpc.method\") (rate({__name__=\"rpc.server.call.duration_count\", job=\"${job}\"}[${rate_window}])), \"rpc.method\", \"(unrouted)\", \"rpc.method\", \"\")"
+                  "prometheusQuery": "label_replace(label_replace(sum by (\"rpc.method\") (rate({__name__=\"rpc.server.call.duration_count\", job=\"${job}\"}[${rate_window}])), \"rpc.method\", \"(unrouted)\", \"rpc.method\", \"\"), \"rpc_method\", \"$1\", \"rpc.method\", \"(.*)\")"
                 }
               }
             ],
@@ -48,18 +48,18 @@
                 "plotType": "LINE",
                 "targetAxis": "Y1",
                 "minAlignmentPeriod": "60s",
-                "legendTemplate": "REST $${rpc.method}",
+                "legendTemplate": "REST $${metric.labels.rpc_method}",
                 "timeSeriesQuery": {
-                  "prometheusQuery": "label_replace(sum by (\"rpc.method\") (rate({__name__=\"http.server.request.duration_count\", job=\"${job}\", \"http.response.status_code\"=~\"5..\"}[${rate_window}])) / sum by (\"rpc.method\") (rate({__name__=\"http.server.request.duration_count\", job=\"${job}\"}[${rate_window}])), \"rpc.method\", \"(unrouted)\", \"rpc.method\", \"\")"
+                  "prometheusQuery": "label_replace(label_replace(sum by (\"rpc.method\") (rate({__name__=\"http.server.request.duration_count\", job=\"${job}\", \"http.response.status_code\"=~\"5..\"}[${rate_window}])) / sum by (\"rpc.method\") (rate({__name__=\"http.server.request.duration_count\", job=\"${job}\"}[${rate_window}])), \"rpc.method\", \"(unrouted)\", \"rpc.method\", \"\"), \"rpc_method\", \"$1\", \"rpc.method\", \"(.*)\")"
                 }
               },
               {
                 "plotType": "LINE",
                 "targetAxis": "Y1",
                 "minAlignmentPeriod": "60s",
-                "legendTemplate": "gRPC $${rpc.method}",
+                "legendTemplate": "gRPC $${metric.labels.rpc_method}",
                 "timeSeriesQuery": {
-                  "prometheusQuery": "label_replace(sum by (\"rpc.method\") (rate({__name__=\"rpc.server.call.duration_count\", job=\"${job}\", \"rpc.response.status_code\"=~\"UNKNOWN|DEADLINE_EXCEEDED|UNIMPLEMENTED|INTERNAL|UNAVAILABLE|DATA_LOSS\"}[${rate_window}])) / sum by (\"rpc.method\") (rate({__name__=\"rpc.server.call.duration_count\", job=\"${job}\"}[${rate_window}])), \"rpc.method\", \"(unrouted)\", \"rpc.method\", \"\")"
+                  "prometheusQuery": "label_replace(label_replace(sum by (\"rpc.method\") (rate({__name__=\"rpc.server.call.duration_count\", job=\"${job}\", \"rpc.response.status_code\"=~\"UNKNOWN|DEADLINE_EXCEEDED|UNIMPLEMENTED|INTERNAL|UNAVAILABLE|DATA_LOSS\"}[${rate_window}])) / sum by (\"rpc.method\") (rate({__name__=\"rpc.server.call.duration_count\", job=\"${job}\"}[${rate_window}])), \"rpc.method\", \"(unrouted)\", \"rpc.method\", \"\"), \"rpc_method\", \"$1\", \"rpc.method\", \"(.*)\")"
                 }
               }
             ],
@@ -82,18 +82,18 @@
                 "plotType": "LINE",
                 "targetAxis": "Y1",
                 "minAlignmentPeriod": "60s",
-                "legendTemplate": "REST $${rpc.method}",
+                "legendTemplate": "REST $${metric.labels.rpc_method}",
                 "timeSeriesQuery": {
-                  "prometheusQuery": "label_replace(sum by (\"rpc.method\") (rate({__name__=\"http.server.request.duration_count\", job=\"${job}\", \"http.response.status_code\"=~\"4..\"}[${rate_window}])) / sum by (\"rpc.method\") (rate({__name__=\"http.server.request.duration_count\", job=\"${job}\"}[${rate_window}])), \"rpc.method\", \"(unrouted)\", \"rpc.method\", \"\")"
+                  "prometheusQuery": "label_replace(label_replace(sum by (\"rpc.method\") (rate({__name__=\"http.server.request.duration_count\", job=\"${job}\", \"http.response.status_code\"=~\"4..\"}[${rate_window}])) / sum by (\"rpc.method\") (rate({__name__=\"http.server.request.duration_count\", job=\"${job}\"}[${rate_window}])), \"rpc.method\", \"(unrouted)\", \"rpc.method\", \"\"), \"rpc_method\", \"$1\", \"rpc.method\", \"(.*)\")"
                 }
               },
               {
                 "plotType": "LINE",
                 "targetAxis": "Y1",
                 "minAlignmentPeriod": "60s",
-                "legendTemplate": "gRPC $${rpc.method}",
+                "legendTemplate": "gRPC $${metric.labels.rpc_method}",
                 "timeSeriesQuery": {
-                  "prometheusQuery": "label_replace(sum by (\"rpc.method\") (rate({__name__=\"rpc.server.call.duration_count\", job=\"${job}\", \"rpc.response.status_code\"!~\"OK|UNKNOWN|DEADLINE_EXCEEDED|UNIMPLEMENTED|INTERNAL|UNAVAILABLE|DATA_LOSS\"}[${rate_window}])) / sum by (\"rpc.method\") (rate({__name__=\"rpc.server.call.duration_count\", job=\"${job}\"}[${rate_window}])), \"rpc.method\", \"(unrouted)\", \"rpc.method\", \"\")"
+                  "prometheusQuery": "label_replace(label_replace(sum by (\"rpc.method\") (rate({__name__=\"rpc.server.call.duration_count\", job=\"${job}\", \"rpc.response.status_code\"!~\"OK|UNKNOWN|DEADLINE_EXCEEDED|UNIMPLEMENTED|INTERNAL|UNAVAILABLE|DATA_LOSS\"}[${rate_window}])) / sum by (\"rpc.method\") (rate({__name__=\"rpc.server.call.duration_count\", job=\"${job}\"}[${rate_window}])), \"rpc.method\", \"(unrouted)\", \"rpc.method\", \"\"), \"rpc_method\", \"$1\", \"rpc.method\", \"(.*)\")"
                 }
               }
             ],
@@ -117,9 +117,9 @@
                 "plotType": "LINE",
                 "targetAxis": "Y1",
                 "minAlignmentPeriod": "60s",
-                "legendTemplate": "REST $${rpc.method}",
+                "legendTemplate": "REST $${metric.labels.rpc_method}",
                 "timeSeriesQuery": {
-                  "prometheusQuery": "label_replace(histogram_quantile(0.5, sum by (\"rpc.method\", le) (rate({__name__=\"http.server.request.duration_bucket\", job=\"${job}\", \"http.response.status_code\"=~\"2..\"}[${rate_window}]))), \"rpc.method\", \"(unrouted)\", \"rpc.method\", \"\")",
+                  "prometheusQuery": "label_replace(label_replace(histogram_quantile(0.5, sum by (\"rpc.method\", le) (rate({__name__=\"http.server.request.duration_bucket\", job=\"${job}\", \"http.response.status_code\"=~\"2..\"}[${rate_window}]))), \"rpc.method\", \"(unrouted)\", \"rpc.method\", \"\"), \"rpc_method\", \"$1\", \"rpc.method\", \"(.*)\")",
                   "unitOverride": "s"
                 }
               },
@@ -127,9 +127,9 @@
                 "plotType": "LINE",
                 "targetAxis": "Y1",
                 "minAlignmentPeriod": "60s",
-                "legendTemplate": "gRPC $${rpc.method}",
+                "legendTemplate": "gRPC $${metric.labels.rpc_method}",
                 "timeSeriesQuery": {
-                  "prometheusQuery": "label_replace(histogram_quantile(0.5, sum by (\"rpc.method\", le) (rate({__name__=\"rpc.server.call.duration_bucket\", job=\"${job}\", \"rpc.response.status_code\"=\"OK\"}[${rate_window}]))), \"rpc.method\", \"(unrouted)\", \"rpc.method\", \"\")",
+                  "prometheusQuery": "label_replace(label_replace(histogram_quantile(0.5, sum by (\"rpc.method\", le) (rate({__name__=\"rpc.server.call.duration_bucket\", job=\"${job}\", \"rpc.response.status_code\"=\"OK\"}[${rate_window}]))), \"rpc.method\", \"(unrouted)\", \"rpc.method\", \"\"), \"rpc_method\", \"$1\", \"rpc.method\", \"(.*)\")",
                   "unitOverride": "s"
                 }
               }
@@ -153,9 +153,9 @@
                 "plotType": "LINE",
                 "targetAxis": "Y1",
                 "minAlignmentPeriod": "60s",
-                "legendTemplate": "REST $${rpc.method}",
+                "legendTemplate": "REST $${metric.labels.rpc_method}",
                 "timeSeriesQuery": {
-                  "prometheusQuery": "label_replace(histogram_quantile(0.95, sum by (\"rpc.method\", le) (rate({__name__=\"http.server.request.duration_bucket\", job=\"${job}\", \"http.response.status_code\"=~\"2..\"}[${rate_window}]))), \"rpc.method\", \"(unrouted)\", \"rpc.method\", \"\")",
+                  "prometheusQuery": "label_replace(label_replace(histogram_quantile(0.95, sum by (\"rpc.method\", le) (rate({__name__=\"http.server.request.duration_bucket\", job=\"${job}\", \"http.response.status_code\"=~\"2..\"}[${rate_window}]))), \"rpc.method\", \"(unrouted)\", \"rpc.method\", \"\"), \"rpc_method\", \"$1\", \"rpc.method\", \"(.*)\")",
                   "unitOverride": "s"
                 }
               },
@@ -163,9 +163,9 @@
                 "plotType": "LINE",
                 "targetAxis": "Y1",
                 "minAlignmentPeriod": "60s",
-                "legendTemplate": "gRPC $${rpc.method}",
+                "legendTemplate": "gRPC $${metric.labels.rpc_method}",
                 "timeSeriesQuery": {
-                  "prometheusQuery": "label_replace(histogram_quantile(0.95, sum by (\"rpc.method\", le) (rate({__name__=\"rpc.server.call.duration_bucket\", job=\"${job}\", \"rpc.response.status_code\"=\"OK\"}[${rate_window}]))), \"rpc.method\", \"(unrouted)\", \"rpc.method\", \"\")",
+                  "prometheusQuery": "label_replace(label_replace(histogram_quantile(0.95, sum by (\"rpc.method\", le) (rate({__name__=\"rpc.server.call.duration_bucket\", job=\"${job}\", \"rpc.response.status_code\"=\"OK\"}[${rate_window}]))), \"rpc.method\", \"(unrouted)\", \"rpc.method\", \"\"), \"rpc_method\", \"$1\", \"rpc.method\", \"(.*)\")",
                   "unitOverride": "s"
                 }
               }
@@ -190,9 +190,9 @@
                 "plotType": "LINE",
                 "targetAxis": "Y1",
                 "minAlignmentPeriod": "60s",
-                "legendTemplate": "REST $${rpc.method}",
+                "legendTemplate": "REST $${metric.labels.rpc_method}",
                 "timeSeriesQuery": {
-                  "prometheusQuery": "label_replace(histogram_quantile(0.99, sum by (\"rpc.method\", le) (rate({__name__=\"http.server.request.duration_bucket\", job=\"${job}\", \"http.response.status_code\"=~\"2..\"}[${rate_window}]))), \"rpc.method\", \"(unrouted)\", \"rpc.method\", \"\")",
+                  "prometheusQuery": "label_replace(label_replace(histogram_quantile(0.99, sum by (\"rpc.method\", le) (rate({__name__=\"http.server.request.duration_bucket\", job=\"${job}\", \"http.response.status_code\"=~\"2..\"}[${rate_window}]))), \"rpc.method\", \"(unrouted)\", \"rpc.method\", \"\"), \"rpc_method\", \"$1\", \"rpc.method\", \"(.*)\")",
                   "unitOverride": "s"
                 }
               },
@@ -200,9 +200,9 @@
                 "plotType": "LINE",
                 "targetAxis": "Y1",
                 "minAlignmentPeriod": "60s",
-                "legendTemplate": "gRPC $${rpc.method}",
+                "legendTemplate": "gRPC $${metric.labels.rpc_method}",
                 "timeSeriesQuery": {
-                  "prometheusQuery": "label_replace(histogram_quantile(0.99, sum by (\"rpc.method\", le) (rate({__name__=\"rpc.server.call.duration_bucket\", job=\"${job}\", \"rpc.response.status_code\"=\"OK\"}[${rate_window}]))), \"rpc.method\", \"(unrouted)\", \"rpc.method\", \"\")",
+                  "prometheusQuery": "label_replace(label_replace(histogram_quantile(0.99, sum by (\"rpc.method\", le) (rate({__name__=\"rpc.server.call.duration_bucket\", job=\"${job}\", \"rpc.response.status_code\"=\"OK\"}[${rate_window}]))), \"rpc.method\", \"(unrouted)\", \"rpc.method\", \"\"), \"rpc_method\", \"$1\", \"rpc.method\", \"(.*)\")",
                   "unitOverride": "s"
                 }
               }
@@ -226,9 +226,9 @@
                 "plotType": "LINE",
                 "targetAxis": "Y1",
                 "minAlignmentPeriod": "60s",
-                "legendTemplate": "REST $${rpc.method}",
+                "legendTemplate": "REST $${metric.labels.rpc_method}",
                 "timeSeriesQuery": {
-                  "prometheusQuery": "label_replace(histogram_quantile(0.95, sum by (\"rpc.method\", le) (rate({__name__=\"http.server.request.duration_bucket\", job=\"${job}\", \"http.response.status_code\"!~\"2..\"}[${rate_window}]))), \"rpc.method\", \"(unrouted)\", \"rpc.method\", \"\")",
+                  "prometheusQuery": "label_replace(label_replace(histogram_quantile(0.95, sum by (\"rpc.method\", le) (rate({__name__=\"http.server.request.duration_bucket\", job=\"${job}\", \"http.response.status_code\"!~\"2..\"}[${rate_window}]))), \"rpc.method\", \"(unrouted)\", \"rpc.method\", \"\"), \"rpc_method\", \"$1\", \"rpc.method\", \"(.*)\")",
                   "unitOverride": "s"
                 }
               },
@@ -236,9 +236,9 @@
                 "plotType": "LINE",
                 "targetAxis": "Y1",
                 "minAlignmentPeriod": "60s",
-                "legendTemplate": "gRPC $${rpc.method}",
+                "legendTemplate": "gRPC $${metric.labels.rpc_method}",
                 "timeSeriesQuery": {
-                  "prometheusQuery": "label_replace(histogram_quantile(0.95, sum by (\"rpc.method\", le) (rate({__name__=\"rpc.server.call.duration_bucket\", job=\"${job}\", \"rpc.response.status_code\"!=\"OK\"}[${rate_window}]))), \"rpc.method\", \"(unrouted)\", \"rpc.method\", \"\")",
+                  "prometheusQuery": "label_replace(label_replace(histogram_quantile(0.95, sum by (\"rpc.method\", le) (rate({__name__=\"rpc.server.call.duration_bucket\", job=\"${job}\", \"rpc.response.status_code\"!=\"OK\"}[${rate_window}]))), \"rpc.method\", \"(unrouted)\", \"rpc.method\", \"\"), \"rpc_method\", \"$1\", \"rpc.method\", \"(.*)\")",
                   "unitOverride": "s"
                 }
               }

@@ -21,12 +21,14 @@ and never use a regex on `__name__` (refused).
 
 Reading the charts (#71):
 
-- **Gaps.** Every dataset sets `minAlignmentPeriod: 60s` (the export interval), the PromQL step. The ratios are `errors / all`, with no zero-fill: an RPC with no errors in the window draws no line rather than a 0, and an idle stretch draws no points.
-- **Legend names** say the protocol: `REST <rpc.method>` and `gRPC <rpc.method>` (`legendTemplate`, written `$${rpc.method}` in the template because `templatefile` would otherwise interpolate it).
-- **Unrouted requests** (an unknown path or method, no `rpc.method`) are labelled `(unrouted)` in the same tiles: each per-RPC query is wrapped in `label_replace(<query>, "rpc.method", "(unrouted)", "rpc.method", "")`.
-- **No position 0.** No tile writes `xPos` or `yPos` as 0: the API drops it, so every later plan showed a change.
+- **When a query has no points.** Every dataset sets `minAlignmentPeriod: 60s`, the export interval, as the PromQL step. A query returns no point where it has no sample: the pods are down, the scrape is missing, or a ratio or quantile has no traffic under it (0/0). The ratios are `errors / all` with no zero-fill, so a ratio has no point while its RPC has no errors, as long as the pod has never exported an error series for that RPC.
+- **An idle RPC reads 0, not a gap.** The services export cumulative counters every 60 s for every RPC seen since the pod started. While the pods are up, an RPC with no requests reads a traffic rate of 0, which is real data. A ratio whose error series exists, because the pod saw that error once, reads 0 after the errors stop. The ratio and latency tiles have no points for an idle RPC (0/0, no samples). Only with no data at all (pods down or scrape missing) does the traffic tile have no points.
+- **What the console draws.** The tiles are line charts, and the console draws the line straight across a stretch with no points; hovering there shows no value. A bar chart of the same data shows the holes (probe on #71). Read a stretch with no data from the hover, not from a break in the line.
+- **Legend names** say the protocol: `REST <method>`, `gRPC <method>`, or `REST (unrouted)`. The console's legend resolves `${metric.labels.<key>}`, but `${rpc.method}` and `${rpc_method}` render empty. So each per-RPC query copies the label to `rpc_method` (`label_replace(…, "rpc_method", "$1", "rpc.method", "(.*)")`) and the legend is `REST ${metric.labels.rpc_method}` or `gRPC ${metric.labels.rpc_method}`. The template writes `$${…}`, because `templatefile` would otherwise interpolate it.
+- **Unrouted requests** (an unknown path or method, so no `rpc.method`) are labelled `(unrouted)` in the same tiles. Inside the copy, each per-RPC query is wrapped in `label_replace(<query>, "rpc.method", "(unrouted)", "rpc.method", "")`.
+- **No position 0.** No tile writes `xPos` or `yPos` as 0. The API drops it, so every later plan showed a change.
 
-`scripts/dashboard-check.sh` refuses a template that breaks any of these.
+`scripts/dashboard-check.sh` refuses a template where a dataset's step is not exactly `60s`; a query contains the literal `* 0` (with or without the space; other zero-fill spellings, such as `* 0.0` or `or vector(0)`, are not detected); a per-RPC dataset's legend or its two wrappers differ from the forms above; a tile writes position 0; or a `${` that is not one of the module's variables is left unescaped.
 
 ## Usage
 

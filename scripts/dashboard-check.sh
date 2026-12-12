@@ -10,26 +10,35 @@
 # dotted name or a name regex returns nothing (live read, 2026-11-30; ADR-012).
 #
 # Readability (#71, Alexis, 2026-11-30): every dataset sets the query step
-# (minAlignmentPeriod), so idle stretches are gaps; no query zero-fills
-# (`or … * 0`); every per-RPC dataset (grouped by "rpc.method") names its
-# protocol in its legend, `REST ${rpc.method}` for http.server.* and
-# `gRPC ${rpc.method}` for rpc.server.*, and labels series with no
-# rpc.method "(unrouted)"; no tile writes xPos or yPos 0, which the API drops,
-# so every later plan showed a change (#67 N7).
+# (minAlignmentPeriod) to 60s, the export interval, so a stretch with no sample
+# has no point; no query zero-fills (`or … * 0`); every per-RPC dataset
+# (grouped by "rpc.method") labels series with no rpc.method "(unrouted)",
+# copies the label to rpc_method once, and names its protocol in its legend,
+# `REST ${metric.labels.rpc_method}` for http.server.* and
+# `gRPC ${metric.labels.rpc_method}` for rpc.server.* (the console renders
+# `${rpc.method}` and `${rpc_method}` empty: #71 attempt 2's live probe); no
+# tile writes xPos or yPos 0, which the API drops, so every later plan showed
+# a change (#67 N7).
 #
 # Usage: scripts/dashboard-check.sh <dashboard.json | template.json.tftpl>
 #   A .tftpl is rendered first with sample values for its variables, and its
-#   $${ escape becomes ${, as templatefile renders it. A .json is read as is.
+#   $${ escape becomes ${, as templatefile renders it; a ${ left that is not
+#   one of the module's variables is refused, since templatefile would fail on
+#   it. A .json is read as is.
 set -euo pipefail
 f="${1:?usage: dashboard-check.sh <file>}"
 [[ -s "${f}" ]] || { echo "dashboard-check: missing or empty: ${f}" >&2; exit 1; }
 
 if [[ "${f}" == *.tftpl ]]; then
   # $${ is set aside first, so an escaped ${job} stays literal, as in templatefile.
-  json="$(sed -e 's/\$\${/\x01/g' \
+  rendered="$(sed -e 's/\$\${/\x01/g' \
               -e 's/\${job}/chatmgmt/g' -e 's/\${namespace}/messaging/g' \
-              -e 's/\${rate_window}/5m/g' -e 's/\${display_name}/check/g' \
-              -e 's/\x01/${/g' "${f}")"
+              -e 's/\${rate_window}/5m/g' -e 's/\${display_name}/check/g' "${f}")"
+  if grep -qF '${' <<<"${rendered}"; then
+    echo "dashboard-check: unescaped \${ in a template (templatefile would interpolate it; write \$\${): ${f}" >&2
+    exit 1
+  fi
+  json="$(sed -e 's/\x01/${/g' <<<"${rendered}")"
 else
   json="$(cat "${f}")"
 fi
@@ -50,8 +59,8 @@ problems="$(jq -r '
         elif ($q | gsub("\"[^\"]*\""; "\"\"") | test("(^|[^A-Za-z0-9_.])[A-Za-z_][A-Za-z0-9_]*\\.[A-Za-z_]")) then
           "\($t): bare dotted identifier (a metric name outside {__name__=\"...\"}, or an unquoted label key)"
         else empty end,
-        (if ((.minAlignmentPeriod // "") | test("^[1-9][0-9]*s$") | not) then
-           "\($t): no minAlignmentPeriod (the query step, e.g. \"60s\"), so idle stretches are drawn as lines"
+        (if (.minAlignmentPeriod // "") != "60s" then
+           "\($t): minAlignmentPeriod must be \"60s\", the export interval and the query step (got \"\(.minAlignmentPeriod // "")\")"
          else empty end),
         (if ($q | test("\\*\\s*0([^0-9.]|$)")) then
            "\($t): zero-fill (`* 0`) draws a 0 line where there is no data; drop it"
@@ -59,11 +68,14 @@ problems="$(jq -r '
         (if ($q | test("by\\s*\\([^)]*\"rpc\\.method\"")) then
            (if ($q | test("http\\.server\\.")) then "REST" elif ($q | test("rpc\\.server\\.")) then "gRPC" else null end) as $proto |
            (if $proto == null then "\($t): a per-RPC dataset on neither http.server.* nor rpc.server.*"
-            elif (.legendTemplate // "") != "\($proto) ${rpc.method}" then
-              "\($t): legendTemplate must be \"\($proto) ${rpc.method}\" (got \"\(.legendTemplate // "")\")"
+            elif (.legendTemplate // "") != "\($proto) ${metric.labels.rpc_method}" then
+              "\($t): legendTemplate must be \"\($proto) ${metric.labels.rpc_method}\" (got \"\(.legendTemplate // "")\")"
             else empty end),
-           (if ($q | test("^label_replace\\(.*, \"rpc\\.method\", \"\\(unrouted\\)\", \"rpc\\.method\", \"\"\\)$") | not) then
-              "\($t): a per-RPC query must label series with no rpc.method \"(unrouted)\": label_replace(<query>, \"rpc.method\", \"(unrouted)\", \"rpc.method\", \"\")"
+           ($q | (capture("^label_replace\\((?<in>.*), \"rpc_method\", \"\\$1\", \"rpc\\.method\", \"\\(\\.\\*\\)\"\\)$") // null)) as $c |
+           (if $c == null or ($c.in | test(", \"rpc_method\", \"\\$1\", \"rpc\\.method\", \"\\(\\.\\*\\)\"\\)$")) then
+              "\($t): a per-RPC query must end in one copy to rpc_method for the legend: label_replace(<query>, \"rpc_method\", \"$1\", \"rpc.method\", \"(.*)\")"
+            elif ($c.in | test("^label_replace\\(.*, \"rpc\\.method\", \"\\(unrouted\\)\", \"rpc\\.method\", \"\"\\)$") | not) then
+              "\($t): inside the copy, a per-RPC query must label series with no rpc.method \"(unrouted)\": label_replace(<query>, \"rpc.method\", \"(unrouted)\", \"rpc.method\", \"\")"
             else empty end)
          else empty end)
       end
