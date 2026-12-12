@@ -6,15 +6,18 @@
 # before each build (ci.yaml, "Generate proto stubs"); make deploy runs this
 # script first, for the same reason.
 #
-# It runs `buf generate` with the default template (proto/buf.gen.yaml: the Go
-# plugins, out ../gen) in the toolbox. Never `buf dep update`, which rewrites
-# the committed proto/buf.lock (CONTRIBUTING.md), and never the OpenAPI
-# template, whose output is committed (make openapi).
+# It runs `buf generate --clean` with the default template (proto/buf.gen.yaml:
+# the Go plugins, out ../gen) in the toolbox. --clean deletes gen/ first, so a
+# stub left from a proto since removed or renamed never survives into a build,
+# and every *.pb.go counted below is this run's. Never `buf dep update`, which
+# rewrites the committed proto/buf.lock (CONTRIBUTING.md), and never the
+# OpenAPI template, whose output is committed (make openapi).
 #
-# Exit 0: gen/messaging/v1/ holds generated Go and no tracked file changed.
+# Exit 0: gen/messaging/v1/ holds generated Go and no tracked file changed, by
+# status or by content (a file already modified locally counts too).
 # Exit 2 (fails closed), with the reason: the toolbox run failed; it left no
 # non-empty *.pb.go in gen/messaging/v1/; a tracked file changed; git status
-# can't be read; any argument.
+# or git diff can't be read; any argument.
 # Usage: scripts/proto-gen.sh
 set -uo pipefail
 
@@ -29,13 +32,21 @@ ROOT="$(cd "${SCRIPT_DIR}/.." && pwd -P)" || refuse "could not resolve the repo 
 cd "${ROOT}" || refuse "could not cd to ${ROOT}"
 
 # Tracked files only: gen/ is ignored, and untracked files are not ours to judge.
-before="$(git status --porcelain --untracked-files=no)" || refuse "could not read git status in ${ROOT}"
+# The status lines alone miss a second change to a file already modified, so
+# the state also holds a hash of the tracked content against HEAD.
+tracked_state() {
+  local status hash
+  status="$(git status --porcelain --untracked-files=no)" || return 1
+  hash="$(git diff HEAD --binary --no-ext-diff --no-textconv | git hash-object --stdin)" || return 1
+  printf '%s\ncontent %s\n' "${status}" "${hash}"
+}
+before="$(tracked_state)" || refuse "could not read git status or git diff in ${ROOT}"
 
 rc=0
-docker compose run --rm -T toolbox sh -c "cd proto && buf generate" >&2 || rc=$?
+docker compose run --rm -T toolbox sh -c "cd proto && buf generate --clean" >&2 || rc=$?
 [[ ${rc} -eq 0 ]] || refuse "the toolbox run of buf generate exited ${rc} (see above)"
 
-after="$(git status --porcelain --untracked-files=no)" || refuse "could not read git status in ${ROOT} after generating"
+after="$(tracked_state)" || refuse "could not read git status or git diff in ${ROOT} after generating"
 if [[ "${before}" != "${after}" ]]; then
   refuse "buf generate changed tracked files (it must write only gen/):
 $(diff <(printf '%s\n' "${before}") <(printf '%s\n' "${after}"))"

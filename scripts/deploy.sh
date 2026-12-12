@@ -25,8 +25,9 @@ tb() { docker compose run --rm -T toolbox "$@"; }
 
 # 0. Generate the Go proto stubs. gen/ is not committed and every image build
 #    compiles against it, so without this a fresh worktree fails at step 4,
-#    after terraform has applied (#145). Before any cloud step; always, so a
-#    stale gen/ from an older proto is not deployed either.
+#    after terraform has applied (#145). Before any cloud step, and always:
+#    buf generate --clean deletes gen/ first, so no stub from a proto since
+#    removed or renamed is built either.
 echo "==> generate proto stubs (gen/)"
 ./scripts/proto-gen.sh || {
   echo "deploy: stopped before any cloud step: the generated Go code (gen/) could not be produced; see above" >&2

@@ -66,7 +66,7 @@ docker compose run --rm toolbox go doc ./internal/domain
 
 ### Upgrading Go Modules
 
-Module upgrades run in the toolbox too. Generate the protobuf code first: `gen/` is not committed, and without it `go mod tidy` fails looking for `gen/` as a remote module. Use `buf generate` alone here, not `make proto`, which also runs `buf dep update` and can change `proto/buf.lock`. `make deploy` needs `gen/` too, for its image builds, and generates it itself as its first step (`scripts/proto-gen.sh`: `buf generate` alone in the toolbox, before any cloud step; it stops the deploy if the stubs can't be produced or a tracked file would change).
+Module upgrades run in the toolbox too. Generate the protobuf code first: `gen/` is not committed, and without it `go mod tidy` fails looking for `gen/` as a remote module. Use `buf generate` alone here, not `make proto`, which also runs `buf dep update` and can change `proto/buf.lock`. `make deploy` needs `gen/` too, for its image builds, and generates it itself as its first step (`scripts/proto-gen.sh`: `buf generate --clean` alone in the toolbox, before any cloud step, so no stub from a removed proto survives; it stops the deploy if the stubs can't be produced or a tracked file's status or content would change, including a file you have already modified).
 
 ```bash
 docker compose run --rm toolbox sh -c 'cd proto && buf generate && cd .. && go get <module>@<version> && go mod tidy'

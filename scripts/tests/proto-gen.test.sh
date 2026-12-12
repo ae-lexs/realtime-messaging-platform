@@ -88,6 +88,8 @@ new_root; run tracked 0
 check "the run changes a tracked file: refused"                    2 "FAILED CLOSED, buf generate changed tracked files"
 new_root; rm -rf "${R}/.git"; run ok 0
 check "not a git repo (status unreadable): refused"                2 "FAILED CLOSED, could not read git status"
+new_root; rm -rf "${R}/.git" && git -C "${R}" init -q || exit 2; run ok 0
+check "a repo with no commit (git diff HEAD unreadable): refused"  2 "FAILED CLOSED, could not read git status or git diff"
 new_root; run ok 0 --force
 check "an argument: refused"                                       2 "usage"
 
