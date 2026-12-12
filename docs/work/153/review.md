@@ -7,110 +7,111 @@ created: 2026-12-12
 
 # Work item 153: review against the ticket
 
-<!--
-Review template v0.3 (v0.3: every instance of each kind of finding in one pass, #125). Lives at docs/work/153/review.md and is committed to the
-Frontmatter: checked against schemas/review.schema.yaml (standards/artifacts.md).
-Create the file with /factory-new (scripts/factory-new.sh review OWNER/REPO#N),
-never by hand.
-PR head before the merge (stages/review.md). Shape taken from RMP
-docs/work/34/review.md and the review cycle on RMP #40 (attempt 1 failed
-and went back to execute, so the Attempt field exists).
-
-Rules:
-- The reviewer is given the spec (the ticket) and the diff. State what else it saw.
-- Every result cites a path, a commit, a check run or a command.
-- Severity: critical (wrong or unsafe; blocks), important (a ticket promise not
-  kept, a weakened check, a document not updated; blocks), nice-to-have (does not block).
-- "Raise the bar" is separate: improvements beyond the ticket, never blocking.
--->
-
-**Spec source:** issue #153 (ticket template v1, spec `schema_version: 1`). **Diff:** PR #154, `main...b7f3352`.
-**Reviewer:** fresh-context Claude reviewer, 2026-12-12, context given: spec, diff, PR body and review lenses only; also read (read-only) the PR head worktree (`docs/artifacts/evidence/m71-dashboard.log`, `docs/artifacts/evidence/m60-dashboard.log`, `terraform/modules/dashboards/README.md`, `git log`), issue #153 body and comments, comments 7644580737 (#150), 7646676247 (#150), 7653495925 (#71), 7653603605 (#153), and PR #154's check rollup via `gh`. **Attempt:** 1
+**Spec source:** issue #153 (spec `schema_version: 1`, with its attempt 2 paragraph and decision row 4). **Diff:** PR #154, `main...23fb362` (README only); attempt 2's own diff `b7f3352..23fb362`.
+**Reviewer:** fresh-context Claude reviewer, 2026-12-12. Context given: the spec, the full PR diff, attempt 2's diff, the published PR body, the review lenses and the review template. Also read, read-only: the PR head worktree at `23fb362` (`terraform/modules/dashboards/README.md`, `docs/artifacts/evidence/m71-dashboard.log`, `docs/artifacts/evidence/m60-dashboard.log`, `docs/work/153/review.md` for attempt 1's F1-F6, `git log`, `git diff --stat`, and a repo-wide grep for other copies of the old claims); the #153 issue body; issue comments 7643439397 (#71 gap probe), 7653495925 (#71 console read), 7644580737 (#150 promtool run), 7653603605 (#153 execute attempt 1), 7653712078 (#153 review attempt 1 and its decision table), 7654161655 (#153 execute attempt 2); PR #154's checks, files and live body via `gh`. I ran `public-artifact-check.sh` on the PR body and `adr-amendment-check.sh origin/main 23fb362` in the worktree. **Attempt:** 2
 
 ## Step zero: grade the spec
 
 | Check | Result |
 |---|---|
-| Every section present (problem, context, solution, decision, test plan, measurement plan, definition of done) | Yes. Context row E1 miscounts the evidence ("all six latency datasets"; `m71-dashboard.log` L44-51 holds eight, p99 included), carried into the PR body (F3). |
-| Decision section: every concern cited or answered by Alexis; no needs-human-approval left | Yes: three rows, all `cited`; none open. |
-| Definition of done: each item tagged and naming an artifact; Documents row present | Yes: items 1, 2 and D tagged; D names the three README bullets. |
+| Every section present (problem, context, solution, decision, test plan, measurement plan, definition of done) | Yes. Context E1 now says "all eight latency datasets", which fixes attempt 1's miscount. The attempt 2 paragraph names F1 and F2 and what changes in L24, L26 and L27. Gaps: the header still says "**PR:** none yet" (PR #154 exists). The test plan describes only attempt 1's checks. Measurement 1 and the rollback criteria check the README against `m71-dashboard.log` only, while the PR body's Rollout adds "and the two console reads" for the new L27. |
+| Decision section: every concern cited or answered by Alexis; no needs-human-approval left | Yes. Four rows, all `cited`. Row 4 (attempt 2) points to option a of #153 issuecomment-7653712078, and #153's body records it (its Decision row 5; the issue table has one extra row, so the numbering differs and the content matches). |
+| Definition of done: each item tagged and naming an artifact; Documents row present | Yes. Items 1, 2 and D. D now names all four bullets, "What the console draws" included. |
 
-**Grade:** usable with the gaps below. The spec puts README L27 ("What the console draws") out of scope, but the console read it cites as E4 contradicts L27, and this change adds a case that L27 now covers (F2).
+**Grade:** usable as is. The gaps above are bookkeeping (stale PR line, test and measurement rows not extended to L27) and do not change what the README must say.
 
 ## Diff stat
 
-`git diff --stat origin/main...HEAD` in the PR worktree: 1 file, 3 insertions, 3 deletions.
+`git diff --stat origin/main...23fb362`: `terraform/modules/dashboards/README.md` 4 insertions, 4 deletions; `docs/work/153/review.md` +116 (the attempt 1 review, a work-item file).
 
 | Area | Files | Inside the predicted set? |
 |---|---|---|
-| Docs | `terraform/modules/dashboards/README.md` (L24-26) | yes (spec: the three "Reading the charts" bullets; no query, template, check or test change) |
+| Docs | `terraform/modules/dashboards/README.md` L24-27 | yes. The spec names L24-26, and attempt 2 adds L27. No query, template, check or test change |
+| Work item | `docs/work/153/review.md` | yes (review attempt 1, committed by the orchestrator) |
 
 ## Red-first proof
 
 | Red commit | Failing output | Precedes the first implementation commit? |
 |---|---|---|
-| none (doc-only; the red check runs against the base, `8065e41`) | #153 issuecomment-7653603605: `readme-quantile.check.sh` on `origin/main` 8065e41 prints all three faults (NaN bullet, idle-RPC bullet, no-points bullet), `exit=1`; exit 2 on missing or empty input; PASS on `b7f3352` | yes (base run before the single commit `b7f3352`) |
+| none: doc-only. Attempt 1's red runs against `8065e41`, and attempt 2's against `b7f3352` | Attempt 1: #153 issuecomment-7653603605, `readme-quantile.check.sh` on `8065e41` gives `exit=1`, then PASS on `b7f3352`. Attempt 2: #153 issuecomment-7654161655 gives five FAIL lines on `b7f3352` (no-points lead, idle heading, gap-probe link, "empty space", console-read link) and `exit=1`, then `PASS` and `exit=0` on `23fb362`. Missing or empty input exits 2 | yes. Each red run is against the previous head, before the attempt's commit |
 
 ## Claims checked against the diff
 
 | Ticket claim | Where it holds | Result |
 |---|---|---|
-| No-points bullet gains the idle-quantile case, says upstream returns NaN, cites the log | `README.md:24` ("and, on Managed Prometheus, on every latency quantile of an idle RPC ... lines 44-51 and 70-81") | holds, but conflicts with the bullet's own lead sentence (F1) |
-| NaN bullet keeps the 0/0 ratio and drops the quantile | `README.md:25` | holds |
-| Idle-RPC bullet: "latency quantiles have no points" | `README.md:26` | holds. Not scoped to Managed Prometheus (F4), and the bullet's heading still says "not a gap" (F1) |
-| Cited lines say what is claimed: `m71-dashboard.log` L42-43 (client-error ratios `"NaN"`, idle instant read) | log L42-43 | holds |
-| L44-51 (latency datasets `series:0` while idle) | log L44-51: p50, p95, p99 and failed p95, REST and gRPC, eight datasets, all `"series":0` | holds for the README ("every latency quantile"). Does not hold for the PR body/spec's "all six ... (p50, p95 and failed p95)" (F3) |
-| L55-81 (range read: ratios have NaN runs in idle minutes; p95 points only while traffic runs) | log L65-69 NaN[05:53-06:00], NaN[06:09-06:23]; L70-80 p95 runs only inside the traffic `num` runs of L56-62 (e.g. ListChats p95 05:39-05:52 and 06:01-06:07, traffic 05:39-05:52 and 06:01-06:08) | holds |
-| L66-69 (range NaN runs on ratios) | log L66-67, L69 (L68 is the dataset header) | holds |
-| L70-81 (range p95 no points while idle) | log L70-80 (L81 blank). Covers p95 and failed p95 only; p50/p99 rest on L44-49 alone | holds |
-| `m60-dashboard.log` lines 15 and 17 show NaN ratios as `"v":null` (unchanged citation) | m60 L15, L17: `"v":null` on server-fault and client-error ratios | holds |
-| Upstream Prometheus returns NaN for an idle quantile | #150 issuecomment-7644580737: promtool, `prom/prometheus:v3.5.0`, RPC A p95 `!= bool` gives 1 (NaN); mutant fails | holds (REST p95 only, which supports "same query shape"). The README cites only the m71 log for it (F5) |
+| L24 lead no longer says a missing series is the only cause (F1a) | `README.md:24`: "A query returns no point where a series it needs does not exist, and, on Managed Prometheus, where a latency quantile has no observations" | holds. The lead now covers the idle-quantile case listed below it |
+| L24 idle-quantile case: on Managed Prometheus every latency quantile of an idle RPC, "whose series exist", has no points | `m71-dashboard.log` L44-51: p50, p95, p99 and failed p95, REST and gRPC, all `"series":0` in the idle instant read. L38-39: the same RPCs' traffic reads `"0"`, so their count series exist. L70-80: p95 and failed-p95 points only inside traffic runs | holds. The range read covers p95 only, and p50/p99 rest on the instant read. The citation says "70-81", but L81 is blank (F8) |
+| L24 upstream returns NaN for a quantile with no observations, now cited (F5) | #150 issuecomment-7644580737: promtool, `prom/prometheus:v3.5.0`, RPC A p95 `!= bool` gives `1` (NaN), and the mutant fails | holds |
+| L25 keeps only the 0/0 ratio case, and #71's NaN samples are cited | `m71-dashboard.log` L42-43 (`"v":"NaN"` on client-error ratios), L66-67 and L69 (NaN runs; L68 is a header); `m60-dashboard.log` L15 and L17 (`"v":null`) | holds |
+| L26 heading scoped to traffic (F1b) | `README.md:26`: "An idle RPC's traffic reads 0, not a gap" | holds. The body says the ratios are NaN or have no point, and the latency quantiles have no points, so the heading no longer contradicts the body |
+| L26 quantile sentence scoped to Managed Prometheus (F4) | `README.md:26`: "and, on Managed Prometheus, its latency quantiles have no points" | holds |
+| L27 behaviour 1: short holes are drawn across. A synthetic 5-in-10 series drew one continuous line, and a stacked bar showed the holes with hover `-` | #71 issuecomment-7643439397: "a series present 5 minutes in every 10 returns 30 of 60 points, but the console's **line** charts draw straight across the missing stretches ... A stacked-bar chart of the same data shows the holes, and its hover reads `-` there" | holds. "synthetic" is inferred: the probe dashboard had "synthetic and real series", and the comment doesn't say which kind the 5-in-10 series was. The probe's own conclusion that a line's hover "shows no value" is no longer in the README, which is correct, because the comment shows a hover only for the bar chart |
+| L27 behaviour 2: in window 5's idle periods (05:53-06:00, 06:09-06:23 UTC) the ratio and latency tiles drew nothing, with no line at 0, and a NaN ratio drew the same as a missing series | #71 issuecomment-7653495925: "Idle stretches draw nothing on the ratio and latency tiles: no line at 0 ... A NaN value and a missing series both show as empty space". The times come from `m71-dashboard.log` L57, L60 and L66-67 (REST ListChats and unrouted). The gRPC ratio's stretch is 05:54-06:00 (L69), and the Auth p95 stretches are longer (L71-72) | holds for what was observed. The lead sentence that frames the two observations goes further than its sources (F7) |
+| L27 conclusion: an unbroken line does not prove every minute has a point, and empty space can mean NaN or no points | follows from the two reads above | holds |
+| No other copy of the old claims in a living document | `grep` of the worktree for `quantile…NaN`, `straight across`, `drawn across` and `reads 0, not a gap`: hits only in README L24/L26/L27 (new text) and in frozen reviews `docs/work/150/review.md` and `docs/work/71/review.md` | holds |
 
 ## Definition of done (pre-merge items)
 
 | # | Item | Evidence | Met? |
 |---|---|---|---|
-| 1 | `readme-quantile.check.sh` red on `main`, green on the PR head; CI green | Red/green: #153 issuecomment-7653603605. CI: PR #154 rollup shows `CI Passed`, `pr-body-check`, `claims-check`, `Terraform Validate` SUCCESS. One `assignee-check` run FAILURE, superseded by a later SUCCESS run of the same check | yes (re-check that the failed `assignee-check` run isn't required before merge) |
-| D | Documents: `terraform/modules/dashboards/README.md`, the bullets "When a query has no points", "When a query returns NaN" and "An idle RPC reads 0, not a gap" | `README.md:24-26` reworded and matching `m71-dashboard.log`. Not consistent with the rest of the README: `README.md:24` lead sentence and `:26` heading (F1); `README.md:27` vs the console read (F2) | partly |
+| 1 | `readme-quantile.check.sh` red on the previous head and green on the PR head; CI green | Red and green runs: #153 issuecomment-7653603605 (attempt 1) and issuecomment-7654161655 (attempt 2). `gh pr checks 154`: all 22 checks pass on `23fb362`, `CI Passed`, `pr-body-check`, `claims-check`, `Terraform Validate`, `adr-amendment` and `assignee-check` included | yes |
+| D | Documents: README bullets "When a query has no points", "When a query returns NaN", "An idle RPC's traffic reads 0, not a gap", "What the console draws" | `README.md:24-27` reworded. Each matches `m71-dashboard.log` and the two console reads, apart from the nice-to-have wording in F7 and F8. The other bullets (L28-30) and the section lead (L22) say nothing about NaN, gaps or drawing | yes |
 
 ## Lenses
 
 | Lens | Hit? | Where |
 |---|---|---|
 | L1 Generic equality on crypto key types | no | doc-only diff, no code |
-| L2 A PR claim without a link to its source | no hard hit: every checkable sentence carries a link or a `(no link: reason)`. Weak spots, none blocking: `make lint: 0 issues (no link: local run ...)` does have a public source (#153 issuecomment-7653603605 records it); the Rollout "Definition of done" and "Measurement plan" claims link #153, whose body has only the one-line "Done when" and no measurement plan or merge-commit-checks item; "Only the README's wording was wrong" is unlinked and contradicted by `README.md:27` (F2) | PR body, How Tested; Rollout and verification; Trade-offs |
+| L2 A PR claim without a link to its source | no hard hit. Every checkable sentence carries a link or a `(no link: reason)`, and each link was opened. Weak spots, none blocking: (a) Rollout's "Definition of done" sentence cites #153 Status for "red on the base and green on the head for each attempt" and "merge-commit checks are green". The Status line names only the `b7f3352`→head run and "CI green", with no merge-commit checks (F6, partly open). (b) How Tested says the check "gains five checks". The linked script (issuecomment-7654161655) adds seven `if` checks after its "Attempt 2" comment, of which five failed on `b7f3352` (F9) | PR body, Rollout and verification; How Tested |
+
+Script results (step 6):
+- `public-artifact-check.sh` on the PR body (deny file set): `public-artifact-check: clean (1 input(s), 17 patterns)`, exit 0. The live PR body equals `pr-body.md` (`diff` empty).
+- `adr-amendment-check.sh origin/main 23fb362` in the worktree: `no ADR changed between origin/main and 23fb362`, exit 0.
+
+## Attempt 1 findings
+
+| # | Attempt 1 | Now | Evidence |
+|---|---|---|---|
+| F1 | important: L24 lead "only where a series it needs does not exist"; L26 heading "An idle RPC reads 0, not a gap" | resolved | `README.md:24` lead adds the quantile cause. `README.md:26` heading reads "An idle RPC's traffic reads 0, not a gap". Red lines 1-2 on `b7f3352` in issuecomment-7654161655 |
+| F2 | important: L27 said lines are drawn across stretches with no points, which contradicts the console read | resolved | `README.md:27` states both observations, each linked to its source (gap probe 7643439397, console read 7653495925). Scope approved under option a (#153 Decision row 5). Leftover wording, nice-to-have: F7 |
+| F3 | important: PR body and spec E1 said "six" latency datasets | resolved | PR body Why: "all eight latency datasets (p50, p95, p99 and failed p95, for REST and gRPC)". Spec Context E1: "all eight". Log L44-51 |
+| F4 | nice-to-have: L26 quantile sentence not scoped to the backend | resolved | `README.md:26` "on Managed Prometheus, its latency quantiles have no points" |
+| F5 | nice-to-have: upstream-NaN sentence cited only the m71 log | resolved | `README.md:24` links #150 issuecomment-7644580737 |
+| F6 | nice-to-have: (a) lint escape had a public record; (b) Rollout links didn't show what they are cited for | (a) resolved; (b) partly open | (a) PR body links issuecomment-7654161655, whose last line reads "`make lint` on `23fb362`: 0 issues". (b) Measurement plan now uses `(no link: spec kept with the work item, not published ...)`. The DoD sentence still cites #153 Status for items Status doesn't list (see Lenses, L2a) |
 
 ## Findings
 
 | # | Severity | Finding | Evidence | Disposition |
 |---|---|---|---|---|
-| F1 | important | The new idle-quantile case contradicts two general rules left standing in the reworded bullets. (a) `README.md:24` lead sentence: "A query returns no point **only where a series it needs does not exist**". For an idle quantile the bucket series do exist (the same RPCs' traffic reads 0, log L38-39), yet the query has no points. A reader using the rule will diagnose an idle latency gap as pods down, a missing scrape or never-failed. (b) `README.md:26` heading "An idle RPC reads 0, **not a gap**", while its body now says the idle RPC's quantiles have no points (a gap) and its ratios are NaN (empty space per the console read). | `README.md:24`, `README.md:26`; `m71-dashboard.log` L38-39 vs L44-51 | Fix in this PR. Reword the L24 lead to "where a series it needs does not exist, or (Managed Prometheus) where the result would be NaN for a quantile", or similar. Scope the L26 heading to the traffic tile, e.g. "An idle RPC's traffic reads 0, not a gap". |
-| F2 | important | `README.md:27` ("the console draws the line straight across a stretch with no points ... Read a stretch with no data from the hover, not from a break in the line") contradicts the console read that the spec (E4) and the PR body's Trade-offs cite: "Idle stretches draw nothing on the ratio and latency tiles: no line at 0 ... A NaN value and a missing series both show as empty space". L27 (c07d0cc, 2026-12-11) predates that read (2026-12-12T14:42Z). This PR moves the idle quantile into "no points", so L27 now tells readers how that case draws, and it is wrong. The PR body says "Only the README's wording was wrong" but doesn't mention that the README still contradicts its own cited source. | `README.md:27`; #71 issuecomment-7653495925; PR body, Trade-offs | Fix L27 in this PR (one sentence), or open a linked follow-up and say so in the PR body and the spec's scope line. The spec scopes L27 out, so Alexis may accept the follow-up route. |
-| F3 | important | The PR body (Why) says "all six latency datasets (p50, p95 and failed p95, for REST and gRPC) return `"series":0`" and links L42-51. The linked lines show **eight** latency datasets with `"series":0`, p99 included (L48-49). The claim doesn't match its linked source. The spec's Context row E1 has the same miscount. The conclusion holds and is stronger, but the body misstates the evidence a reader is told to trust. | `m71-dashboard.log` L44-51; PR body, Why; spec, Context | Change to "all eight latency datasets (p50, p95, p99 and failed p95, for REST and gRPC)" in the PR body (and spec). |
-| F4 | nice-to-have | `README.md:26` says the idle RPC's "latency quantiles have no points" without the backend scope that `README.md:24` gives ("on Managed Prometheus"; upstream returns NaN). On upstream Prometheus or Grafana (the README's stated portability goal, L4) the sentence is wrong. The PR body says "the README names the backend", which holds only for L24. | `README.md:4`, `:24`, `:26`; PR body, Why | Add "on Managed Prometheus" to L26, or "(NaN upstream; see above)". |
-| F5 | nice-to-have | `README.md:24`'s "Upstream Prometheus would return NaN for a quantile with no observations" is backed only by the m71 log citation that follows, which holds no upstream data. Its source is #150's promtool run. | `README.md:24`; #150 issuecomment-7644580737 | Cite the promtool run (issue comment link) next to the upstream sentence. |
-| F6 | nice-to-have | PR body L2 weak spots: (a) `make lint: 0 issues (no link: local run ...)` has a public record (#153 issuecomment-7653603605, last line), so the escape isn't needed; (b) the Rollout "Definition of done" and "Measurement plan" link #153, whose body has no measurement plan and no merge-commit-checks item, so the links don't show what they are cited for. | PR body, How Tested and Rollout; #153 body | Link the execute comment for lint; link the spec where it is published (or say `(no link: spec not yet committed)`). |
+| F6 | nice-to-have (carried, part b) | PR body Rollout: "the check is red on the base and green on the head for each attempt ... after the merge, the merge-commit checks are green" is cited to #153 Status. Status names only the `b7f3352`→head run and "CI green", with no merge-commit checks. The claims themselves are true: How Tested links both red and green runs | #153 body, Status; PR body, Rollout | Optional: link the two execute comments for "each attempt", and mark merge-commit checks `(no link: post-merge)` |
+| F7 | nice-to-have | L27's lead sentences say a little more than their sources. (a) "Short holes inside a series are drawn across" and "Long stretches ... show as empty space" frame hole length as what decides between the two behaviours. No read shows that. The window 5 stretches are also holes inside a series: ListChats p95 has points 05:39-05:52 and 06:01-06:07, with nothing between them (`m71-dashboard.log` L73). The two reads also differ in series kind (synthetic vs real) and dashboard (probe vs copy of the deployed one). The PR body's Trade-offs says this ("no read isolates which matters"), but the README does not, so a reader may take "short is drawn across, long is empty" as the rule. (b) "Long stretches **with no points**" introduces an example whose ratio tiles do have points, NaN-valued (L66-69, `points=45`). The same sentence then says NaN draws like a missing series, so no reader is misled about what is drawn. Instances: `README.md:27` (both lead clauses); the PR body's What ("Short holes inside a series are drawn across ... Long idle stretches show as empty space") and the spec's attempt 2 paragraph carry the same framing. The README's actionable conclusion ("an unbroken line does not prove every minute has a point, and empty space can mean NaN or no points") is correct either way | `README.md:27`; #71 issuecomment-7643439397; #71 issuecomment-7653495925; `m71-dashboard.log` L66-69, L73; PR body, Trade-offs | Optional: add one clause to L27, e.g. "What separates the two (hole length, a synthetic or real series, or something else) has not been isolated", and change "Long stretches with no points" to "Long idle stretches (no points, or NaN)" |
+| F8 | nice-to-have | The range-read citations run to line 81, which is blank. The range read is L55-80. Instances: `README.md:24` ("lines 44-51 and 70-81"); PR body Why ("L55-81" link); spec Context E2 and Measurement 1 ("L55-81"). `README.md:27` already cites "lines 55-80", so the README is inconsistent with itself | `m71-dashboard.log` L80-82 (L81 empty, L82 starts the "not read" section) | Optional: cite 70-80 and 55-80 |
+| F9 | nice-to-have | PR body How Tested (and its source, #153 issuecomment-7654161655) says the check "gains five checks". The script in that comment adds seven checks after `# Attempt 2`: only-where lead, heading, quantiles-no-points, drawn-across, gap-probe link, empty space, console-read link. Five of them failed on `b7f3352`, which matches "five faults". The count of checks is wrong, and the count of faults is right | #153 issuecomment-7654161655, script and red output | Optional: "gains seven checks; five fail on `b7f3352`" |
 
-No safety finding. The threat class is `mistakes` (documentation). F1 and F2 can make a reader misdiagnose a chart, but the diff ships no check, parser or guard whose guarantee could be bypassed, nothing reads input, and nothing accepts input it should refuse. The work-item check `readme-quantile.check.sh` (not in the diff, not in CI) is a one-shot red/green text test. Its narrow phrase matching is listed under "Raise the bar".
+Every instance of each kind, in one pass: for F7 and F8, the headings and lead sentences of all four touched bullets (L24-27), the section lead (L22), the untouched bullets (L28-30), the PR body and the spec were all checked. The instances are those listed. A repo-wide grep found no other living document with the old NaN-quantile or drawn-across claims.
+
+No critical or important findings.
+
+**Safety:** no safety finding. The threat class is `mistakes` (documentation). The diff changes README prose only. It ships no check, parser, guard or query, so no item's guarantee can be bypassed. Nothing in the diff reads input, so input cannot be read wrongly or accepted when it should be refused. The work item's `readme-quantile.check.sh` is not in the diff or CI. It refuses missing or empty input with exit 2 (issuecomment-7654161655). Its looseness is noted below.
 
 ## Raise the bar (not blocking)
 
-- `readme-quantile.check.sh` matches only the two old phrasings (`histogram_quantile` returns NaN, `latency quantiles are NaN`) and any mention of "quantile" in the no-points bullet. A paraphrase such as "latency quantiles return NaN", or a no-points bullet that names a quantile only to say it is NaN, would pass. If it is kept as a regression guard, match `quantile[^.]*NaN` outside the upstream sentence, and assert "no points" next to "quantiles" in the idle-RPC bullet.
-- Add a p50/p99 row to the range read (log L70-80 covers only p95 and failed p95), so the README's "every latency quantile" rests on more than one instant read.
-- Record why Managed Prometheus drops a NaN quantile but keeps a NaN ratio (PR body Trade-offs leaves it unknown): one query of `histogram_quantile` over an all-zero `rate` against the Managed Prometheus API would settle whether the backend drops NaN from `histogram_quantile` specifically.
-- Make the "every instance" pass cover headings and lead sentences of the touched bullets, not only the sentences that carried the old claim (F1 is that miss).
+- `readme-quantile.check.sh`'s "drawn across" check also accepts the old wording (`draws the line straight across`), so it passed on `b7f3352`. The check catches the old L27 only through the "empty space" and link checks. If it is kept as a guard, drop the alternative.
+- L24's lead generalises "where a latency quantile has no observations" from the idle-RPC evidence. It also covers a busy RPC whose failures stopped (failed-latency tile), which no read observed on Managed Prometheus. One range read over such an RPC would confirm it.
+- Isolate the console behaviour: one scratch series with 5-minute and 15-minute holes on the same line chart would show whether length decides it (F7).
+- Carry over from attempt 1: a p50/p99 range row in the evidence, so "every latency quantile" rests on more than one instant read; and why Managed Prometheus drops a NaN quantile but keeps a NaN ratio.
 
 ## Gate
 
 - [ ] `review.md` committed on the PR head
-- [ ] No open critical or important findings (F1, F2, F3 open)
-- [ ] Every document in the definition of done updated and matching the code (README L24/L26 inconsistent with themselves; L27 contradicts the console read)
+- [x] No open critical or important findings
+- [x] Every document in the definition of done updated and matching the code (README L24-27 match `m71-dashboard.log` and the two console reads; nice-to-have wording F7, F8)
 - [ ] Head still green after this commit: <check run link>
 
-**Verdict: FAIL** (three important findings: F1, F2, F3).
+**Verdict:** PASS (no critical or important findings; nice-to-have F6 (part b), F7, F8, F9; no safety finding).
 
 ## Changelog
 
 | Date | Change |
 |---|---|
-| 2026-12-12 | Review attempt 1 of PR #154 against #153. |
+| 2026-12-12 | Review attempt 2 of PR #154 against #153. |
