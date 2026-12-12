@@ -19,6 +19,15 @@ names and label keys. Select a metric with `{__name__="http.server.request.durat
 quote label keys (`by ("rpc.method")`, `{"http.response.status_code"=~"5.."}`),
 and never use a regex on `__name__` (refused).
 
+Reading the charts (#71):
+
+- **Gaps.** Every dataset sets `minAlignmentPeriod: 60s` (the export interval), the PromQL step. The ratios are `errors / all`, with no zero-fill: an RPC with no errors in the window draws no line rather than a 0, and an idle stretch draws no points.
+- **Legend names** say the protocol: `REST <rpc.method>` and `gRPC <rpc.method>` (`legendTemplate`, written `$${rpc.method}` in the template because `templatefile` would otherwise interpolate it).
+- **Unrouted requests** (an unknown path or method, no `rpc.method`) are labelled `(unrouted)` in the same tiles: each per-RPC query is wrapped in `label_replace(<query>, "rpc.method", "(unrouted)", "rpc.method", "")`.
+- **No position 0.** No tile writes `xPos` or `yPos` as 0: the API drops it, so every later plan showed a change.
+
+`scripts/dashboard-check.sh` refuses a template that breaks any of these.
+
 ## Usage
 
 ```hcl
