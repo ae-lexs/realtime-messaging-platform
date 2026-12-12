@@ -6,7 +6,10 @@
 # behind an anchor, an absolute path, a .. segment, another scheme, a space, an
 # angle bracket, a link title, an empty target, an anchor alone, an HTML link,
 # a reference-style link at the margin, in a blockquote or indented past three
-# spaces, a target that starts on the next line), the same link repeated, and
+# spaces, a target that starts on the next line, a Claude Code @ import at a
+# line start (the 46-byte @CONTRIBUTING.md case) or mid-line, an HTML <a> or
+# <img> whose href or src and = sit on other lines (#157)), the same link
+# repeated, and
 # every way the input can be missing, unreadable, empty, hold a NUL byte or
 # hold nothing to check, and a grep read error (exit 2, K1). The unreadable,
 # NUL and grep cases write into a temp folder from scripts/lib/tmp.sh.
@@ -55,6 +58,14 @@ expect "a reference definition indented past 3 spaces is refused" "${FIX}/indent
 expect "a target starting on the next line is refused" "${FIX}/multiline-target" 1 'CLAUDE.md:3: a link target that does not close on its line'
 expect "an <angle> target starting on the next line is refused" "${FIX}/multiline-target" 1 'CLAUDE.md:6: a link target that does not close on its line'
 expect "an HTML link is refused" "${FIX}/html" 1 'CLAUDE.md:3: an HTML link'
+expect "a 46-byte CLAUDE.md importing @CONTRIBUTING.md is refused" "${FIX}/import-big" 1 'CLAUDE.md:5: a Claude Code @ import'
+expect "an @ import of a missing file mid-line is refused" "${FIX}/import-missing" 1 'CLAUDE.md:5: a Claude Code @ import'
+expect "an inline <a split across lines is refused where it starts" "${FIX}/html-split" 1 'CLAUDE.md:3: an HTML link'
+expect "an inline <a split across lines is refused at its bare href" "${FIX}/html-split" 1 'CLAUDE.md:4: an HTML link'
+expect "an HTML block <a split across lines is refused where it starts" "${FIX}/html-block" 1 'CLAUDE.md:5: an HTML link'
+expect "an HTML block <a split across lines is refused at its bare href" "${FIX}/html-block" 1 'CLAUDE.md:6: an HTML link'
+expect "an <img split across lines is refused where it starts" "${FIX}/img-split" 1 'CLAUDE.md:3: an HTML link'
+expect "an <img split across lines is refused at its bare src" "${FIX}/img-split" 1 'CLAUDE.md:4: an HTML link'
 expect "the same repo link three times passes, each counted" "${FIX}/duplicate" 0 '3 repo link\(s\), 0 http\(s\) link\(s\) not fetched, 0 refused'
 expect "the same missing target twice is refused on each line" "${FIX}/duplicate-missing" 1 '1 repo link\(s\), 0 http\(s\) link\(s\) not fetched, 2 refused'
 expect "the same missing target twice names its first line" "${FIX}/duplicate-missing" 1 'CLAUDE.md:3: gone.md: gone.md does not exist'
@@ -80,8 +91,8 @@ printf '# CLAUDE.md\n\nSee [a](a.md)\000.\n' >"${T}/nul/CLAUDE.md" || { echo "FA
 echo a >"${T}/nul/a.md" || { echo "FAIL writing nul/a.md" >&2; exit 1; }
 expect "a NUL byte fails closed" "${T}/nul" 2 'FAILED CLOSED\. .*CLAUDE\.md holds a NUL byte'
 
-# A grep read error (exit 2) fails closed at each of the check's four greps
-# (reference definitions, open targets, HTML links, inline links): a stub grep
+# A grep read error (exit 2) fails closed at each of the check's five greps
+# (reference definitions, open targets, HTML links, @ imports, inline links): a stub grep
 # on PATH fails on call N and runs the real grep otherwise; the check itself is
 # untouched (K3).
 real_grep="$(command -v grep)" || { echo "FAIL no grep" >&2; exit 1; }
@@ -94,7 +105,7 @@ echo "\${n}" >"\${GREP_CALLS}" || exit 3
 exec "${real_grep}" "\$@"
 EOF
 chmod +x "${T}/bin/grep" || { echo "FAIL chmod the grep stub" >&2; exit 1; }
-for at in 1 2 3 4; do
+for at in 1 2 3 4 5; do
   echo 0 >"${T}/calls" || { echo "FAIL resetting the call count" >&2; exit 1; }
   rc=0; out="$(GREP_CALLS="${T}/calls" GREP_FAIL_AT="${at}" PATH="${T}/bin:${PATH}" "${CHECK}" "${FIX}/pass" 2>&1)" || rc=$?
   if [[ ${rc} -eq 2 ]] && grep -q "FAILED CLOSED\. can't read" <<<"${out}"; then
