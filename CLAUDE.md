@@ -5,8 +5,9 @@ A distributed-systems lab: a realtime messaging platform in Go on GCP ([README](
 ## When you change...
 - Go: [GO.md](docs/standards/GO.md)
 - Terraform: [TERRAFORM.md](docs/standards/TERRAFORM.md)
-- Scope or a milestone: [EXECUTION_PLAN.md](docs/EXECUTION_PLAN.md); its ADR matrix names the [ADRs](docs/adr/)
+- Scope or a milestone: [EXECUTION_PLAN.md](docs/EXECUTION_PLAN.md)
 - Config, errors, clock: [PR0-DECISIONS.md](docs/tbd/PR0-DECISIONS.md)
+- Anything: the [ADRs](docs/adr/) it touches, via the plan's traceability matrix
 
 ## Rules
 - No local Go: `make lint`, `make test`, `make ci-local` run in Docker; ad hoc: `docker compose -f docker-compose.yaml -f docker-compose.dev.yaml run --rm toolbox <cmd>`.
