@@ -8,8 +8,8 @@
 # a reference-style link at the margin, in a blockquote or indented past three
 # spaces, a target that starts on the next line), the same link twice, and
 # every way the input can be missing, unreadable, empty, hold a NUL byte or
-# hold nothing to check (exit 2, K1). The unreadable and NUL cases write into
-# a temp folder from scripts/lib/tmp.sh.
+# hold nothing to check, and a grep read error (exit 2, K1). The unreadable,
+# NUL and grep cases write into a temp folder from scripts/lib/tmp.sh.
 set -uo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
@@ -79,6 +79,30 @@ mkdir "${T}/nul" || { echo "FAIL mkdir nul" >&2; exit 1; }
 printf '# CLAUDE.md\n\nSee [a](a.md)\000.\n' >"${T}/nul/CLAUDE.md" || { echo "FAIL writing the NUL fixture" >&2; exit 1; }
 echo a >"${T}/nul/a.md" || { echo "FAIL writing nul/a.md" >&2; exit 1; }
 expect "a NUL byte fails closed" "${T}/nul" 2 'FAILED CLOSED\. .*CLAUDE\.md holds a NUL byte'
+
+# A grep read error (exit 2) fails closed at each of the check's four greps
+# (reference definitions, open targets, HTML links, inline links): a stub grep
+# on PATH fails on call N and runs the real grep otherwise; the check itself is
+# untouched (K3).
+real_grep="$(command -v grep)" || { echo "FAIL no grep" >&2; exit 1; }
+mkdir "${T}/bin" || { echo "FAIL mkdir bin" >&2; exit 1; }
+cat >"${T}/bin/grep" <<EOF || { echo "FAIL writing the grep stub" >&2; exit 1; }
+#!/bin/sh
+n=\$(( \$(cat "\${GREP_CALLS}") + 1 )) || exit 3
+echo "\${n}" >"\${GREP_CALLS}" || exit 3
+[ "\${n}" -eq "\${GREP_FAIL_AT}" ] && exit 2
+exec "${real_grep}" "\$@"
+EOF
+chmod +x "${T}/bin/grep" || { echo "FAIL chmod the grep stub" >&2; exit 1; }
+for at in 1 2 3 4; do
+  echo 0 >"${T}/calls" || { echo "FAIL resetting the call count" >&2; exit 1; }
+  rc=0; out="$(GREP_CALLS="${T}/calls" GREP_FAIL_AT="${at}" PATH="${T}/bin:${PATH}" "${CHECK}" "${FIX}/pass" 2>&1)" || rc=$?
+  if [[ ${rc} -eq 2 ]] && grep -q "FAILED CLOSED\. can't read" <<<"${out}"; then
+    pass=$((pass + 1))
+  else
+    fail=$((fail + 1)); echo "FAIL a grep read error at grep call ${at}: exit ${rc} (want 2), output: ${out}" >&2
+  fi
+done
 
 # Usage: a second argument.
 rc=0; "${CHECK}" a b >/dev/null 2>&1 || rc=$?
