@@ -1,0 +1,41 @@
+{
+ "displayName": "fixture",
+ "mosaicLayout": {
+  "columns": 48,
+  "tiles": [
+   {
+    "width": 24,
+    "height": 16,
+    "widget": {
+     "title": "traffic",
+     "xyChart": {
+      "dataSets": [
+       {
+        "plotType": "LINE",
+        "minAlignmentPeriod": "60s",
+        "legendTemplate": "REST ${metric.labels.rpc_method}",
+        "timeSeriesQuery": {
+         "prometheusQuery": "label_replace(label_replace(sum by (\"rpc.method\") (rate({__name__=\"http.server.request.duration_count\", job=\"chatmgmt\"}[5m])), \"rpc.method\", \"(unrouted)\", \"rpc.method\", \"\"), \"rpc_method\", \"$1\", \"rpc.method\", \"(.*)\")"
+        }
+       },
+       {
+        "plotType": "LINE",
+        "minAlignmentPeriod": "60s",
+        "legendTemplate": "gRPC ${metric.labels.rpc_method}",
+        "timeSeriesQuery": {
+         "prometheusQuery": "label_replace(label_replace(sum by (\"rpc.method\") (rate({__name__=\"rpc.server.call.duration_count\", job=\"chatmgmt\"}[5m])), \"rpc.method\", \"(unrouted)\", \"rpc.method\", \"\"), \"rpc_method\", \"$1\", \"rpc.method\", \"(.*)\")"
+        }
+       },
+       {
+        "plotType": "LINE",
+        "timeSeriesQuery": {
+         "prometheusQuery": "sum by (container_name) (rate(kubernetes_io:container_cpu_core_usage_time{namespace_name=\"messaging\"}[5m]))"
+        }
+       }
+      ]
+     }
+    }
+   }
+  ]
+ }
+}
