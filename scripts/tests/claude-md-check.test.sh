@@ -4,10 +4,12 @@
 # anchor on a link, a folder link, an http(s) link not fetched), the size limit
 # at and one byte past it, each link that is refused (a missing target, one
 # behind an anchor, an absolute path, a .. segment, another scheme, a space, an
-# empty target, an anchor alone, a reference-style link), and every way the
-# input can be missing, unreadable, empty or hold nothing to check (exit 2,
-# K1). The unreadable case copies a fixture into a temp folder from
-# scripts/lib/tmp.sh.
+# angle bracket, a link title, an empty target, an anchor alone, an HTML link,
+# a reference-style link at the margin, in a blockquote or indented past three
+# spaces, a target that starts on the next line), the same link twice, and
+# every way the input can be missing, unreadable, empty, hold a NUL byte or
+# hold nothing to check (exit 2, K1). The unreadable and NUL cases write into
+# a temp folder from scripts/lib/tmp.sh.
 set -uo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
@@ -42,10 +44,21 @@ expect "a missing target behind an anchor is refused" "${FIX}/missing-anchor" 1 
 expect "an absolute path is refused" "${FIX}/absolute" 1 'CLAUDE.md:3: /etc/hosts: an absolute path'
 expect "a .. segment is refused, even to a file that exists" "${FIX}/escape" 1 'CLAUDE.md:3: ../pass/a.md: a \.\. segment leaves the repo root'
 expect "another scheme is refused" "${FIX}/scheme" 1 'CLAUDE.md:3: file:///etc/hosts: not a repo path \(a scheme'
-expect "a space or angle bracket is refused" "${FIX}/spaced" 1 'CLAUDE.md:3: <a b.md>: not a repo path'
+expect "a space is refused" "${FIX}/spaced" 1 'CLAUDE.md:3: a b.md: not a repo path \(space or angle bracket\)'
+expect "an angle-bracket target is refused" "${FIX}/angle" 1 'CLAUDE.md:3: <a.md>: not a repo path \(space or angle bracket\)'
+expect "a link title is refused (read as a space)" "${FIX}/title" 1 'CLAUDE.md:3: a.md "A title": not a repo path'
 expect "an empty target is refused" "${FIX}/empty-target" 1 'CLAUDE.md:3: an empty link target'
 expect "an anchor alone is refused" "${FIX}/anchor-only" 1 'CLAUDE.md:3: #rules: an anchor alone'
 expect "a reference-style link is refused" "${FIX}/reference" 1 'CLAUDE.md:5: a reference-style link'
+expect "a reference definition in a blockquote is refused" "${FIX}/blockquote-reference" 1 'CLAUDE.md:5: a reference-style link'
+expect "a reference definition indented past 3 spaces is refused" "${FIX}/indented-reference" 1 'CLAUDE.md:6: a reference-style link'
+expect "a target starting on the next line is refused" "${FIX}/multiline-target" 1 'CLAUDE.md:3: a link target that does not close on its line'
+expect "an <angle> target starting on the next line is refused" "${FIX}/multiline-target" 1 'CLAUDE.md:6: a link target that does not close on its line'
+expect "an HTML link is refused" "${FIX}/html" 1 'CLAUDE.md:3: an HTML link'
+expect "the same repo link twice passes, each counted" "${FIX}/duplicate" 0 '3 repo link\(s\), 0 http\(s\) link\(s\) not fetched, 0 refused'
+expect "the same missing target twice is refused on each line" "${FIX}/duplicate-missing" 1 '1 repo link\(s\), 0 http\(s\) link\(s\) not fetched, 2 refused'
+expect "the same missing target twice names its first line" "${FIX}/duplicate-missing" 1 'CLAUDE.md:3: gone.md: gone.md does not exist'
+expect "the same missing target twice names its second line" "${FIX}/duplicate-missing" 1 'CLAUDE.md:5: gone.md: gone.md does not exist'
 expect "no CLAUDE.md fails closed" "${FIX}/no-claude-md" 2 'FAILED CLOSED\. .*CLAUDE\.md: no such file'
 expect "an empty CLAUDE.md fails closed" "${FIX}/empty" 2 'FAILED CLOSED\. .*CLAUDE\.md is empty'
 expect "no link to a repo path fails closed" "${FIX}/no-links" 2 'FAILED CLOSED\. .*links to no repo path'
@@ -60,6 +73,12 @@ else
   chmod 000 "${T}/CLAUDE.md" || { echo "FAIL chmod 000" >&2; exit 1; }
   expect "an unreadable CLAUDE.md fails closed" "${T}" 2 "FAILED CLOSED\. can't read .*CLAUDE\.md"
 fi
+
+# A NUL byte: written here, not committed, so the fixture folder stays text.
+mkdir "${T}/nul" || { echo "FAIL mkdir nul" >&2; exit 1; }
+printf '# CLAUDE.md\n\nSee [a](a.md)\000.\n' >"${T}/nul/CLAUDE.md" || { echo "FAIL writing the NUL fixture" >&2; exit 1; }
+echo a >"${T}/nul/a.md" || { echo "FAIL writing nul/a.md" >&2; exit 1; }
+expect "a NUL byte fails closed" "${T}/nul" 2 'FAILED CLOSED\. .*CLAUDE\.md holds a NUL byte'
 
 # Usage: a second argument.
 rc=0; "${CHECK}" a b >/dev/null 2>&1 || rc=$?
