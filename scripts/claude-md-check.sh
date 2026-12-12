@@ -19,9 +19,15 @@
 #     (a blockquote, an indent, a list marker, a label begun on a line above);
 #   - a link target that doesn't close on its line: a `](` with no `)` after
 #     it on that line;
-#   - an HTML link: `<a ` or an `href=` / `src=` attribute.
-# Not read, so not refused: a file name in backticks or plain text. Links in
-# code spans and fences are read like any other.
+#   - an HTML link, on any line that holds `<a` or `<img` (whatever follows),
+#     `href` or `src` then `=`, or a whole-word `href` or `src` at the end of
+#     the line, so a tag or attribute split across lines is refused where it
+#     starts (#157);
+#   - a Claude Code import: any `@` followed by a non-space character, which
+#     Claude Code would load into the session (#157). An email address is
+#     refused too.
+# Not read, so not refused: a file name in backticks or plain text. Links and
+# imports in code spans and fences are read like any other.
 #
 # Exit 0: pass. Exit 1: over the limit, or a link refused. Exit 2 (fails
 # closed): usage, ROOT not a folder, CLAUDE.md missing, unreadable, empty or
@@ -82,12 +88,20 @@ while IFS= read -r line; do
   refuse "${line%%:*}" "a link target that does not close on its line (${line#*:}): write [text](path) on one line"
 done <<<"${open_links}"
 
-# HTML links.
-html="$(grep_lines '<a[[:space:]>]|(href|src)[[:space:]]*=' -i)" || exit $?
+# HTML links: `<a` or `<img` whatever follows, `href`/`src` then `=`, or a
+# bare `href`/`src` ending its line (an attribute split across lines).
+html="$(grep_lines '<a|<img|(href|src)[[:space:]]*=|(^|[^[:alnum:]_-])(href|src)[[:space:]]*$' -i)" || exit $?
 while IFS= read -r line; do
   [[ -n "${line}" ]] || continue
   refuse "${line%%:*}" "an HTML link (${line#*:}): write it inline, [text](path)"
 done <<<"${html}"
+
+# Claude Code imports: an `@` followed by a non-space character.
+imports="$(grep_lines '@[^[:space:]]')" || exit $?
+while IFS= read -r line; do
+  [[ -n "${line}" ]] || continue
+  refuse "${line%%:*}" "a Claude Code @ import (${line#*:}): it loads the file into every session; link it inline, [text](path)"
+done <<<"${imports}"
 
 # Inline links: ](target), one per match, with its line number.
 links="$(grep_lines '\]\([^)]*\)' -o)" || exit $?
