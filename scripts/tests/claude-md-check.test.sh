@@ -6,7 +6,7 @@
 # behind an anchor, an absolute path, a .. segment, another scheme, a space, an
 # angle bracket, a link title, an empty target, an anchor alone, an HTML link,
 # a reference-style link at the margin, in a blockquote or indented past three
-# spaces, a target that starts on the next line), the same link twice, and
+# spaces, a target that starts on the next line), the same link repeated, and
 # every way the input can be missing, unreadable, empty, hold a NUL byte or
 # hold nothing to check, and a grep read error (exit 2, K1). The unreadable,
 # NUL and grep cases write into a temp folder from scripts/lib/tmp.sh.
@@ -55,7 +55,7 @@ expect "a reference definition indented past 3 spaces is refused" "${FIX}/indent
 expect "a target starting on the next line is refused" "${FIX}/multiline-target" 1 'CLAUDE.md:3: a link target that does not close on its line'
 expect "an <angle> target starting on the next line is refused" "${FIX}/multiline-target" 1 'CLAUDE.md:6: a link target that does not close on its line'
 expect "an HTML link is refused" "${FIX}/html" 1 'CLAUDE.md:3: an HTML link'
-expect "the same repo link twice passes, each counted" "${FIX}/duplicate" 0 '3 repo link\(s\), 0 http\(s\) link\(s\) not fetched, 0 refused'
+expect "the same repo link three times passes, each counted" "${FIX}/duplicate" 0 '3 repo link\(s\), 0 http\(s\) link\(s\) not fetched, 0 refused'
 expect "the same missing target twice is refused on each line" "${FIX}/duplicate-missing" 1 '1 repo link\(s\), 0 http\(s\) link\(s\) not fetched, 2 refused'
 expect "the same missing target twice names its first line" "${FIX}/duplicate-missing" 1 'CLAUDE.md:3: gone.md: gone.md does not exist'
 expect "the same missing target twice names its second line" "${FIX}/duplicate-missing" 1 'CLAUDE.md:5: gone.md: gone.md does not exist'
