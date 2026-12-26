@@ -1,0 +1,150 @@
+#!/usr/bin/env bash
+# Tests for scripts/env-inventory.sh and for the namespace step of
+# scripts/teardown.sh (#159). Offline: stand-ins for terraform, gcloud, kubectl
+# and docker on PATH. The inventory runs with IN_TOOLBOX=1, as it does inside
+# the container; jq is the real one.
+# Usage: scripts/tests/env-inventory.test.sh (run by the repo's make target for script tests)
+set -uo pipefail
+
+HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)"
+# shellcheck source=scripts/lib/tmp.sh  # followed with -x (make lint)
+. "${BASH_SOURCE%/*}/../lib/tmp.sh" || exit 2
+tmp_dir T
+trap 'rm -rf "${T}"' EXIT
+command -v jq >/dev/null || { echo "FAIL: jq is needed" >&2; exit 1; }
+mkdir -p "${T}/bin" "${T}/d" || exit 2
+stub() { cat >"${T}/bin/$1" && chmod +x "${T}/bin/$1"; }
+
+# Each stand-in answers from files in ${D}: NAME.out, and NAME.fail (its text on
+# stderr, exit 1). A call it doesn't know fails, so a new one can't pass unseen.
+stub answer <<'STUB'
+#!/usr/bin/env bash
+if [[ -f "${D}/$1.fail" ]]; then cat "${D}/$1.fail" >&2; exit 1; fi
+[[ -f "${D}/$1.out" ]] || { echo "stub: no answer for $1" >&2; exit 1; }
+cat "${D}/$1.out"
+STUB
+stub terraform <<'STUB'
+#!/usr/bin/env bash
+case "$*" in
+  *" init "*) exec answer tf-init ;;
+  *" plan "*) exec answer tf-plan ;;
+  *" show -json") exec answer tf-state ;;
+  *" show -json "*) exec answer tf-planned ;;
+esac
+echo "stub terraform: $*" >&2; exit 97
+STUB
+stub gcloud <<'STUB'
+#!/usr/bin/env bash
+case "$*" in
+  "projects describe"*) exec answer number ;;
+  "container clusters get-credentials"*) exec answer credentials ;;
+  *schema-registries*list*) exec answer registries ;;
+  *" list "*) a="$*"; k="${a%% list *}"; exec answer "list-${k// /-}" ;;
+esac
+echo "stub gcloud: $*" >&2; exit 97
+STUB
+stub kubectl <<'STUB'
+#!/usr/bin/env bash
+case "$1" in kustomize) exec answer kustomize ;; get) echo "${KUBECONFIG:-none}" >"${D}/kubeconfig"; exec answer objects ;; esac
+echo "stub kubectl: $*" >&2; exit 97
+STUB
+
+export D="${T}/d"
+KINDS="container-clusters managed-kafka-clusters redis-instances compute-instances compute-disks compute-addresses compute-forwarding-rules compute-routers artifacts-repositories firestore-databases secrets"
+fresh() { # an empty environment
+  local k
+  rm -f "${T}"/d/*
+  : >"${D}/tf-init.out"; : >"${D}/tf-plan.out"; : >"${D}/credentials.out"; : >"${D}/registries.out"
+  echo 123456789012 >"${D}/number.out"; echo '{"format_version":"1.0"}' >"${D}/tf-state.out"
+  for k in ${KINDS}; do : >"${D}/list-${k}.out"; done
+}
+state() { # one deployed environment: a cluster, a module resource holding the ids, a data source
+  cat >"${D}/tf-state.out" <<'J'
+{"values":{"root_module":{"resources":[{"address":"data.google_project.this","mode":"data","type":"google_project","values":{"project":"other"}}],
+ "child_modules":[{"resources":[{"address":"module.gke.google_container_cluster.main","mode":"managed","type":"google_container_cluster","values":{"name":"dev-gke","project":"my-proj"}}],
+  "child_modules":[{"resources":[{"address":"module.a.module.b.google_x.y[\"sa@my-proj.iam\"]","mode":"managed","type":"google_x","values":{"project":"projects/123456789012"}}]}]}]}}}
+J
+  cat >"${D}/objects.out" <<'J'
+{"items":[{"kind":"Namespace","metadata":{"name":"messaging"}},{"kind":"Namespace","metadata":{"name":"kube-system"}},{"kind":"Namespace","metadata":{"name":"default"}},
+ {"kind":"Deployment","metadata":{"name":"gateway","namespace":"messaging"}},{"kind":"Pod","metadata":{"name":"gateway-1","namespace":"messaging","ownerReferences":[{"kind":"ReplicaSet"}]}},
+ {"kind":"Service","metadata":{"name":"kubernetes","namespace":"default"}},{"kind":"ConfigMap","metadata":{"name":"kube-root-ca.crt","namespace":"messaging"}},
+ {"kind":"Deployment","metadata":{"name":"dns","namespace":"kube-system"}},{"kind":"Pod","metadata":{"name":"probe","namespace":"default"}}]}
+J
+  echo "projects/my-proj/locations/r/schemaRegistries/messaging_dev" >"${D}/registries.out"
+}
+inv() { out="$(cd "${HERE}/.." && PATH="${T}/bin:${PATH}" IN_TOOLBOX=1 PROJECT_ID=my-proj BILLING_ACCOUNT_ID=b bash "${HERE}/env-inventory.sh" "$@" 2>"${T}/err")"; rc=$?; }
+
+pass=0; fail=0
+is() { # name got want
+  if [[ "$2" == "$3" ]]; then pass=$((pass + 1)); echo "PASS $1"; else fail=$((fail + 1)); printf 'FAIL %s\n  got  [%s]\n  want [%s]\n  err  [%s]\n' "$1" "$2" "$3" "$(tail -2 "${T}/err" 2>/dev/null)"; fi
+}
+t=$'\t'
+
+fresh; inv live
+is "live, nothing deployed: the project and no resource" "${rc}|${out}" "0|project${t}PROJECT_ID"
+state; inv live
+is "live: state, cluster and registry; no system object, no owned pod, no data source; ids replaced" "${rc}|${out}" "0|project${t}PROJECT_ID
+resource${t}gcp/schema-registry/messaging_dev
+resource${t}k8s/-/Namespace/messaging
+resource${t}k8s/default/Pod/probe
+resource${t}k8s/messaging/Deployment/gateway
+resource${t}tf/module.a.module.b.google_x.y[\"sa@PROJECT_ID.iam\"]
+resource${t}tf/module.gke.google_container_cluster.main"
+case "$(cat "${D}/kubeconfig")" in */kube-dev-gke) k=own ;; *) k="$(cat "${D}/kubeconfig")" ;; esac
+is "live: kubectl runs on a config of its own, for the state's cluster" "${k}" own
+sed 's/"project":"my-proj"/"project":"prod-proj"/' "${D}/tf-state.out" >"${D}/x" && mv "${D}/x" "${D}/tf-state.out"; inv live
+is "live: a resource of another project is named as such" "$(grep -c "^project${t}other:prod-proj$" <<<"${out}")" 1
+for f in tf-init tf-state credentials objects registries number; do
+  fresh; state; echo "Error: boom ${f}" >"${D}/${f}.fail"; inv live
+  is "live: ${f} can't be read: exit 1, nothing printed, the reason" "${rc}|${out}|$(grep -c '^env-inventory: ' "${T}/err")" "1||1"
+done
+
+fresh; inv remaining
+is "remaining: nothing left: no output, exit 0" "${rc}|${out}" "0|"
+echo "projects/my-proj/disks/pvc-1" >"${D}/list-compute-disks.out"; state; inv remaining
+is "remaining: a disk, the state and the registry are named" "${rc}|${out}" "0|resource${t}gcp/disk/pvc-1
+resource${t}gcp/schema-registry/messaging_dev
+resource${t}tf/module.a.module.b.google_x.y[\"sa@PROJECT_ID.iam\"]
+resource${t}tf/module.gke.google_container_cluster.main"
+for k in ${KINDS}; do
+  fresh; echo "ERROR: denied" >"${D}/list-${k}.fail"; inv remaining
+  is "remaining: ${k} can't be listed: exit 1, never empty" "${rc}|${out}" "1|"
+done
+fresh; echo "ERROR: (gcloud) SERVICE_DISABLED" >"${D}/list-redis-instances.fail"; inv remaining
+is "remaining: a service whose API is off holds nothing" "${rc}|${out}" "0|"
+
+fresh
+echo '{"resource_changes":[{"address":"module.a.google_x.y","mode":"managed","change":{"actions":["create"],"after":{"project":"my-proj"}}},{"address":"module.a.google_x.kept","mode":"managed","change":{"actions":["no-op"],"after":{}}},{"address":"data.google_project.this","mode":"data","change":{"actions":["read"],"after":{}}}]}' >"${D}/tf-planned.out"
+printf 'apiVersion: v1\nkind: Namespace\nmetadata:\n  name: messaging\n---\napiVersion: apps/v1\nkind: Deployment\nmetadata:\n  labels:\n    name: wrong\n  name: gateway\n  namespace: messaging\nspec:\n  template:\n    metadata:\n      name: wrong\n' >"${D}/kustomize.out"
+inv expected
+is "expected: what the plan creates, the manifests, the secret and the registry" "${rc}|${out}" "0|project${t}PROJECT_ID
+resource${t}gcp/schema-registry/messaging_dev
+resource${t}k8s/-/Namespace/messaging
+resource${t}k8s/messaging/Deployment/gateway
+resource${t}k8s/messaging/Secret/redis-auth
+resource${t}tf/module.a.google_x.y"
+echo "Error: no plan" >"${D}/tf-plan.fail"; inv expected
+is "expected: a plan that fails: exit 1, nothing printed" "${rc}|${out}" "1|"
+inv nope; is "an unknown command: usage" "${rc}" 2
+
+# ---- teardown.sh, with docker as the stand-in for the toolbox -----------------
+stub docker <<'STUB'
+#!/usr/bin/env bash
+a="$*"; a="${a#compose run --rm -T toolbox }"; printf '%s\n' "${a}" >>"${D}/calls"
+case "${a}" in
+  *" state list") cat "${D}/state-list" ;;
+  *"output -raw cluster_name") echo dev-gke ;;
+  kubectl*) [[ ! -e "${D}/kubectl-fails" ]] || exit 1 ;;
+esac
+STUB
+down() { : >"${D}/calls"; (cd "${HERE}/.." && PATH="${T}/bin:${PATH}" PROJECT_ID=my-proj BILLING_ACCOUNT_ID=b bash "${HERE}/teardown.sh") >"${T}/err" 2>&1; rc=$?; }
+has() { grep -c -- "$1" "${D}/calls"; }
+rm -f "${T}"/d/*; echo module.gke.google_container_cluster.main >"${D}/state-list"; down
+is "teardown: the namespace goes in the state's own cluster, by name" "${rc}|$(has '^kubectl --context gke_my-proj_us-central1_dev-gke delete namespace messaging')|$(has '^kubectl ')|$(has ' destroy ')" "0|1|1|1"
+echo module.networking.google_compute_network.main >"${D}/state-list"; down
+is "teardown: no cluster in the state: kubectl isn't called, the destroy runs" "${rc}|$(has '^kubectl ')|$(has ' destroy ')" "0|0|1"
+echo module.gke.google_container_cluster.main >"${D}/state-list"; : >"${D}/kubectl-fails"; down
+is "teardown: the namespace can't be deleted: it stops before the destroy" "$((rc != 0))|$(has ' destroy ')" "1|0"
+
+echo "env-inventory: ${pass} passed, ${fail} failed"
+[[ ${fail} -eq 0 ]]
