@@ -24,14 +24,23 @@ tb terraform -chdir="${ENV_DIR}" init -input=false -reconfigure \
 #    Waiting on the namespace lets the Ingress finalizer clean up the LB first;
 #    an orphaned LB would otherwise block VPC/subnet destruction.
 #    Only in this environment's own cluster (#159): the one in the Terraform
-#    state, by a context named for it, never whatever kubectl points at. With no
-#    cluster in the state (a deploy that died early, a second teardown) there is
-#    no namespace to delete. A failure stops the teardown, which can run again.
-CLUSTERS="$(tb terraform -chdir="${ENV_DIR}" state list | tr -d '\r')"
-if grep -q 'google_container_cluster\.' <<<"${CLUSTERS}"; then
-  CLUSTER="$(tb terraform -chdir="${ENV_DIR}" output -raw cluster_name | tr -d '[:space:]')"
-  : "${CLUSTER:?the state has a cluster and no cluster_name output}"
-  RUNNING="$(tb gcloud container clusters list --project "${PROJECT_ID}" --quiet --format='value(name)' | tr -d '\r')"
+#    state, by a context named for it, never whatever kubectl points at. The name
+#    comes from the resource, not from an output: a destroy that dies partway can
+#    remove the outputs and leave the cluster. With no cluster in the state (a
+#    deploy that died early, a second teardown) there is no namespace to delete.
+#    A failure stops the teardown, which can run again.
+STATE="$(tb terraform -chdir="${ENV_DIR}" show -json)"
+CLUSTER="$(tb jq -r 'def res: (.resources // [])[], ((.child_modules // [])[] | res);
+  [(.values.root_module // {}) | res | select(.mode == "managed" and .type == "google_container_cluster") | .values.name] | join(" ")' <<<"${STATE}" | tr -d '\r')"
+if [[ "${CLUSTER}" == *" "* ]]; then echo "teardown: more than one cluster in the state: ${CLUSTER}" >&2; exit 1; fi
+if [[ -n "${CLUSTER}" ]]; then
+  # gcloud exits 0 with a warning when a zone didn't answer: "not there" and
+  # "can't tell" must not look alike, so its stderr is read too.
+  RUNNING="$(tb gcloud container clusters list --project "${PROJECT_ID}" --quiet --format='value(name)' 2>&1)" || { printf '%s\n' "${RUNNING}" >&2; exit 1; }
+  RUNNING="$(tr -d '\r' <<<"${RUNNING}")"
+  if grep -qiE 'did not respond|may be incomplete|unreachable' <<<"${RUNNING}"; then
+    printf 'teardown: the list of clusters is incomplete, so nothing is destroyed:\n%s\n' "${RUNNING}" >&2; exit 1
+  fi
   if grep -qxF -- "${CLUSTER}" <<<"${RUNNING}"; then
     echo "==> deleting namespace messaging in ${CLUSTER} (releases the external load balancer)"
     tb gcloud container clusters get-credentials "${CLUSTER}" --region "${REGION}" --project "${PROJECT_ID}"

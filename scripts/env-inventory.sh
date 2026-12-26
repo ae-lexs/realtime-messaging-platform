@@ -10,21 +10,30 @@
 #              Terraform's plan, the manifests of k8s/overlays/dev, and what
 #              deploy.sh makes itself (the redis-auth secret, the schema registry)
 #   live       what `make teardown` would destroy now: every managed resource in
-#              the Terraform state, everything in the cluster outside the
-#              system's own namespaces, and the schema registry
-#   remaining  what is there that costs money, or that a teardown should have
-#              removed, read from each Google Cloud API and the state. No output
-#              and exit 0: nothing is left
+#              the Terraform state, what somebody put in the cluster, and the
+#              schema registry. Not named: GKE's own namespaces and custom
+#              resource definitions, an object whose owner is named (a pod of a
+#              deployment), and kinds that hold no work (events, leases,
+#              endpoints, cluster-wide roles)
+#   remaining  what a deploy makes that costs money and is still there, read
+#              from each Google Cloud API, and all that is in the state. No
+#              output and exit 0: nothing of the deploy is left. Kafka, Redis
+#              and the registry are read in REGION only. The state bucket stays
+#
+# One at a time in a checkout: each call runs `terraform init` there, and two at
+# once collide on its lock, which is exit 1.
 #
 # Output, sorted: "project<TAB>PROJECT_ID" for the project the resources belong
-# to (another project is printed as "project<TAB>other:<id>"), then one
+# to (another project is printed as "project<TAB>other:<id>"; a Terraform
+# resource that names no project counts as this one's), then one
 # "resource<TAB><id>" per resource: tf/<address>, k8s/<namespace>/<Kind>/<name>,
 # gcp/<kind>/<name>. PROJECT_ID and PROJECT_NUMBER stand for the project's own
 # id and number, so a list can be kept in a note. `remaining` prints no project line.
 #
 # A read that fails is exit 1 with the reason on stderr, never an empty list:
-# "nothing there" and "can't tell" must not look alike. One exception is a
-# service whose API is off in the project (SERVICE_DISABLED): it holds nothing.
+# "nothing there" and "can't tell" must not look alike. So is a list that gcloud
+# says may be incomplete (a zone that didn't answer). One exception is a
+# service whose API is off in this very project (SERVICE_DISABLED): it holds nothing.
 set -euo pipefail
 
 usage() { sed -n '/^# Usage/,/^# service whose/p' "$0" | sed 's/^# \{0,1\}//' >&2; exit 2; }
@@ -84,14 +93,29 @@ state_rows() { # the managed resources in the state
          [(.values.root_module // {}) | res | select(.mode == "managed")][] | [.address, (.values.project // "" | tostring)] | @tsv' \
     "${W}/state" >"${W}/rows" || die "can't read the Terraform state"
 }
+# The last error says an API is off, and in this project. A quota project or a
+# credential's home project can have it off while this one runs the service, so
+# every project the error names must be this one, and it must name one.
+off_here() {
+  local p named=""
+  grep -qE 'SERVICE_DISABLED|has not been used in project|it is disabled' "${W}/err" || return 1
+  grep -oE '(project |projects/|project=)[a-z0-9-]+' "${W}/err" >"${W}/named" || return 1
+  while IFS= read -r p; do
+    p="${p##*[ /=]}"
+    case "${p}" in "${PROJECT_ID}"|"${NUMBER}") named=1 ;; *) return 1 ;; esac
+  done <"${W}/named"
+  [[ -n "${named}" ]]
+}
+# gcloud exits 0 with a warning when a zone or region didn't answer.
+whole() { # what
+  if grep -qiE 'did not respond|may be incomplete|unreachable' "${W}/err"; then die "the list of $1 is incomplete: $(tr '\n' ' ' <"${W}/err" | cut -c1-400)"; fi
+}
 # The value of one list call, or nothing when its API is off.
 list() { # what command...
   local what="$1"; shift
-  if ! "$@" >"${W}/list" 2>"${W}/err"; then
-    if grep -qE 'SERVICE_DISABLED|has not been used in project|it is disabled' "${W}/err"; then : >"${W}/list"; else
-      die "can't list ${what}: $(why "${W}/err")"
-    fi
-  fi
+  if "$@" >"${W}/list" 2>"${W}/err"; then whole "${what}"
+  elif off_here; then : >"${W}/list"
+  else die "can't list ${what}: $(why "${W}/err")"; fi
 }
 each() { # kind: one resource per line of the last list
   local n
@@ -141,20 +165,22 @@ case "$1" in
     # leaves a cluster in the state that is not in the project: it holds nothing.
     gcloud container clusters list --project="${PROJECT_ID}" --quiet --format='value(name)' >"${W}/running" 2>"${W}/err" \
       || die "can't list GKE clusters: $(why "${W}/err")"
+    whole "GKE clusters"
     while IFS= read -r c; do
       grep -qxF -- "${c}" "${W}/running" || continue
       export KUBECONFIG="${W}/kube-${c}"   # never the operator's own context
       gcloud container clusters get-credentials "${c}" --region "${REGION}" --project "${PROJECT_ID}" >"${W}/err" 2>&1 \
         || die "can't reach cluster ${c}: $(why "${W}/err")"
-      kubectl get namespaces,deployments,statefulsets,daemonsets,jobs,cronjobs,pods,services,ingresses,configmaps,secrets,persistentvolumeclaims,serviceaccounts,backendconfigs \
+      kubectl get namespaces,deployments,statefulsets,daemonsets,replicasets,replicationcontrollers,jobs,cronjobs,pods,services,ingresses,configmaps,secrets,persistentvolumeclaims,persistentvolumes,serviceaccounts,horizontalpodautoscalers,poddisruptionbudgets,networkpolicies,roles,rolebindings,customresourcedefinitions,backendconfigs \
         -A -o json >"${W}/objs" 2>"${W}/err" || die "can't list what cluster ${c} holds: $(why "${W}/err")"
-      # Not listed: the system's namespaces, what Kubernetes puts in every
-      # namespace, and what another object owns (a pod of a deployment).
-      jq -r '.items[]
+      # Not listed: GKE's namespaces and definitions, what Kubernetes puts in
+      # every namespace, and what an object in this same list owns.
+      jq -r '([.items[].metadata.uid // empty]) as $uids | .items[]
         | (.metadata.namespace // "-") as $ns | .kind as $k | .metadata.name as $n
         | (if $k == "Namespace" then $n else $ns end) as $in
-        | select($in | test("^(kube-.*|gke-.*|gmp-.*)$") | not)
-        | select((.metadata.ownerReferences // []) == [])
+        | select($in | test("^(kube-system|kube-public|kube-node-lease|gke-managed-.*|gke-gmp-system|gmp-system|gmp-public)$") | not)
+        | select($k == "CustomResourceDefinition" and ($n | test("[.](gke[.]io|googleapis[.]com|cloud[.]google[.]com|k8s[.]io|x-k8s[.]io|cilium[.]io)$")) | not)
+        | select(any(.metadata.ownerReferences[]?.uid; . as $u | $uids | index($u) != null) | not)
         | select(($k == "Namespace" and $n == "default") or ($k == "Service" and $ns == "default" and $n == "kubernetes")
                  or ($k == "ConfigMap" and $n == "kube-root-ca.crt") or ($k == "ServiceAccount" and $n == "default") | not)
         | "\($ns)/\($k)/\($n)"' "${W}/objs" >"${W}/names" || die "can't read what cluster ${c} holds"
