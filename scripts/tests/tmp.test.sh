@@ -166,6 +166,7 @@ target "${S}/assignee-check.sh"      -- "${S}/assignee-check.sh" "${T}/in/assign
 target "${S}/auth-keys.sh"           -- env PROJECT_ID=tmp-test "${S}/auth-keys.sh"
 target "${S}/branch-name-check.sh"   -- "${S}/branch-name-check.sh" fix/1-a-branch
 git init -q "${T}/g"
+target "${S}/env-inventory.sh"      -- env IN_TOOLBOX=1 PROJECT_ID=tmp-test BILLING_ACCOUNT_ID=x "${S}/env-inventory.sh" live
 target "${S}/gitleaks-scan.sh"       -- env GIT_DIR="${T}/g/.git" GIT_WORK_TREE=. "${S}/gitleaks-scan.sh" staged
 target "${S}/govulncheck.sh"         -- "${S}/govulncheck.sh"
 target "${S}/openapi-check.sh"       -- "${S}/openapi-check.sh"

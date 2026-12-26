@@ -70,6 +70,7 @@ J
  {"kind":"Service","metadata":{"name":"kubernetes","namespace":"default"}},{"kind":"ConfigMap","metadata":{"name":"kube-root-ca.crt","namespace":"messaging"}},
  {"kind":"Deployment","metadata":{"name":"dns","namespace":"kube-system"}},{"kind":"Pod","metadata":{"name":"probe","namespace":"default"}}]}
 J
+  echo dev-gke >"${D}/list-container-clusters.out"
   echo "projects/my-proj/locations/r/schemaRegistries/messaging_dev" >"${D}/registries.out"
 }
 inv() { out="$(cd "${HERE}/.." && PATH="${T}/bin:${PATH}" IN_TOOLBOX=1 PROJECT_ID=my-proj BILLING_ACCOUNT_ID=b bash "${HERE}/env-inventory.sh" "$@" 2>"${T}/err")"; rc=$?; }
@@ -92,6 +93,11 @@ resource${t}tf/module.a.module.b.google_x.y[\"sa@PROJECT_ID.iam\"]
 resource${t}tf/module.gke.google_container_cluster.main"
 case "$(cat "${D}/kubeconfig")" in */kube-dev-gke) k=own ;; *) k="$(cat "${D}/kubeconfig")" ;; esac
 is "live: kubectl runs on a config of its own, for the state's cluster" "${k}" own
+fresh; state; : >"${D}/list-container-clusters.out"; echo gone >"${D}/credentials.fail"; inv live
+is "live: a cluster in the state and not in the project holds nothing" "${rc}|$(grep -c k8s/ <<<"${out}")" "0|0"
+fresh; state; echo "ERROR: denied" >"${D}/list-container-clusters.fail"; inv live
+is "live: clusters can't be listed: exit 1, nothing printed" "${rc}|${out}" "1|"
+fresh; state
 sed 's/"project":"my-proj"/"project":"prod-proj"/' "${D}/tf-state.out" >"${D}/x" && mv "${D}/x" "${D}/tf-state.out"; inv live
 is "live: a resource of another project is named as such" "$(grep -c "^project${t}other:prod-proj$" <<<"${out}")" 1
 for f in tf-init tf-state credentials objects registries number; do
@@ -103,6 +109,7 @@ fresh; inv remaining
 is "remaining: nothing left: no output, exit 0" "${rc}|${out}" "0|"
 echo "projects/my-proj/disks/pvc-1" >"${D}/list-compute-disks.out"; state; inv remaining
 is "remaining: a disk, the state and the registry are named" "${rc}|${out}" "0|resource${t}gcp/disk/pvc-1
+resource${t}gcp/gke-cluster/dev-gke
 resource${t}gcp/schema-registry/messaging_dev
 resource${t}tf/module.a.module.b.google_x.y[\"sa@PROJECT_ID.iam\"]
 resource${t}tf/module.gke.google_container_cluster.main"
@@ -134,17 +141,20 @@ a="$*"; a="${a#compose run --rm -T toolbox }"; printf '%s\n' "${a}" >>"${D}/call
 case "${a}" in
   *" state list") cat "${D}/state-list" ;;
   *"output -raw cluster_name") echo dev-gke ;;
+  "gcloud container clusters list "*) cat "${D}/running" ;;
   kubectl*) [[ ! -e "${D}/kubectl-fails" ]] || exit 1 ;;
 esac
 STUB
 down() { : >"${D}/calls"; (cd "${HERE}/.." && PATH="${T}/bin:${PATH}" PROJECT_ID=my-proj BILLING_ACCOUNT_ID=b bash "${HERE}/teardown.sh") >"${T}/err" 2>&1; rc=$?; }
 has() { grep -c -- "$1" "${D}/calls"; }
-rm -f "${T}"/d/*; echo module.gke.google_container_cluster.main >"${D}/state-list"; down
+rm -f "${T}"/d/*; echo module.gke.google_container_cluster.main >"${D}/state-list"; echo dev-gke >"${D}/running"; down
 is "teardown: the namespace goes in the state's own cluster, by name" "${rc}|$(has '^kubectl --context gke_my-proj_us-central1_dev-gke delete namespace messaging')|$(has '^kubectl ')|$(has ' destroy ')" "0|1|1|1"
 echo module.networking.google_compute_network.main >"${D}/state-list"; down
 is "teardown: no cluster in the state: kubectl isn't called, the destroy runs" "${rc}|$(has '^kubectl ')|$(has ' destroy ')" "0|0|1"
 echo module.gke.google_container_cluster.main >"${D}/state-list"; : >"${D}/kubectl-fails"; down
 is "teardown: the namespace can't be deleted: it stops before the destroy" "$((rc != 0))|$(has ' destroy ')" "1|0"
+: >"${D}/running"; down
+is "teardown: the cluster is in the state and gone from the project: no kubectl, the destroy runs" "${rc}|$(has '^kubectl ')|$(has ' destroy ')" "0|0|1"
 
 echo "env-inventory: ${pass} passed, ${fail} failed"
 [[ ${fail} -eq 0 ]]
