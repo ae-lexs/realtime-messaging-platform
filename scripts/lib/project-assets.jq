@@ -48,29 +48,30 @@ def words($re): [match($re; "g").string];
 | def in_state_net: (.network // "" | link) as $n | any($net[]; . == $n);
   def of_gke_dns: [.gkeClusters[]?, .privateVisibilityConfig.gkeClusters[]? | .gkeClusterName | norm] | length > 0 and all(.[]; . as $c | any($gke_paths[]; . == $c));
   def of_kafka_dns: (.dnsName // "") as $n | any($kafka[]; . + "." == $n);
+  # "a and (b as $x | c)" keeps its inner parentheses: jq 1.6 and 1.7 group it differently without them.
   def made_by_state:
     (.assetType | sub("[.]googleapis[.]com"; "")) as $t | .path as $p | (.resource.data // {}) as $d | ($d.name // "") as $n | ($d.description // "") as $desc
     # The routes a network makes for itself, and for its peering.
     | ($t == "compute/Route" and ($n | test("^(default|peering)-route-")) and ($d | in_state_net))
-    or ($t == "servicenetworking/Connection" and ($p | ltrimstr("servicenetworking.googleapis.com/")) as $q | any($net[]; . == $q))
+    or ($t == "servicenetworking/Connection" and (($p | ltrimstr("servicenetworking.googleapis.com/")) as $q | any($net[]; . == $q)))
     # The address a router's NAT takes.
-    or ($t == "compute/Address" and $d.purpose == "NAT_AUTO" and ($d.users // [] | map(link)) as $u | ($u | length > 0) and ($u - $net == []))
+    or ($t == "compute/Address" and $d.purpose == "NAT_AUTO" and (($d.users // [] | map(link)) as $u | ($u | length > 0) and ($u - $net == [])))
     # Kafka's endpoints in the subnet: addresses, rules, their directory entries, its zone.
     or (($t == "compute/Address" or $t == "compute/ForwardingRule") and any($kafka[]; . as $k | $desc | endswith("." + $k)))
-    or (($t == "servicedirectory/Service" or $t == "servicedirectory/Endpoint") and ($p | capture("/namespaces/goog-psc-default/services/(?<s>[^/]+)").s // "") as $s
-        | any($kafka_rules[]; . == $s) or any($gke[]; . as $c | $s | startswith("gk3-\($c.name)-\($c.id[0:8])-")))
+    or (($t == "servicedirectory/Service" or $t == "servicedirectory/Endpoint") and (($p | capture("/namespaces/goog-psc-default/services/(?<s>[^/]+)").s // "") as $s
+        | any($kafka_rules[]; . == $s) or any($gke[]; . as $c | $s | startswith("gk3-\($c.name)-\($c.id[0:8])-"))))
     or ($t == "dns/ManagedZone" and ($d | of_kafka_dns or of_gke_dns)) or ($t == "dns/ResponsePolicy" and ($d | of_gke_dns))
     # GKE's firewall rules, and its nodes and disks where the project shows them.
     or ($t == "compute/Firewall" and ($d | in_state_net) and any($gke_names[]; . as $g | $n | startswith($g)))
-    or (($t == "compute/Instance" or $t == "compute/Disk") and ($d.labels["goog-k8s-cluster-name"] // "") as $c | any($gke[]; .name == $c))
+    or (($t == "compute/Instance" or $t == "compute/Disk") and (($d.labels["goog-k8s-cluster-name"] // "") as $c | any($gke[]; .name == $c)))
     # The load balancer of an Ingress in the state's cluster, as the Ingress names it.
     or ($t == "compute/Firewall" and any($uids[]; "k8s-fw-l7--" + . == $n))
     or (($t | test("^compute/(BackendService|HealthCheck|NetworkEndpointGroup|UrlMap|TargetHttpProxy|TargetHttpsProxy|ForwardingRule|GlobalForwardingRule)$")) and any($ingress[]; . == $n))
     # A record or a rule belongs to its zone or policy. GKE's zones of one Google
     # Cloud zone are not in the inventory, only their records under cluster.local.
-    or (($t == "dns/ResourceRecordSet" or $t == "dns/ResponsePolicyRule") and ($p | capture("/(managedZones|responsePolicies)/(?<z>[^/]+)/").z // "") as $z
+    or (($t == "dns/ResourceRecordSet" or $t == "dns/ResponsePolicyRule") and (($p | capture("/(managedZones|responsePolicies)/(?<z>[^/]+)/").z // "") as $z
         | if $zones[$z] then $zones[$z].resource.data | of_kafka_dns or of_gke_dns
-          else ($gke | length > 0) and ($p | test("/locations/[a-z0-9-]+-[a-z]/managedZones/")) and ($n | test("(^|[.])cluster[.]local[.]$")) end);
+          else ($gke | length > 0) and ($p | test("/locations/[a-z0-9-]+-[a-z]/managedZones/")) and ($n | test("(^|[.])cluster[.]local[.]$")) end));
   # What Google puts in a project, and what stays after a teardown by design.
   def given:
     (.assetType | sub("[.]googleapis[.]com"; "")) as $t | .path as $p | (.resource.data // {}) as $d | ($d.name // "") as $n
