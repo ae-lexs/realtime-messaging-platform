@@ -12,11 +12,7 @@ provider "google" {
   billing_project       = var.project_id
   user_project_override = true
 
-  default_labels = {
-    project     = var.project_name
-    environment = var.environment
-    managed-by  = "terraform"
-  }
+  default_labels = local.default_labels
 }
 
 # Same configuration as "google" above, mirrored for google-beta. Only the gke
@@ -28,9 +24,5 @@ provider "google-beta" {
   billing_project       = var.project_id
   user_project_override = true
 
-  default_labels = {
-    project     = var.project_name
-    environment = var.environment
-    managed-by  = "terraform"
-  }
+  default_labels = local.default_labels
 }

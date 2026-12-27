@@ -11,7 +11,12 @@
 #
 # Usage:
 #   PROJECT_ID=my-project BILLING_ACCOUNT_ID=XXXXXX-XXXXXX-XXXXXX \
-#     [REGION=us-central1] [IMAGE_TAG=<tag>] scripts/deploy.sh
+#     [REGION=us-central1] [IMAGE_TAG=<tag>] [DEPLOY_WINDOW=<id>] scripts/deploy.sh
+#
+# DEPLOY_WINDOW is the paid window this deploy belongs to (ai-software-factory#267).
+# Everything made here carries it from its creation: the label deploy-window on
+# what takes labels, and a stamp in the Terraform state for what doesn't. The
+# unattended teardown destroys nothing that lacks it. Lowercase letters and digits.
 set -euo pipefail
 
 : "${PROJECT_ID:?set PROJECT_ID}"
@@ -20,6 +25,10 @@ REGION="${REGION:-us-central1}"
 BUCKET="${TF_STATE_BUCKET:-${PROJECT_ID}-tf-state}"
 TAG="${IMAGE_TAG:-$(git rev-parse --short HEAD)}"
 ENV_DIR="terraform/environments/dev"
+DEPLOY_WINDOW="${DEPLOY_WINDOW:-}"
+if [[ ! "${DEPLOY_WINDOW}" =~ ^[0-9a-z]{0,63}$ ]]; then echo "deploy: DEPLOY_WINDOW takes lowercase letters and digits only" >&2; exit 2; fi
+# Kubernetes objects on their way to the cluster get the label too; "cat" is none.
+LABEL="cat"; if [[ -n "${DEPLOY_WINDOW}" ]]; then LABEL="kubectl label --local -f - deploy-window=${DEPLOY_WINDOW} -o json"; fi
 
 tb() { docker compose run --rm -T toolbox "$@"; }
 
@@ -43,10 +52,21 @@ echo "==> Control plane will allow ${OPERATOR_IP}/32"
 echo "==> terraform init + apply"
 tb terraform -chdir="${ENV_DIR}" init -input=false -reconfigure \
   -backend-config="bucket=${BUCKET}" -backend-config="prefix=dev"
+# A window's deploy starts from nothing, or goes on with its own: an apply over
+# what another one left would put this window's label on it.
+if [[ -n "${DEPLOY_WINDOW}" ]]; then
+  STATE="$(tb terraform -chdir="${ENV_DIR}" show -json)"
+  STAMP="$(tb jq -r '[(.values.root_module.resources // [])[] | select(.address == "terraform_data.deploy_window") | .values.input] as $s
+    | if (.values.root_module // {}) == {} then "" elif ($s | length) == 0 or $s[0] == "" then "none" else $s[0] end' <<<"${STATE}" | tr -d '\r')"
+  if [[ -n "${STAMP}" && "${STAMP}" != "${DEPLOY_WINDOW}" ]]; then
+    echo "deploy: the Terraform state already holds resources (window: ${STAMP}), so this isn't window ${DEPLOY_WINDOW}'s to deploy over; run make teardown first" >&2; exit 1
+  fi
+fi
 tb terraform -chdir="${ENV_DIR}" apply -input=false -auto-approve \
   -var="project_id=${PROJECT_ID}" \
   -var="billing_account_id=${BILLING_ACCOUNT_ID}" \
   -var="region=${REGION}" \
+  -var="deploy_window=${DEPLOY_WINDOW}" \
   -var="${CIDR_VAR}"
 
 # 3. Resolve outputs and fetch cluster credentials.
@@ -82,11 +102,11 @@ done
 #    removes the race. The AUTH string goes from a Terraform output straight to
 #    a Kubernetes secret and is never written to a manifest or an image.
 echo "==> namespace + redis-auth secret"
-tb sh -c "kubectl create namespace messaging --dry-run=client -o yaml | kubectl apply -f -"
+tb sh -c "kubectl create namespace messaging --dry-run=client -o yaml | ${LABEL} | kubectl apply -f -"
 REDIS_AUTH="$(tb terraform -chdir="${ENV_DIR}" output -raw redis_auth_string | tr -d '[:space:]')"
 tb sh -c "kubectl -n messaging create secret generic redis-auth \
   --from-literal=password='${REDIS_AUTH}' \
-  --dry-run=client -o yaml | kubectl apply -f -"
+  --dry-run=client -o yaml | ${LABEL} | kubectl apply -f -"
 unset REDIS_AUTH
 
 # 6. Render manifests with the real image refs and environment values, and apply.
@@ -104,7 +124,7 @@ tb sh -c "kubectl kustomize k8s/overlays/dev \
         -e 's#PROJECT-ID-PLACEHOLDER#${PROJECT_ID}#' \
         -e 's#FIRESTORE-DATABASE-PLACEHOLDER#${FIRESTORE_DB}#' \
         -e 's#REDIS-ADDR-PLACEHOLDER#${REDIS_ADDR}#' \
-  | kubectl apply -f -"
+  | ${LABEL} | kubectl apply -f -"
 
 # 7. Wait for the health services to become Available.
 echo "==> waiting for rollouts"

@@ -2,6 +2,16 @@ locals {
   # Cloud resource name prefix: {project}-{environment} (TERRAFORM.md naming).
   name_prefix = "messaging-${var.environment}"
 
+  # On every resource that takes labels, by both providers (providers.tf).
+  default_labels = merge(
+    {
+      project     = var.project_name
+      environment = var.environment
+      managed-by  = "terraform"
+    },
+    var.deploy_window == "" ? {} : { deploy-window = var.deploy_window },
+  )
+
   # Default compute service account = the Autopilot node identity that pulls images.
   compute_sa = "serviceAccount:${data.google_project.this.number}-compute@developer.gserviceaccount.com"
 }
@@ -10,10 +20,20 @@ data "google_project" "this" {
   project_id = var.project_id
 }
 
+# The window that made what is in this state (#159). Most kinds here can't carry
+# a label (a network, an IAM grant), so an unattended teardown goes by this for
+# them. A resource and not an output, so that it is made before everything else
+# and goes after it: a destroy that dies partway keeps it.
+resource "terraform_data" "deploy_window" {
+  input = var.deploy_window
+}
+
 # Enable required APIs first; every other module depends on this.
 module "project_services" {
   source     = "../../modules/project-services"
   project_id = var.project_id
+
+  depends_on = [terraform_data.deploy_window]
 }
 
 module "networking" {

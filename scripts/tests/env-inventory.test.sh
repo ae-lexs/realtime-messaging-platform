@@ -31,7 +31,7 @@ stub terraform <<'STUB'
 #!/usr/bin/env bash
 case "$*" in
   *" init "*) exec answer tf-init ;;
-  *" plan "*) exec answer tf-plan ;;
+  *" plan "*) printf '%s\n' "$*" >"${D}/planned"; exec answer tf-plan ;;
   *" show -json") exec answer tf-state ;;
   *" show -json "*) exec answer tf-planned ;;
 esac
@@ -44,6 +44,7 @@ case "$* " in
   *" --project=my-proj "*|*" --project my-proj "*) ;;
   *) echo "stub gcloud: no --project: $*" >&2; exit 97 ;;
 esac
+if [[ "$1" == compute ]]; then echo "${CLOUDSDK_COMPUTE_ALLOW_PARTIAL_ERROR:-unset}" >>"${D}/partial-errors"; fi
 # Unless told not to, gcloud's compute lists turn a failure into this warning and exit 0.
 if [[ "$1" == compute && "${CLOUDSDK_COMPUTE_ALLOW_PARTIAL_ERROR:-true}" != false && "$*" != *" --format=json"* ]]; then
   k="${*%% list *}"; f="${D}/list-${k// /-}.fail"
@@ -252,6 +253,10 @@ is "live: clusters can't be listed: exit 1, nothing printed" "${rc}|${out}" "1|"
 part="WARNING: The following zones did not respond: us-central1-a. List results may be incomplete."
 fresh; state; echo '[]' >"${D}/json-container-clusters.out"; echo "${part}" >"${D}/json-container-clusters.warn"; inv live
 is "live: a cluster list with a zone missing: exit 1, nothing printed" "${rc}|${out}" "1|"
+fresh; state; : >"${D}/kinds.out"; inv live
+is "live: a cluster that names no kind is no answer: exit 1" "${rc}|${out}" "1|"
+fresh; echo "${part}" >"${D}/json-asset.warn"; inv live
+is "live: an inventory that came back in part: exit 1, nothing printed" "${rc}|${out}" "1|"
 fresh; state; echo "WARNING: something else" >"${D}/json-container-clusters.warn"; inv live
 is "live: another warning doesn't stop it" "${rc}|$(grep -c k8s/ <<<"${out}")" "0|3"
 fresh; state
@@ -264,6 +269,7 @@ done
 
 fresh; inv remaining
 is "remaining: nothing left: the project and no resource" "${rc}|${out}" "0|project${t}PROJECT_ID"
+is "remaining: every compute list is told to fail and not to warn" "$(sort -u "${D}/partial-errors")" false
 echo "projects/my-proj/disks/pvc-1" >"${D}/list-compute-disks.out"; state; inv remaining
 is "remaining: a disk, the state and the registry are named" "${rc}|${out}" "0|project${t}PROJECT_ID
 resource${t}gcp/disk/pvc-1
@@ -313,6 +319,7 @@ resource${t}k8s/-/Namespace/messaging
 resource${t}k8s/messaging/Deployment/gateway
 resource${t}k8s/messaging/Secret/redis-auth
 resource${t}tf/module.a.google_x.y"
+is "expected: the plan is the deploy's, the window with it" "$(grep -c -- "-var=deploy_window=$" "${D}/planned")" 1
 echo "Error: no plan" >"${D}/tf-plan.fail"; inv expected
 is "expected: a plan that fails: exit 1, nothing printed" "${rc}|${out}" "1|"
 inv nope; is "an unknown command: usage" "${rc}" 2

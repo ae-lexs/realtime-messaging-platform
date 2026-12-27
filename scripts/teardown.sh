@@ -5,7 +5,13 @@
 #
 # Usage:
 #   PROJECT_ID=my-project BILLING_ACCOUNT_ID=XXXXXX-XXXXXX-XXXXXX \
-#     [REGION=us-central1] scripts/teardown.sh
+#     [REGION=us-central1] [DEPLOY_WINDOW=<id>] scripts/teardown.sh
+#
+# With DEPLOY_WINDOW, the way the factory's timer runs it with nobody there
+# (ai-software-factory#267), it first checks that the window made what it is
+# about to delete: the stamp in the Terraform state, the cluster's label and the
+# namespace's. Anything else stops it with nothing deleted. By hand, without it,
+# it tears down whatever is in the state.
 set -euo pipefail
 
 : "${PROJECT_ID:?set PROJECT_ID}"
@@ -33,6 +39,13 @@ STATE="$(tb terraform -chdir="${ENV_DIR}" show -json)"
 CLUSTER="$(tb jq -r 'def res: (.resources // [])[], ((.child_modules // [])[] | res);
   [(.values.root_module // {}) | res | select(.mode == "managed" and .type == "google_container_cluster") | .values.name] | join(" ")' <<<"${STATE}" | tr -d '\r')"
 if [[ "${CLUSTER}" == *" "* ]]; then echo "teardown: more than one cluster in the state: ${CLUSTER}" >&2; exit 1; fi
+DEPLOY_WINDOW="${DEPLOY_WINDOW:-}"
+not_ours() { echo "teardown: nothing was deleted: $1 has the window '${2:-none}', not ${DEPLOY_WINDOW}" >&2; exit 1; }
+if [[ -n "${DEPLOY_WINDOW}" ]]; then
+  # An empty state has nothing to delete and no stamp.
+  STAMP="$(tb jq -r '(.values.root_module // {}) as $r | if $r == {} then "empty" else ([($r.resources // [])[] | select(.address == "terraform_data.deploy_window") | .values.input] | first // "") end' <<<"${STATE}" | tr -d '\r')"
+  [[ "${STAMP}" == empty || "${STAMP}" == "${DEPLOY_WINDOW}" ]] || not_ours "the Terraform state" "${STAMP}"
+fi
 if [[ -n "${CLUSTER}" ]]; then
   # gcloud exits 0 with a warning when a zone didn't answer: "not there" and
   # "can't tell" must not look alike, so its stderr is read too.
@@ -42,8 +55,19 @@ if [[ -n "${CLUSTER}" ]]; then
     printf 'teardown: the list of clusters is incomplete, so nothing is destroyed:\n%s\n' "${RUNNING}" >&2; exit 1
   fi
   if grep -qxF -- "${CLUSTER}" <<<"${RUNNING}"; then
-    echo "==> deleting namespace messaging in ${CLUSTER} (releases the external load balancer)"
+    if [[ -n "${DEPLOY_WINDOW}" ]]; then
+      HAS="$(tb gcloud container clusters describe "${CLUSTER}" --region "${REGION}" --project "${PROJECT_ID}" --quiet --format='value(resourceLabels.deploy-window)' | tr -d '\r')"
+      [[ "${HAS}" == "${DEPLOY_WINDOW}" ]] || not_ours "cluster ${CLUSTER}" "${HAS}"
+    fi
     tb gcloud container clusters get-credentials "${CLUSTER}" --region "${REGION}" --project "${PROJECT_ID}"
+    if [[ -n "${DEPLOY_WINDOW}" ]]; then
+      HAS="$(tb kubectl --context "gke_${PROJECT_ID}_${REGION}_${CLUSTER}" get namespace messaging --ignore-not-found=true -o json)"
+      if [[ -n "${HAS}" ]]; then
+        HAS="$(tb jq -r '.metadata.labels["deploy-window"] // ""' <<<"${HAS}" | tr -d '\r')"
+        [[ "${HAS}" == "${DEPLOY_WINDOW}" ]] || not_ours "namespace messaging" "${HAS}"
+      fi
+    fi
+    echo "==> deleting namespace messaging in ${CLUSTER} (releases the external load balancer)"
     tb kubectl --context "gke_${PROJECT_ID}_${REGION}_${CLUSTER}" delete namespace messaging --ignore-not-found=true --wait=true
   else
     echo "==> ${CLUSTER} is in the state and not in the project (an earlier teardown stopped partway): no namespace to delete"

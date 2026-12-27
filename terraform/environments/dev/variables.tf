@@ -49,6 +49,17 @@ variable "environment" {
   }
 }
 
+variable "deploy_window" {
+  description = "The paid window this deploy belongs to, as the label deploy-window on every resource that takes labels, and in the state's stamp for the kinds that don't. Empty: a deploy by hand, no label."
+  type        = string
+  default     = ""
+
+  validation {
+    condition     = can(regex("^[0-9a-z]{0,63}$", var.deploy_window))
+    error_message = "deploy_window must be 63 characters or fewer: lowercase letters and digits."
+  }
+}
+
 variable "artifact_repository_id" {
   description = "Artifact Registry repository ID for service images."
   type        = string

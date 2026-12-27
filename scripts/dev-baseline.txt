@@ -1,0 +1,29 @@
+# What the dev project holds with nothing deployed, as Cloud Asset Inventory
+# names it (read on 2026-12-12 and 2026-12-27). scripts/env-inventory.sh leaves these out of
+# `live`; everything else in the project is named. Exact names; a line that ends
+# in /* also covers what is under it. PROJECT_ID and PROJECT_NUMBER stand for the project's.
+#
+# Something new that belongs here (a second service account, say) is added by a
+# pull request: until then every teardown with nobody there refuses, and names it.
+
+# The network Google makes with the project
+compute.googleapis.com/projects/PROJECT_ID/global/networks/default
+compute.googleapis.com/projects/PROJECT_ID/global/firewalls/default-allow-icmp
+compute.googleapis.com/projects/PROJECT_ID/global/firewalls/default-allow-internal
+compute.googleapis.com/projects/PROJECT_ID/global/firewalls/default-allow-rdp
+compute.googleapis.com/projects/PROJECT_ID/global/firewalls/default-allow-ssh
+servicedirectory.googleapis.com/projects/PROJECT_ID/locations/us-central1/namespaces/goog-psc-default
+
+# Logs and traces, empty until something writes
+logging.googleapis.com/projects/PROJECT_ID/locations/global/buckets/_Default
+logging.googleapis.com/projects/PROJECT_ID/locations/global/buckets/_Required
+logging.googleapis.com/projects/PROJECT_ID/sinks/_Default
+logging.googleapis.com/projects/PROJECT_ID/sinks/_Required
+observability.googleapis.com/projects/PROJECT_ID/locations/us/buckets/_Trace/*
+
+# Accounts: Compute Engine's own, and the factory's reader with its key
+iam.googleapis.com/projects/PROJECT_ID/serviceAccounts/PROJECT_NUMBER-compute@developer.gserviceaccount.com
+iam.googleapis.com/projects/PROJECT_ID/serviceAccounts/factory-readonly@PROJECT_ID.iam.gserviceaccount.com/*
+
+# The Terraform state (scripts/bootstrap-terraform-state.sh), which outlives a teardown
+storage.googleapis.com/PROJECT_ID-tf-state
