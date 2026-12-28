@@ -224,6 +224,7 @@ script-test:
 	scripts/tests/otp.test.sh
 	scripts/tests/openapi-check.test.sh
 	scripts/tests/proto-gen.test.sh
+	scripts/tests/pr-targets.test.sh
 
 # ============================================================================
 # Terraform (Docker-only per PR0-INV-1)
