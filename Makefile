@@ -158,13 +158,13 @@ adr-check:
 ## Check a PR body against .github/pull_request_template.md, as CI does on every PR: BODY=<file> or PR=<number> (needs gh)
 pr-body-check:
 	@if [ -n "$(BODY)" ]; then scripts/pr-body-check.sh "$(BODY)"; \
-	elif [ -n "$(PR)" ]; then f="$$(mktemp)"; trap 'rm -f "$$f"' EXIT; \
+	elif [ -n "$(PR)" ]; then f="$$(mktemp "$${TMPDIR:-/tmp}/rmp.XXXXXXXX")"; trap 'rm -f "$$f"' EXIT; \
 	  gh pr view "$(PR)" --json body --jq .body >"$$f" && scripts/pr-body-check.sh "$$f"; \
 	else echo "usage: make pr-body-check BODY=<file> | PR=<number>" >&2; exit 2; fi
 
 ## Check a PR title against CONTRIBUTING's types and scopes, as CI does on every PR: TITLE='<title>', TITLE_FILE=<file> or PR=<number> (needs gh)
 pr-title-check:
-	@f="$$(mktemp)"; trap 'rm -f "$$f"' EXIT; \
+	@f="$$(mktemp "$${TMPDIR:-/tmp}/rmp.XXXXXXXX")"; trap 'rm -f "$$f"' EXIT; \
 	if [ -n "$(TITLE_FILE)" ]; then cp "$(TITLE_FILE)" "$$f"; \
 	elif [ -n "$$TITLE" ]; then printf '%s' "$$TITLE" >"$$f"; \
 	elif [ -n "$(PR)" ]; then gh pr view "$(PR)" --json title --jq .title >"$$f"; \
@@ -173,7 +173,7 @@ pr-title-check:
 
 ## Check that a PR has an assignee, as CI does on every PR: ASSIGNEES_FILE=<file> (a JSON list of user objects) or PR=<number> (needs gh)
 assignee-check:
-	@f="$$(mktemp)"; trap 'rm -f "$$f"' EXIT; \
+	@f="$$(mktemp "$${TMPDIR:-/tmp}/rmp.XXXXXXXX")"; trap 'rm -f "$$f"' EXIT; \
 	if [ -n "$(ASSIGNEES_FILE)" ]; then cp "$(ASSIGNEES_FILE)" "$$f"; \
 	elif [ -n "$(PR)" ]; then gh pr view "$(PR)" --json assignees --jq .assignees >"$$f"; \
 	else echo "usage: make assignee-check ASSIGNEES_FILE=<file> | PR=<number>" >&2; exit 2; fi; \
@@ -202,7 +202,7 @@ scan-staged:
 ## The same as make scan (the name ADR-014 and CONTRIBUTING have used)
 secrets-scan: scan
 
-## Test the scan guards, the stale-hook check, inspect.sh's impersonation and the PR body, PR title, branch-name, assignee, govulncheck, claims, CLAUDE.md and pin checks against fixtures, the temp-path lint rule (mktemp-check.test.sh), every temp path under a failing temp command (tmp.test.sh), the OTP wait the live flows use, with a stub kubectl (otp.test.sh), the OpenAPI check with a stub container (openapi-check.test.sh), and the proto stub generation make deploy runs first, with a stub docker (proto-gen.test.sh) (host bash and git; those seven checks run their rules in Docker)
+## Test the scan guards, the stale-hook check, inspect.sh's impersonation and the PR body, PR title, branch-name, assignee, govulncheck, claims, CLAUDE.md and pin checks against fixtures, the temp-path lint rule (mktemp-check.test.sh), every temp path under a failing temp command (tmp.test.sh), the OTP wait the live flows use, with a stub kubectl (otp.test.sh), the OpenAPI check with a stub container (openapi-check.test.sh), the proto stub generation make deploy runs first, with a stub docker (proto-gen.test.sh), and that the pull request targets make their temp file under TMPDIR (pr-targets.test.sh) (host bash and git; those seven checks run their rules in Docker)
 script-test:
 	scripts/tests/gitleaks-scan.test.sh
 	scripts/tests/hook-check.test.sh
@@ -224,6 +224,7 @@ script-test:
 	scripts/tests/otp.test.sh
 	scripts/tests/openapi-check.test.sh
 	scripts/tests/proto-gen.test.sh
+	scripts/tests/pr-targets.test.sh
 
 # ============================================================================
 # Terraform (Docker-only per PR0-INV-1)
