@@ -23,7 +23,7 @@ func NewPhoneNumber(raw string) (PhoneNumber, error) {
 	if !e164Pattern.MatchString(raw) {
 		return PhoneNumber{}, fmt.Errorf("phone number %q is not valid E.164: %w", raw, ErrInvalidPhoneNumber)
 	}
-	return PhoneNumber{value: raw}, nil
+	return PhoneNumber{value: raw[1:]}, nil
 }
 
 // MustPhoneNumber creates a PhoneNumber, panicking on invalid input. Use only in tests.

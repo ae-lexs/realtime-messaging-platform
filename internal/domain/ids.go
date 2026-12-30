@@ -261,7 +261,7 @@ func ValidateIdempotencyKey(raw string) error {
 	if err != nil {
 		return fmt.Errorf("idempotency key %q is not a UUID: %w", raw, ErrInvalidInput)
 	}
-	if parsed.Version() != 4 || parsed.Variant() != uuid.RFC4122 {
+	if parsed.Variant() != uuid.RFC4122 {
 		return fmt.Errorf("idempotency key %q is not a UUIDv4: %w", raw, ErrInvalidInput)
 	}
 	return nil

@@ -68,7 +68,7 @@ func (v *Validator) parseToken(tokenString string, ignoreExpiry bool) (*Claims, 
 		if ignoreExpiry && onlyExpiredError(err) && token != nil {
 			// Token is expired but otherwise valid — acceptable for refresh.
 		} else {
-			return nil, fmt.Errorf("invalid access token: %w", err)
+			return &claims, fmt.Errorf("invalid access token: %w", err)
 		}
 	}
 
