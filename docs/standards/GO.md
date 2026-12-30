@@ -472,6 +472,19 @@ Use **table-driven** when many inputs share identical assertion logic. Use **nes
 
 **Integration tests** use the `//go:build integration` build tag and run against the docker-compose infrastructure (`make test-integration` requires `make dev` first, which starts the compose stack). They don't run during `make test`, and no CI job runs them: run them locally before a PR that changes an adapter (#89).
 
+### Fuzz Targets
+
+A fuzz target (`testing.F`, in the package's `fuzz_test.go`) is for code that parses client input. It states a property that holds for every input, such as "accepted exactly when it is a UUIDv4", so it covers the malformed and boundary values nobody thought to list. Compare against a reference written from the format, not from the code under test (#96).
+
+- **Seeds** are added with `f.Add`, accepted and refused values both. They run as ordinary test cases with `make test`.
+- **A longer run** generates new inputs. It takes one target and one package at a time, and no `$` in the patterns, because make would expand it:
+
+  ```bash
+  make toolbox CMD="go test -run=^FuzzNewPhoneNumber -fuzz=^FuzzNewPhoneNumber -fuzztime=60s ./internal/domain"
+  ```
+
+- **A failing input** is saved under the package's `testdata/fuzz/`. Commit it with the fix: `make test` then runs it as one more seed.
+
 ### What to Test
 
 - **Domain layer:** Highest coverage target. Pure functions and value objects — **no mocks, no interfaces, no infrastructure. Ever.** If a domain test requires a mock or test double, the domain layer has leaked concerns — fix the design, not the test. Test constructor validation, behavior methods, error conditions, and business invariants. Domain tests should be the simplest to write and fastest to run in the entire codebase. Review-enforced.
