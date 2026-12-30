@@ -37,7 +37,7 @@ func withRequestID(h http.Handler) http.Handler {
 // and "" for anything else. uuid.Parse alone also accepts the braced, urn: and
 // dash-less forms, so the length is checked first.
 func clientRequestID(v string) string {
-	if len(v) < canonicalUUIDLen {
+	if len(v) != canonicalUUIDLen {
 		return ""
 	}
 	if _, err := uuid.Parse(v); err != nil {

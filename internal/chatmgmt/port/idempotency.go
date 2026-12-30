@@ -74,6 +74,7 @@ func idempotencyKeyFrom(ctx context.Context, method string, req proto.Message) (
 // 409. ADR-006 v1.2 accepts that risk.
 func requestHash(req proto.Message) ([]byte, error) {
 	clone := proto.Clone(req)
+	clearUnknown(clone)
 	encoded, err := proto.MarshalOptions{Deterministic: true}.Marshal(clone)
 	if err != nil {
 		return nil, fmt.Errorf("hash request: %w", err)
